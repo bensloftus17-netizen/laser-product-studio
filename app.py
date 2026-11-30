@@ -1945,7 +1945,8 @@ function displayWhyLaserSheet(sheet){
   const retail=r.retailer_price;
   const retailRow=retail?.label?'<tr><th>Approx. UK retailer pricing</th><td>See manufacturer list price</td><td><strong>'+
    esc(retail.label)+'</strong>'+ (retail.sources||[]).map(s=>'<br>'+link(s.url,s.seller)+' · '+esc(s.price)+
-   (s.checked_on?' · '+esc(s.checked_on):'')).join('')+'</td></tr>':'';
+   (s.checked_on?' · '+esc(s.checked_on):'')).join('')+
+   (r.retail_price_comparison?'<br><strong>'+esc(r.retail_price_comparison)+'</strong>':'')+'</td></tr>':'';
   const tableRows=rrpRow+retailRow+(comparisons.length?comparisons.map(x=>
    '<tr><th>'+esc(x.attribute)+'</th><td>'+esc(x.laser)+'</td>'+
    '<td>'+esc(x.competitor)+'</td></tr>').join(''):

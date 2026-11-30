@@ -91,6 +91,10 @@ class InsulatedScrewdriverComparisonTests(unittest.TestCase):
         self.assertEqual([source["seller"] for source in wiha["retailer_price"]["sources"]],
                          ["PrimeTools", "RS"])
         self.assertIn("without buying separate star bits", by_brand["Wiha"])
+        from why_choose_laser import _retail_price_comparison
+        self.assertIn("£45.82–£85.75 higher",
+                      _retail_price_comparison("£141.74 including VAT", wiha["retailer_price"]))
+        self.assertIsNone(_retail_price_comparison("£118.12 excluding VAT", wiha["retailer_price"]))
         self.assertIn("6 star sizes", by_brand["Wiha"])
         self.assertIn("T8, T9", by_brand["Wera"])
         self.assertTrue(all(rival["manufacturer_rrp"] is None

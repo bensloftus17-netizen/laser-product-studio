@@ -246,7 +246,7 @@ def _comparison_rows(rival):
         sources = price.get("sources") or []
         rows.insert(0, {
             "name": "Approx. UK retailer pricing",
-            "laser": "See manufacturer list price",
+            "laser": rival.get("retail_price_comparison") or "See manufacturer list price",
             "rival": price["label"] + " · " + " / ".join(s["seller"] for s in sources),
             "difference": False,
         })

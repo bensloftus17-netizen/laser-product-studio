@@ -1047,6 +1047,16 @@ def _merchant_visible_price(soup, url):
     merchants must publish GBP JSON-LD Offer data; do not OCR or guess.
     """
     host=(urlparse(url).hostname or "").lower().removeprefix("www.")
+    price_tag = {
+        "primetools.co.uk": 'meta[name="twitter:data1"]',
+        "caswellsgroup.com": ".smallprice",
+    }.get(host)
+    if price_tag:
+        tag = soup.select_one(price_tag)
+        visible = clean_text(tag.get("content") or tag.get_text(" ", strip=True), 300) if tag else ""
+        match = re.search(r"£\s*([\d,]+\.\d{2})\s*inc\.?\s*VAT", visible, re.I)
+        if match and price_from_raw(match[1]):
+            return price_from_raw(match[1]), "inc", "Visible UK retailer product price"
     text=clean_text(soup.get_text(" ",strip=True),100000)
     specs=(
         # Workshopping: "Our Price £240.16 (inc VAT) £200.13 (ex VAT)"
@@ -1120,7 +1130,7 @@ def parse_product_page(content, url, signature):
                 continue
             name=clean_text(node.get("name"),220)
             brand=_schema_brand(node)
-            sku=node.get("sku") or node.get("mpn")
+            sku=node.get("mpn") or node.get("sku")
             price=_schema_price(node)
             image,image_source=_page_main_image(soup,url,node.get("image"))
             result=_build_result(name,url,signature,
@@ -1135,6 +1145,10 @@ def parse_product_page(content, url, signature):
                 result["manufacturer_list_source"]=url if rrp else None
                 rows.append(result)
     if rows:
+        visible_price, vat, origin = _merchant_visible_price(soup, url)
+        if visible_price:
+            for row in rows:
+                row.update(price_gbp=visible_price, vat_basis=vat, price_source=origin)
         return max(rows,key=lambda r:(
             bool(r["image_url"]),bool(r.get("verified_specs")),
             bool(r["price_gbp"]),bool(r["part_number"])))
@@ -1148,7 +1162,11 @@ def parse_product_page(content, url, signature):
         return None
     visible_price,vat,origin=_merchant_visible_price(soup,url)
     hero,hero_origin=_page_main_image(soup,url)
-    result = _build_result(candidate,url,signature,price=visible_price,
+    sku = None
+    if (urlparse(url).hostname or "").removeprefix("www.") == "caswellsgroup.com":
+        code = soup.select_one('input#txtBasketCode[value]')
+        sku = code.get("value") if code else None
+    result = _build_result(candidate,url,signature,price=visible_price,sku=sku,
                          vat=vat,price_origin=origin,
                          image_url=hero,image_origin=hero_origin,
                          listing_condition=_listing_condition(soup),
@@ -1238,6 +1256,9 @@ def keyless_discovery(signature,session=requests):
     if signature["type"]=="inspection camera":
         urls.extend(INSPECTION_CAMERA_SEEDS)
     urls.extend(snapshots)
+    retail_seeds = {record["retailer_offer"]["url"]: record
+                    for record in snapshots.values() if record.get("retailer_offer")}
+    urls.extend(retail_seeds)
     urls.extend(CATEGORY_SEEDS.get(signature["type"],()))
     if len(snapshots)>=3 or signature["type"]=="pneumatic gasket scraper":
         # First inspect known official product pages. Avoid burning the
@@ -1306,6 +1327,17 @@ def keyless_discovery(signature,session=requests):
             except requests.RequestException:
                 verified=None
             if verified:
+                retailer_reference = retail_seeds.get(url)
+                if retailer_reference:
+                    sku = str(retailer_reference["sku"])
+                    observed = str(verified.get("part_number") or "")
+                    if observed.upper() != sku.upper() or verified["brand"] != retailer_reference["brand"]:
+                        return None
+                    verified["part_number"] = sku
+                    verified["verified_specs"] = {**retailer_reference["verified_specs"],
+                                                  **verified["verified_specs"]}
+                    verified["comparison_relationship"] = retailer_reference.get("relationship")
+                    _attach_catalogue_offer(verified, retailer_reference)
                 reference=snapshots.get(url)
                 if reference:
                     # The live source URL is the exact manufacturer product

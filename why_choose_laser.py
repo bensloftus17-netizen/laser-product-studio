@@ -199,12 +199,16 @@ def _retailer_price_evidence(item, source_url):
     """Show a range only when multiple exact-product offers share a VAT basis."""
     if item.get("listing_condition") in ("Used", "Refurbished") and not item.get("retailer_offers"):
         return None
-    offers = item.get("retailer_offers") or [{
+    offers = list(item.get("retailer_offers") or [])
+    current = {
         "url": item.get("price_page_url") or source_url,
         "seller": item.get("seller"),
         "price_gbp": item.get("price_gbp"),
         "vat_basis": item.get("vat_basis"),
-    }]
+    }
+    if (current["price_gbp"] and item.get("listing_condition") not in ("Used", "Refurbished")
+            and not str(item.get("price_source")).startswith("UK advertised price checked")):
+        offers = [current, *(offer for offer in offers if offer["url"] != current["url"])]
     checked = []
     for offer in offers:
         value = str(offer.get("price_gbp") or "")
@@ -220,10 +224,29 @@ def _retailer_price_evidence(item, source_url):
     low, high = comparable[0][0], comparable[-1][0]
     vat = {"inc": "inc VAT", "ex": "ex VAT"}.get(basis, "VAT unconfirmed")
     label = f"£{low:,.2f}–£{high:,.2f}" if low != high else f"£{amount:,.2f}"
-    return {"label": f"{label} {vat}",
+    return {"label": f"{label} {vat}", "vat_basis": basis,
+            "low": str(low), "high": str(high),
             "sources": [{"url": offer["url"], "seller": _clean(offer.get("seller"), 40) or "Retailer",
                          "checked_on": _clean(offer.get("checked_on"), 10),
                          "price": f"£{value:,.2f}"} for value, offer in comparable]}
+
+
+def _retail_price_comparison(laser_rrp, retail):
+    laser = re.fullmatch(r"£([\d,]+(?:\.\d{1,2})?) (including|excluding) VAT", laser_rrp or "")
+    if not laser or not retail:
+        return None
+    if retail["vat_basis"] != {"including": "inc", "excluding": "ex"}[laser[2]]:
+        return None
+    amount = Decimal(laser[1].replace(",", ""))
+    low, high = Decimal(retail["low"]), Decimal(retail["high"])
+    if low <= amount <= high:
+        return "Laser’s list price sits within the rival’s advertised range."
+    gaps = sorted((abs(amount - low), abs(amount - high)))
+    difference = f"£{gaps[0]:,.2f}"
+    if gaps[0] != gaps[1]:
+        difference += f"–£{gaps[1]:,.2f}"
+    direction = "higher" if amount > high else "lower"
+    return f"Laser’s list price is {difference} {direction} than the rival’s advertised price."
 
 
 def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
@@ -384,6 +407,7 @@ def build_why_choose_laser(product, report):
     rivals = _verified_competitor_rows(report, product)
     laser_rrp = _clean(product.get("price"), 70) or None
     for rival in rivals:
+        rival["retail_price_comparison"] = _retail_price_comparison(laser_rrp, rival["retailer_price"])
         rival["reasons_to_choose"] = _laser_reasons(laser_rrp, rival["manufacturer_rrp"], strengths,
                                                     rival["published_differences"])
     comparisons = sum(len(r["published_differences"]) for r in rivals)
