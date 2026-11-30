@@ -966,7 +966,8 @@ function renderCampaignGallery(data){
      if(asset.id==='poster_price'&&m.promo_template==='workshop_showcase'){
        return m.workbench_hero==='ai_visualisation'
          ?'Workshop Showcase · AI workbench visualisation based on official product photos · verify before publishing'
-         :'Workshop Showcase · official product photo on the workbench';
+         :'Workshop Showcase · official product photo on the workbench'+
+          (m.workbench_fallback_reason?' · AI scene unavailable: '+m.workbench_fallback_reason:'');
      }
      return '03 / Product spotlight · independently AI-directed creative composition · '+
        'selling angle: '+String(a.proof_strategy||'verified product benefit').replaceAll('_',' ')+

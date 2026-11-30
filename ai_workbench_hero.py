@@ -2,6 +2,7 @@
 import base64
 import io
 import json
+import logging
 import os
 import re
 import time
@@ -34,15 +35,25 @@ def _image_part(blob):
                            "data": base64.b64encode(blob).decode("ascii")}}
 
 
-def generate_workbench_hero(product, photo, workshop, *, alternate=None):
+def generate_workbench_hero(product, photo, workshop, *, alternate=None, on_failure=None):
     """Return a reviewed illustration, or None for the official-photo fallback."""
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key or os.environ.get("STUDIO_AI_WORKBENCH", "").lower() != "true":
+    def unavailable(reason):
+        logging.getLogger(__name__).warning("AI workbench unavailable for part %s: %s",
+                                            product.get("part"), reason)
+        if on_failure:
+            on_failure(reason)
         return None
+
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if os.environ.get("STUDIO_AI_WORKBENCH", "").lower() != "true":
+        return None
+    if not key:
+        return unavailable("The image generator has no API key configured.")
     model = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
     reviewer = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     if not all(re.fullmatch(r"[\w.-]{3,80}", value) for value in (model, reviewer)):
-        return None
+        return unavailable("The configured image or review model name is invalid.")
+    review_started = False
     try:
         source = [_reference(photo)]
         if alternate and alternate != photo:
@@ -53,9 +64,9 @@ def generate_workbench_hero(product, photo, workshop, *, alternate=None):
             "The first image(s) are official views of the exact tool. The last image "
             "is the reference workshop. Use its blue cabinets and steel workbench. "
             "Show a photorealistic elevated three-quarter view of the exact tool "
-            "resting on the steel. For a kit, remove the storage tray from the scene "
+            "resting on the steel, with visible side faces, realistic reflections and contact shadows. Render the product from this new viewpoint rather than pasting the reference silhouette. For a kit, remove the storage tray from the scene "
             "and lay the supplied pieces separately across the table with natural contact "
-            "shadows. For a single tool, leave it assembled. Preserve exact count, "
+            "shadows. Leave assembled tools intact and space their verified loose accessories beside them. Preserve exact count, "
             "shapes, visible thickness, proportions, materials and handle design. "
             "Never add tools, accessories or parts. Keep the complete spread well inside "
             "the central 85% of the frame. No headings, borders, prices or added text. "
@@ -72,30 +83,37 @@ def generate_workbench_hero(product, photo, workshop, *, alternate=None):
             response.raise_for_status()
             for chunk in response.iter_content(chunk_size=65536):
                 if len(data) + len(chunk) > MAX_RESPONSE or time.monotonic() > deadline:
-                    return None
+                    return unavailable("The image provider exceeded its response size or time limit.")
                 data.extend(chunk)
         outputs = json.loads(data)["candidates"][0]["content"]["parts"]
         raw = next(p["inlineData"]["data"] for p in outputs if p.get("inlineData"))
         with Image.open(io.BytesIO(base64.b64decode(raw, validate=True))) as image:
             if image.width * image.height > 4_000_000 or image.width < 800:
-                return None
+                return unavailable("The image provider returned unsupported image dimensions.")
             if not 1.6 <= image.width / image.height <= 2.3:
-                return None
+                return unavailable("The image provider returned an unsuitable aspect ratio.")
             hero = ImageOps.fit(image.convert("RGB"),SIZE,Image.Resampling.LANCZOS)
         stream = io.BytesIO()
         hero.save(stream, "JPEG", quality=90)
         jpeg = stream.getvalue()
         from ai_concepts import _gemini_json
+        review_started = True
         check = _gemini_json({"contents":[{"parts":[{"text":(
             "Compare the last image, a proposed marketing illustration, with the "
             "earlier official photos of the same tool. Return JSON with a boolean "
             "matches. Set it true only if every pictured tool is the same design "
             "and the kit has the same tool/component count, proportions, thickness, "
             "handles and heads. A removed storage tray is fine. Reject clipped items, "
-            "tools floating above the bench, invented details or any uncertainty."
+            "tools floating above the bench, flat pasted product photos without convincing three-quarter perspective or contact shadows, invented details or any uncertainty."
         )},*source,_image_part(jpeg)]}],"generationConfig":{
-            "responseMimeType":"application/json","maxOutputTokens":80}}, key, reviewer)
-        return MARKER+jpeg if isinstance(check,dict) and check.get("matches") is True else None
+            "responseMimeType":"application/json","maxOutputTokens":512}}, key, reviewer)
+        if isinstance(check, dict) and check.get("matches") is True:
+            return MARKER+jpeg
+        return unavailable("The visual review could not confirm the illustrated tool matches the official photos.")
+    except requests.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else None
+        return unavailable(f"The image provider rejected generation (HTTP {status}).")
     except (requests.RequestException, RuntimeError, ValueError, TypeError,
             OSError, KeyError, StopIteration, IndexError):
-        return None
+        return unavailable("The illustration review could not complete." if review_started
+                           else "The image generator could not return a usable illustration.")
