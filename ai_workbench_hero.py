@@ -47,9 +47,10 @@ def generate_workbench_hero(product, photo, workshop, *, alternate=None, on_fail
 
     if os.environ.get("STUDIO_AI_WORKBENCH", "").lower() != "true":
         return None
-    # Reuse the user-approved illustration of this exact kit.
-    if str(product.get("part")) == "9395":
-        approved = Path(__file__).with_name("assets") / "workbench_9395.jpg"
+    # Reuse a bundled illustration only for its exact part number.
+    part = str(product.get("part", "")).upper()
+    if re.fullmatch(r"[A-Z0-9-]{1,32}", part):
+        approved = Path(__file__).with_name("assets") / f"workbench_{part}.jpg"
         if approved.is_file():
             return MARKER + approved.read_bytes()
 
