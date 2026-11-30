@@ -1835,6 +1835,8 @@ function renderCompetitorReport(result){
         item.listing_condition==='Refurbished'?'Refurbished':'Condition not verified')+'</small>'+
       '<small>'+esc(item.seller||'')+'</small></td>'+
      '<td>'+(trusted?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">View source ↗</a>':'No verified link')+
+      (String(item.price_page_url||'').startsWith('https://')?
+       '<small><a href="'+esc(item.price_page_url)+'" target="_blank" rel="noopener noreferrer">UK retailer price ↗</a></small>':'')+
       '<small>'+esc(item.price_source||'Price unavailable from source')+'</small></td></tr>';
    }).join('')+'</tbody></table></div>';
  }else{
@@ -2249,6 +2251,7 @@ def normalize(s):return re.sub(r'\s+',' ',str(s or '')).strip()
 # Official English Tool Connection product pages verified for pilot demonstrations.
 # For other part numbers, a search discovery attempt locates the manufacturer page.
 OFFICIAL_UK_PRODUCTS = {
+    '9502':'https://lasertools.toolconnection.co.uk/product/9502/Interchangeable-VDE-Star-SlimBit-Screwdriver-6-bits',
     '4554':'https://www.toolconnection.co.uk/products/general-hand-tools/cutting-drilling/thread-repair/taps-dies/4554-metric-tap-die-set-110pc',
     '7845':'https://www.toolconnection.co.uk/products/general-hand-tools/striking-tools/pry-bars/heavy-duty/7845-pry-bar-900mm',
     '8324':'https://www.toolconnection.co.uk/products/cars-vans/steering-suspension/shock-absorbers/kits/8324-suspension-split-hub-knuckle-spreader',
@@ -2592,9 +2595,13 @@ def manufacturer_price_from_html(content):
     soup=BeautifulSoup(content.decode('utf-8','replace') if isinstance(content,bytes) else content,'html.parser')
     for tag in soup(['script','style','nav','noscript','footer']):tag.decompose()
     text=normalize(soup.get_text(' ',strip=True))
-    match=re.search(r'\bRRP\s*[:\s]*£\s*([\d,]+(?:\.\d{1,2})?)(.{0,100})',text,re.I)
+    match=re.search(r'\b(?:RRP|List Price)\s*[:\s]*£\s*([\d,]+(?:\.\d{1,2})?)(.{0,100})',text,re.I)
     if not match:return None
     amount='£'+match.group(1)
+    # The official List Price label can show both VAT amounts in one line.
+    inclusive = re.match(r"\s*ex\s*VAT\s*£\s*([\d,]+\.\d{2})\s*inc\s*VAT", match.group(2), re.I)
+    if inclusive:
+        return '£' + inclusive.group(1) + ' including VAT'
     suffix=normalize(match.group(2)).lower()
     if re.match(r'\s*(?:inc(?:luding|l)?\.?|with)\s*vat\b',suffix):
         return amount+' including VAT'

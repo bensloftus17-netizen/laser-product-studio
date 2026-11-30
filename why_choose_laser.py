@@ -309,14 +309,8 @@ def _verified_competitor_rows(report, product, max_rows=4):
             "rrp_source": item.get("manufacturer_list_source") if safe_url(item.get("manufacturer_list_source")) else None,
             "part_number": _clean(item.get("part_number"), 60) or None,
             "url": url, "match_status": status,
-            # Genuine product photograph, sourced from this exact live
-            # competitor listing. Dated catalogue leads have no photo.
-            "image_url": (
-                item.get("image_url") if
-                source=="retailer/manufacturer page" and
-                safe_image_url(
-                    item.get("image_url"),url)
-                else None),
+            "image_url": safe_image_url(item.get("image_url"), item.get("image_page_url") or url),
+            "image_page_url": item.get("image_page_url") if safe_url(item.get("image_page_url")) else None,
             "evidence_type": ("dated manufacturer catalogue reference"
                               if source=="manufacturer catalogue reference"
                               else "live checked product page"),

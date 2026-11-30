@@ -37,7 +37,7 @@ MAX_PAGES = 18
 APPROVED_HOSTS = (
     "sealey.co.uk", "drapertools.com", "drapertools.co.uk",
     "astrotools.com", "beswellpowertools.com",
-    "hilka.co.uk", "wiha.com", "wera.de",
+    "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com",
     "bgs-technic.com", "bgs-technic.de", "gedore.com",
     "gedore-automotive.com", "sykes-pickavant.com", "kstools.com",
     "ks-tools.com", "schaeffler.com", "fag.com",
@@ -1171,6 +1171,25 @@ def _get_product_page(url, signature,session=requests):
     return parse_product_page(response.content,url,signature)
 
 
+def _attach_catalogue_offer(result, entry):
+    """Attach a separately sourced exact-SKU UK offer checked on a known date."""
+    offer = entry.get("retailer_offer") or {}
+    url = offer.get("url")
+    if not safe_url(url):
+        return result
+    if not result.get("price_gbp"):
+        result.update(price_gbp=price_from_raw(offer["price_gbp"]),
+                      vat_basis=offer["vat_basis"], seller=offer["seller"],
+                      price_source=f"UK advertised price checked {offer['checked_on']}",
+                      price_page_url=url)
+    if not result.get("image_url"):
+        image = safe_image_url(offer.get("image_url"), url)
+        if image:
+            result.update(image_url=image, image_page_url=url,
+                          image_source="Exact product photo from " + offer["seller"])
+    return result
+
+
 def _catalogue_snapshot_result(entry,signature):
     """A dated independently checked manufacturer reference, never live stock.
 
@@ -1192,13 +1211,12 @@ def _catalogue_snapshot_result(entry,signature):
         match_evidence=(
             "Independently checked manufacturer specifications dated "+
             entry["source_checked_on"]+
-            ". Live website access was unavailable; price, stock, product image "
-            "and any unlisted specifications have not been reverified."),
+            ". Check the manufacturer for current specifications and see any linked retailer offer."),
         source_checked_on=entry["source_checked_on"],
         comparison_relationship=entry.get("relationship","Related tool — verify use"),
         price_gbp=None,price_source=None,vat_basis="unknown",
         image_url=None,image_source=None)
-    return result
+    return _attach_catalogue_offer(result, entry)
 
 
 def keyless_discovery(signature,session=requests):
@@ -1306,6 +1324,7 @@ def keyless_discovery(signature,session=requests):
                         "Manufacturer catalogue specifications reviewed "+
                         reference["source_checked_on"]+
                         "; verify against linked product documents.")
+                    _attach_catalogue_offer(verified, reference)
                 return verified
             # When a free search provider or manufacturer blocks requests,
             # show a clearly dated, sourced catalogue reference instead of

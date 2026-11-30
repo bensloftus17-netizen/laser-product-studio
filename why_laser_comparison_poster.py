@@ -122,7 +122,7 @@ def _genuine_rival_photo(rival):
     rejected instead of filling 512 MiB RAM.
     """
     url=rival.get("image_url")
-    source=rival.get("url")
+    source=rival.get("image_page_url") or rival.get("url")
     if not isinstance(url,str) or safe_image_url(url,source)!=url:
         return None
     try:

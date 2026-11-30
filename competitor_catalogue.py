@@ -21,6 +21,11 @@ REFERENCES = {
             "verified_specs": {"Included star sizes": "None in supplied set",
                                "Bit storage": "Six bits in the handle"},
             "relationship": "Similar in-handle magazine; supplied Phillips, PlusMinus and slotted bits",
+            "retailer_offer": {
+                "url": "https://www.primetools.co.uk/product/wiha-2831-liftup-electric-vde-interchangeable-screwdriver-set/",
+                "seller": "PrimeTools", "price_gbp": "55.99", "vat_basis": "inc",
+                "image_url": "https://www.primetools.co.uk/wp-content/uploads/2026/05/38611.png", "checked_on": "2026-11-30",
+            },
             "source_checked_on": "2026-11-30",
         },
         {
@@ -29,6 +34,11 @@ REFERENCES = {
             "url": "https://hybris-media.wera.de/download/pdfgenerator-datasheets/se/05059030001.pdf",
             "verified_specs": {"Included star sizes": "T10, T15, T20, T25"},
             "relationship": "Broader mixed-profile kit with four supplied star sizes",
+            "retailer_offer": {
+                "url": "https://www.caswellsgroup.com/Hand%2C-Power%2C-Cutting-Tools-%26-Abrasives/Hand-Tools/Screwdrivers/Screwdriver-Sets/Wera-17-Piece-Twin-Handle-Kraftform-Kompakt-VDE-Interchangeable-Screwdriver-Set",
+                "seller": "Caswells Group", "price_gbp": "133.50", "vat_basis": "inc",
+                "image_url": "https://www.caswellsgroup.com/Content/Images/Product/500px/images/uploaded/05059030001.jpg", "checked_on": "2026-11-30",
+            },
             "source_checked_on": "2026-11-30",
         },
     ],
