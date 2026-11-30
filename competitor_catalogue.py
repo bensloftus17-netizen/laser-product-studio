@@ -13,6 +13,49 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "wheel bearing": [
+        {
+            "brand": "Condor", "sku": "5596",
+            "title": "Condor Wheel Bearing Tool Set Front Axle, Mercedes and VW Transporter",
+            "url": "https://www.condorwerkzeug.de/en/Wheel-Bearing-Tool-Set-Front-Axle-Mercedes-and-VW-Transporter-with-rear-wheel/5596",
+            "applications": ["sprinter", "crafter"],
+            "verified_specs": {"Published applications": "Mercedes Sprinter (906) and VW Crafter (2E 30–50), rear-wheel drive"},
+            "source_checked_on": "2026-11-30",
+        },
+        {
+            "brand": "Gedore Automotive", "sku": "KL-0041-510",
+            "title": "GEDORE KL-0041-510 Wheel Bearing Tool, Mercedes / VW",
+            "url": "https://shop.gedore.com/en-de/3283690/",
+            "applications": ["sprinter", "crafter"],
+            "verified_specs": {"Published applications": "Mercedes Sprinter (906) and VW Crafter (2E/2F), rear-wheel drive"},
+            "source_checked_on": "2026-11-30",
+        },
+        {
+            "brand": "Wallmek", "sku": "02-00015",
+            "title": "Wallmek 02-00015 Front wheel bearing set",
+            "url": "https://www.wallmektools.com/p/front-wheel-bearing-set?p=02-00015",
+            "applications": ["sprinter", "crafter"],
+            "verified_specs": {"Published applications": "Selected Sprinter and Crafter with generation 2 bearings, up to 3.5 tonnes"},
+            "source_checked_on": "2026-11-30",
+        },
+        {
+            "brand": "VIGOR", "sku": "V7133",
+            "title": "VIGOR V7133 Compact wheel bearing removal / installation set",
+            "url": "https://www.vigor-equipment.com/en/product-worlds/motor-commercial-vehicle-chassis-speciality-tools/multibox-motor-vehicle/motor-vehicle-wheel-bearing-tool/ean-4047728071338",
+            "applications": ["sprinter"],
+            "verified_specs": {"Published applications": "Broad compact bearing coverage including Sprinter"},
+            "source_checked_on": "2026-11-30",
+        },
+        {
+            "brand": "Schaeffler/FAG", "sku": "400 6199 10",
+            "title": "FAG 400 6199 10 Wheel hub / wheel bearing mounting tool set",
+            "url": "https://vehiclelifetimesolutions.schaeffler.com/medias/FAG-0021-en.PDF?context=bWFzdGVyfGRvY3VtZW50c3w0NzQ4OTd8YXBwbGljYXRpb24vcGRmfGRvY3VtZW50cy9oYzAvaDNlLzkzMDYyNTYxNDY0NjIucGRmfGVmNjgwM2ZlM2FlNTA1NGZiMTg5ZjZhMGI3OTJmYzY4ODQxZGIxM2JmZjVhZGQzMzlmNzZkZjFmZGNjYTVlMTc",
+            "applications": ["sprinter", "crafter"],
+            "verified_specs": {"Published applications": "Special wheel bearing tool referenced in Schaeffler transporter repair bulletin"},
+            "retailer_search_urls": ["https://www.autodoc.co.uk/fag/2330781"],
+            "source_checked_on": "2026-11-30",
+        },
+    ],
     "insulated interchangeable screwdriver set": [
         {
             "brand": "Wiha", "sku": "38611",

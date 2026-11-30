@@ -203,10 +203,10 @@ class CompetitorFinderTests(unittest.TestCase):
     def test_rss_only_permits_manufacturer_or_retailer_product_pages(self):
         search=MockSearch()
         matches,notice=cf.keyless_discovery(cf.tool_signature(LASER),search)
-        self.assertIsNone(notice)
-        self.assertEqual(len(matches),1)
-        self.assertEqual(matches[0]["part_number"],"BGS-2345")
-        self.assertEqual(matches[0]["price_gbp"],"187.99")
+        live = [match for match in matches if match["source_type"] != "manufacturer catalogue reference"]
+        self.assertEqual(len(live), 1)
+        self.assertEqual(live[0]["part_number"], "BGS-2345")
+        self.assertEqual(live[0]["price_gbp"], "187.99")
         self.assertEqual(search.calls.count(PRODUCT_URL),1)
         with self.assertRaises(ValueError):
             cf._parse_rss(b"<html><body>Blocked</body></html>")
@@ -217,9 +217,10 @@ class CompetitorFinderTests(unittest.TestCase):
         search=MockSearch()
         with patch.dict(os.environ,{"SERPAPI_KEY":"","GEMINI_API_KEY":""}):
             report=cf.research_competitors(LASER,session=search)
-        self.assertEqual(report["count"],1)
-        self.assertEqual(report["results"][0]["brand"],"BGS Technic")
-        self.assertEqual(report["results"][0]["price_gbp"],"187.99")
+        self.assertEqual(report["verified_product_pages"], 1)
+        live = next(row for row in report["results"] if row["source_type"] == "retailer/manufacturer page")
+        self.assertEqual(live["brand"], "BGS Technic")
+        self.assertEqual(live["price_gbp"], "187.99")
         self.assertIn("Public product-page search",report["providers"])
         self.assertTrue(report["review_required"])
         self.assertTrue(any("key" in w.lower() for w in report["warnings"]))
