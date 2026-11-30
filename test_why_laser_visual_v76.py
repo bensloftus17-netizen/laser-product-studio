@@ -13,7 +13,7 @@ from PIL import Image as PILImage
 import app as studio
 from test_competitor_4832_v74 import LASER_4832, CompetitorBrakeBleederV74Tests
 from why_choose_laser import build_why_choose_laser,render_why_choose_laser_pdf
-from why_laser_comparison_poster import _takeaway, _comparison_rows, PAGESIZE
+from why_laser_comparison_poster import _takeaway, _comparison_rows, PAGESIZE, prepare_photo_comparison
 
 
 class VisualComparisonV76Tests(unittest.TestCase):
@@ -78,6 +78,24 @@ class VisualComparisonV76Tests(unittest.TestCase):
         page=fitz.open(stream=pdf,filetype="pdf")[0]
         self.assertGreaterEqual(len(page.get_images(full=True)),2)
 
+    def test_new_photo_sheets_embed_every_comparison_and_keep_missing_sources_as_leads(self):
+        image = PILImage.new("RGB", (400, 300), "#234567")
+        out = io.BytesIO()
+        image.save(out, format="JPEG")
+        photo = out.getvalue()
+        with patch("why_laser_comparison_poster._genuine_rival_photo",
+                   side_effect=[photo, None, photo, photo]) as fetch:
+            prepared = prepare_photo_comparison(self.sheet)
+            output = render_why_choose_laser_pdf(prepared)
+        self.assertEqual(fetch.call_count, 4)
+        self.assertEqual(prepared["photo_unavailable"][0]["url"],
+                         self.sheet["competitors"][1]["url"])
+        with fitz.open(stream=output, filetype="pdf") as pdf:
+            self.assertEqual(len(pdf), 3)
+            for page in pdf:
+                self.assertEqual(len(page.get_images(full=True)), 1)
+                self.assertNotIn("COMPETITOR PHOTO NOT VERIFIED", page.get_text())
+
     def test_unsafe_photo_urls_are_not_fetched(self):
         from why_laser_comparison_poster import _genuine_rival_photo
         with patch("why_laser_comparison_poster.requests.get") as request:
@@ -117,7 +135,7 @@ class VisualComparisonV76Tests(unittest.TestCase):
         doc=fitz.open(stream=pdf,filetype="pdf")
         self.assertEqual(doc.page_count,1)
         text=doc[0].get_text()
-        self.assertIn("No accessible competitor product pages",text)
+        self.assertIn("No accessible competitor product pages"," ".join(text.split()))
         self.assertIn("NOT APPROVED",text)
 
     def test_html_screen_uses_own_comparison_pages_and_source_images(self):

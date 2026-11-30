@@ -46,6 +46,14 @@ class StudioComparisonRegressions(unittest.TestCase):
 
 
 class InsulatedScrewdriverComparisonTests(unittest.TestCase):
+    def test_laser_dual_vat_list_price_uses_the_explicit_inclusive_amount(self):
+        from app import manufacturer_price_from_html
+
+        self.assertEqual(manufacturer_price_from_html(
+            "<h5>List Price: £118.12 ex VAT £141.74 inc VAT</h5>"),
+            "£141.74 including VAT")
+
+
     def test_9502_compares_complete_sets_and_explains_included_star_sizes(self):
         from competitor_catalogue import catalogue_references
         from why_choose_laser import build_why_choose_laser
@@ -66,6 +74,11 @@ class InsulatedScrewdriverComparisonTests(unittest.TestCase):
         rows = [competitor_finder._catalogue_snapshot_result(entry, signature)
                 for entry in entries]
         self.assertTrue(all(rows))
+        self.assertEqual({row["brand"]: row["price_gbp"] for row in rows},
+                         {"Wiha": "55.99", "Wera": "133.50"})
+        self.assertTrue(all(row["vat_basis"] == "inc" and row["price_page_url"]
+                            and row["image_url"] for row in rows))
+        self.assertTrue(all("2026-11-30" in row["price_source"] for row in rows))
         sheet = build_why_choose_laser(product, {
             "laser": {"part": "9502"},
             "checked_at_utc": "2026-11-30T11:00:00+00:00",

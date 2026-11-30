@@ -46,7 +46,8 @@ class RestartSafeWhyLaserV75Tests(unittest.TestCase):
         answer=self.fetch()
         pack=answer['why_laser_pack']
         self.assertEqual(pack['sheet']['part'],'4832')
-        self.assertEqual(len(pack['sheet']['competitors']),4)
+        self.assertEqual(pack['sheet']['competitors'], [])
+        self.assertEqual(len(pack['sheet']['photo_unavailable']),4)
         self.assertFalse(pack['sheet']['public_claim_approved'])
         self.assertTrue(pack['review_required'])
         self.assertEqual(pack['prepared_from'],
@@ -55,7 +56,7 @@ class RestartSafeWhyLaserV75Tests(unittest.TestCase):
         self.assertTrue(pdf.startswith(b'%PDF-'))
         document=fitz.open(stream=pdf,filetype='pdf')
         text=' '.join(p.get_text() for p in document)
-        for name in ('Sealey','Draper','Hilka','NOT APPROVED'):
+        for name in ('Sealey','Draper','Hilka','No photo-backed competitor comparison'):
             self.assertIn(name,text)
         self.assertLess(len(pdf),900_000)
 
@@ -96,7 +97,7 @@ class RestartSafeWhyLaserV75Tests(unittest.TestCase):
                           side_effect=RuntimeError('PDF encoder broken')):
             report=self.fetch()
         self.assertEqual(report['count'],4)
-        self.assertEqual(len(report['why_laser_pack']['sheet']['competitors']),4)
+        self.assertEqual(len(report['why_laser_pack']['sheet']['photo_unavailable']),4)
         self.assertIsNone(report['why_laser_pack']['pdf_base64'])
 
     def test_website_has_browser_side_pdf_blob_and_local_first_click(self):
