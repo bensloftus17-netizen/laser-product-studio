@@ -86,6 +86,11 @@ class InsulatedScrewdriverComparisonTests(unittest.TestCase):
         })
         by_brand = {rival["brand"]: " ".join(rival["reasons_to_choose"])
                     for rival in sheet["competitors"]}
+        wiha = next(rival for rival in sheet["competitors"] if rival["brand"] == "Wiha")
+        self.assertEqual(wiha["retailer_price"]["label"], "£55.99–£95.92 inc VAT")
+        self.assertEqual([source["seller"] for source in wiha["retailer_price"]["sources"]],
+                         ["PrimeTools", "RS"])
+        self.assertIn("without buying separate star bits", by_brand["Wiha"])
         self.assertIn("6 star sizes", by_brand["Wiha"])
         self.assertIn("T8, T9", by_brand["Wera"])
         self.assertTrue(all(rival["manufacturer_rrp"] is None

@@ -26,6 +26,11 @@ REFERENCES = {
                 "seller": "PrimeTools", "price_gbp": "55.99", "vat_basis": "inc",
                 "image_url": "https://www.primetools.co.uk/wp-content/uploads/2026/05/38611.png", "checked_on": "2026-11-30",
             },
+            "additional_retailer_offers": [{
+                "url": "https://uk.rs-online.com/web/p/screwdriver-sets/2498809",
+                "seller": "RS", "price_gbp": "95.92", "vat_basis": "inc",
+                "checked_on": "2026-11-30",
+            }],
             "source_checked_on": "2026-11-30",
         },
         {

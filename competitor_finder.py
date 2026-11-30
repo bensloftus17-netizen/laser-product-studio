@@ -37,7 +37,7 @@ MAX_PAGES = 18
 APPROVED_HOSTS = (
     "sealey.co.uk", "drapertools.com", "drapertools.co.uk",
     "astrotools.com", "beswellpowertools.com",
-    "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com",
+    "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com", "rs-online.com",
     "bgs-technic.com", "bgs-technic.de", "gedore.com",
     "gedore-automotive.com", "sykes-pickavant.com", "kstools.com",
     "ks-tools.com", "schaeffler.com", "fag.com",
@@ -1177,6 +1177,7 @@ def _attach_catalogue_offer(result, entry):
     url = offer.get("url")
     if not safe_url(url):
         return result
+    result["retailer_offers"] = [offer, *(entry.get("additional_retailer_offers") or [])]
     if not result.get("price_gbp"):
         result.update(price_gbp=price_from_raw(offer["price_gbp"]),
                       vat_basis=offer["vat_basis"], seller=offer["seller"],
@@ -1424,6 +1425,8 @@ def _distinct(results):
         if not winner.get("manufacturer_list_prices") and other.get("manufacturer_list_prices"):
             winner["manufacturer_list_prices"]=other["manufacturer_list_prices"]
             winner["manufacturer_list_source"]=other.get("manufacturer_list_source")
+        if not winner.get("retailer_offers") and other.get("retailer_offers"):
+            winner["retailer_offers"] = other["retailer_offers"]
         best[key]=winner
     return sorted(best.values(),key=lambda item:(
         0 if item["match_status"].startswith("Likely equivalent") else 1,

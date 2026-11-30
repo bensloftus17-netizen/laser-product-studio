@@ -195,6 +195,37 @@ def _capacity_advantage(differences):
     return None
 
 
+def _retailer_price_evidence(item, source_url):
+    """Show a range only when multiple exact-product offers share a VAT basis."""
+    if item.get("listing_condition") in ("Used", "Refurbished") and not item.get("retailer_offers"):
+        return None
+    offers = item.get("retailer_offers") or [{
+        "url": item.get("price_page_url") or source_url,
+        "seller": item.get("seller"),
+        "price_gbp": item.get("price_gbp"),
+        "vat_basis": item.get("vat_basis"),
+    }]
+    checked = []
+    for offer in offers:
+        value = str(offer.get("price_gbp") or "")
+        if (safe_url(offer.get("url")) and re.fullmatch(r"\d{1,8}(?:\.\d{1,2})?", value)
+                and Decimal(value) > 0):
+            checked.append((Decimal(value), offer))
+    if not checked:
+        return None
+    amount, first = checked[0]
+    basis = first.get("vat_basis")
+    comparable = sorted((pair for pair in checked if pair[1].get("vat_basis") == basis),
+                        key=lambda pair: pair[0]) if basis in ("inc", "ex") else [checked[0]]
+    low, high = comparable[0][0], comparable[-1][0]
+    vat = {"inc": "inc VAT", "ex": "ex VAT"}.get(basis, "VAT unconfirmed")
+    label = f"£{low:,.2f}–£{high:,.2f}" if low != high else f"£{amount:,.2f}"
+    return {"label": f"{label} {vat}",
+            "sources": [{"url": offer["url"], "seller": _clean(offer.get("seller"), 40) or "Retailer",
+                         "checked_on": _clean(offer.get("checked_on"), 10),
+                         "price": f"£{value:,.2f}"} for value, offer in comparable]}
+
+
 def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
     reasons = []
     higher = None
@@ -213,11 +244,13 @@ def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
             rival_sizes = set(re.findall(r"\bT\d+\b", spec["competitor"]))
             extra = sorted(laser_sizes - rival_sizes, key=lambda size: int(size[1:]))
             if laser_sizes and spec["competitor"] == "None in supplied set":
-                reasons.append(f"Laser includes {len(laser_sizes)} star sizes in the box. "
-                               "This rival ships with other profiles.")
+                reasons.append("Choose Laser for star-drive fasteners. "
+                               f"It includes {len(laser_sizes)} star sizes out of the box, "
+                               "so you can start without buying separate star bits.")
             elif rival_sizes and extra:
-                reasons.append("Laser adds " + ", ".join(extra) +
-                               " among the included star bit sizes.")
+                reasons.append("Choose Laser if you need " + ", ".join(extra) +
+                               " star bits. Those sizes come in the Laser kit, "
+                               "so there’s no need to source them separately.")
         if spec["attribute"] == "Camera head diameter":
             laser_mm = Decimal(spec["laser"].split()[0])
             rival_mm = Decimal(spec["competitor"].split()[0])
@@ -306,6 +339,7 @@ def _verified_competitor_rows(report, product, max_rows=4):
         rows.append({
             "brand": brand, "title": title,
             "manufacturer_rrp": _rival_list_price(item, product.get("price")),
+            "retailer_price": _retailer_price_evidence(item, url),
             "rrp_source": item.get("manufacturer_list_source") if safe_url(item.get("manufacturer_list_source")) else None,
             "part_number": _clean(item.get("part_number"), 60) or None,
             "url": url, "match_status": status,
