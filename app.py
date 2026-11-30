@@ -43,10 +43,11 @@ from competitor_finder import research_competitors, report_csv
 from why_choose_laser import (
     build_why_choose_laser, compact_photo, render_why_choose_laser_pdf,
 )
+from why_laser_comparison_poster import prepare_photo_comparison
 
 V7_HOME_PAGE = r'''
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laser Product Studio | Official product data to marketing assets</title>
-<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v93-sidebar-only">
+<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v93-sidebar-only-photo-sheet">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" class="hub-icon-sprite" aria-hidden="true" focusable="false">
  <symbol id="hub-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
@@ -1909,6 +1910,11 @@ function displayWhyLaserSheet(sheet){
  const target=$('whyLaserContent'),part=String(sheet.part||'');
  const facts=(Array.isArray(sheet.strengths)?sheet.strengths:[])
   .filter(x=>x&&x.verified===true&&x.text).slice(0,5);
+ const missing=Array.isArray(sheet.photo_unavailable)?sheet.photo_unavailable:[];
+ if(Array.isArray(sheet.photo_unavailable)&&!sheet.competitors?.length){
+  target.innerHTML='<p class="competitor-empty">No photo-backed comparison is available for this search. Product sources are listed in Competitor Finder.</p>';
+  return;
+ }
  const rivals=(Array.isArray(sheet.competitors)&&sheet.competitors.length)
   ?sheet.competitors:[{
     brand:'No verified competitor',part_number:'',title:'Technical evidence unavailable',
@@ -1924,7 +1930,7 @@ function displayWhyLaserSheet(sheet){
   return trusted?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':
     '<span class="why-compare-no-link">Source link not verified</span>';
  };
- const laserFacts=facts.length?facts.slice(0,4).map(f=>
+ const laserFacts=facts.length?facts.slice(0,2).map(f=>
    '<li>'+esc(f.text)+'</li>').join(''):
    '<li>Official manufacturer features need verification.</li>';
  target.innerHTML='<div class="why-compare-stack">'+rivals.slice(0,4).map((r,index)=>{
@@ -1947,8 +1953,10 @@ function displayWhyLaserSheet(sheet){
   if(!comparisons.length){
     rivalFacts.push('No proven like-for-like technical advantage');
   }
-  const rivalPhoto=r.image_url&&String(r.image_url).startsWith('https://')
-   ?'<img src="'+esc(r.image_url)+'" alt="'+esc(r.brand+' '+r.part_number)+'" loading="lazy">'+
+  const rivalSrc=typeof r.photo_base64==='string'&&/^[A-Za-z0-9+/=]+$/.test(r.photo_base64)
+   ?'data:image/jpeg;base64,'+r.photo_base64:r.image_url;
+  const rivalPhoto=rivalSrc&&(rivalSrc.startsWith('https://')||rivalSrc.startsWith('data:image/jpeg;base64,'))
+   ?'<img src="'+esc(rivalSrc)+'" alt="'+esc(r.brand+' '+r.part_number)+'" loading="lazy">'+
     '<small>Original competitor product listing photograph</small>':
     '<div class="why-compare-photo-missing">Genuine competitor photograph unavailable</div>';
   let takeaway='';
@@ -1987,7 +1995,7 @@ function displayWhyLaserSheet(sheet){
       '<div class="why-compare-card-inner">'+
         '<figure class="why-compare-photo">'+rivalPhoto+'</figure>'+
         '<div class="why-compare-claims"><strong>'+esc(r.title||'Source-checked comparison')+'</strong>'+
-          '<ul>'+rivalFacts.slice(0,4).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
+          '<ul>'+rivalFacts.slice(0,1).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
       '</div><footer>'+verifiedRivalLink+'</footer>'+
     '</section>'+
    '</div>'+
@@ -2002,7 +2010,8 @@ function displayWhyLaserSheet(sheet){
     '<strong>INTERNAL DRAFT · NOT APPROVED FOR CUSTOMER DISTRIBUTION</strong>'+
    '</footer>'+
   '</article>';
- }).join('')+'</div>';
+ }).join('')+'</div>'+(missing.length?
+  '<p class="competitor-empty">Research leads with unavailable photos are listed in Competitor Finder.</p>':'');
 }
 
 async function buildWhyLaserSheet(){
@@ -3375,7 +3384,7 @@ def find_competitor_products(part):
             # competitor response; the browser holds its own complete copy.
             # No unverified claims, photos, prices, or user-supplied facts.
             try:
-                verified_sheet=build_why_choose_laser(source_snapshot,report)
+                verified_sheet=prepare_photo_comparison(build_why_choose_laser(source_snapshot,report))
                 report['why_laser_pack']={
                     'sheet':verified_sheet,
                     'pdf_base64':None,
@@ -3444,7 +3453,10 @@ def _cached_why_laser_evidence(part):
         small_photo=entry.get('official_photo_preview')
     if not official or not report:
         return None,None
-    return build_why_choose_laser(official,report),small_photo
+    prepared = (report.get("why_laser_pack") or {}).get("sheet")
+    if prepared:
+        return prepared, small_photo
+    return prepare_photo_comparison(build_why_choose_laser(official, report)), small_photo
 
 
 @app.get('/api/competitors/<part>/why-laser')

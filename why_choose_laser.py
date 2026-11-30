@@ -247,9 +247,9 @@ def _verified_competitor_rows(report, product, max_rows=4):
     rows = []
     laser_specs = _official_specs(product)
     unique_products = set()
-    for item in report.get("results") or []:
-        if not isinstance(item, dict):
-            continue
+    items = [item for item in report.get("results") or [] if isinstance(item, dict)]
+    for item in sorted(items, key=lambda row: not bool(safe_image_url(
+            row.get("image_url"), row.get("image_page_url") or row.get("product_url") or row.get("url")))):
         # Search-index text, unrelated product classes, and unsupported URLs
         # are leads but cannot be used as verified comparative evidence.
         source = item.get("source_type")

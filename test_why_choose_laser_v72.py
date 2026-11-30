@@ -170,7 +170,7 @@ class WhyChooseLaserV72Tests(unittest.TestCase):
         sheet=build_why_choose_laser(product(),source)
         pdf=render_why_choose_laser_pdf(sheet)
         contents=" ".join(page.get_text() for page in fitz.open(stream=pdf,filetype="pdf"))
-        self.assertIn("No accessible competitor product pages",contents)
+        self.assertIn("No accessible competitor product pages"," ".join(contents.split()))
         self.assertIn("not",sheet["caution"].lower())
 
     def test_reuse_cached_search_and_return_pdf_without_research_again(self):

@@ -1476,7 +1476,7 @@ body{background:#eef4fb;color:#102744;min-width:320px}
  background:linear-gradient(120deg,#e01025,#ba0013)
 }
 .why-compare-card-inner{
- display:grid;grid-template-columns:46% minmax(0,1fr);
+ display:grid;grid-template-columns:55% minmax(0,1fr);
  align-items:stretch;gap:13px;padding:12px 14px;
  flex:1;min-height:211px
 }

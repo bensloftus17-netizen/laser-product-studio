@@ -6,9 +6,12 @@ One page per verified competitor. No fabricated RRP, method or superiority.
 """
 from __future__ import annotations
 
+import base64
 import html
 import io
 import re
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from PIL import Image as PILImage
@@ -112,6 +115,14 @@ def image_or_placeholder(c,data,x,y,w,h,caption):
     return False
 
 
+# Exact images from the linked UK listings, bundled so those sheets also
+# render when a merchant's image server blocks Render or times out.
+_BUNDLED_RIVAL_PHOTOS = {
+    ("38611", "https://www.primetools.co.uk/wp-content/uploads/2026/05/38611.png"): "wiha-38611.jpg",
+    ("05059030001", "https://www.caswellsgroup.com/Content/Images/Product/500px/images/uploaded/05059030001.jpg"): "wera-05059030001.jpg",
+}
+
+
 def _genuine_rival_photo(rival):
     """Optionally embed the exact product-page image, never generated art.
 
@@ -125,6 +136,12 @@ def _genuine_rival_photo(rival):
     source=rival.get("image_page_url") or rival.get("url")
     if not isinstance(url,str) or safe_image_url(url,source)!=url:
         return None
+    bundled = _BUNDLED_RIVAL_PHOTOS.get((rival.get("part_number"), url))
+    if bundled:
+        try:
+            return (Path(__file__).with_name("assets") / bundled).read_bytes()
+        except OSError:
+            pass
     try:
         with requests.get(url,timeout=(2.0,3.0),stream=True,
                           allow_redirects=False,
@@ -159,6 +176,21 @@ def _genuine_rival_photo(rival):
             return dst.getvalue() if dst.tell()<220_000 else None
     except (requests.RequestException,OSError,ValueError,TypeError):
         return None
+
+
+def prepare_photo_comparison(sheet):
+    """Use only rivals with an embedded, source-checked product photo."""
+    rivals = sheet.get("competitors", [])[:4]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        photos = list(pool.map(_genuine_rival_photo, rivals))
+    return {
+        **sheet,
+        "competitors": [{**rival, "photo_base64": base64.b64encode(photo).decode("ascii")}
+                        for rival, photo in zip(rivals, photos) if photo],
+        "photo_unavailable": [{"brand": rival.get("brand"), "part_number": rival.get("part_number"),
+                               "url": rival.get("url")}
+                              for rival, photo in zip(rivals, photos) if not photo],
+    }
 
 
 def _bullet(c,value,x,y,width,colour,maxheight=34):
@@ -253,14 +285,14 @@ def _card(c,x,y,w,h,name,title,colour,bullets,photo,source,missing_caption):
     c.rect(x,y+h-34,w,15,stroke=0,fill=1)
     draw_text(c,name,x+11,y+h-29,w-22,25,size=16,bold=True,
               colour=colors.white,min_size=10)
-    photo_x,photo_y,photo_w,photo_h=x+10,y+42,161,137
+    photo_x,photo_y,photo_w,photo_h=x+10,y+40,186,144
     image_or_placeholder(c,photo,photo_x,photo_y,photo_w,photo_h,missing_caption)
-    start=x+184
-    draw_text(c,title,start,y+h-78,w-195,34,
+    start=x+207
+    draw_text(c,title,start,y+h-78,w-218,34,
               size=9.5,bold=True,min_size=7.2)
     yy=y+h-116
-    for value in bullets[:4]:
-        _bullet(c,value,start,yy-25,w-195,colour,maxheight=29)
+    for value in bullets[:2]:
+        _bullet(c,value,start,yy-25,w-218,colour,maxheight=29)
         yy-=34
     c.setStrokeColor(BORDER)
     c.line(x+11,y+35,x+w-11,y+35)
@@ -336,9 +368,26 @@ def render_visual_comparison_pdf(sheet,photo_bytes=None):
     # Fetch at most two exact manufacturer/retailer product photographs.
     # Avoid turning a 4-page comparison into four extra network stalls.
     rival_photos={}
-    for candidate in rivals[:2]:
-        if candidate.get("image_url"):
-            rival_photos[candidate.get("url")]=_genuine_rival_photo(candidate)
+    for candidate in rivals[:4]:
+        encoded = candidate.get("photo_base64")
+        if encoded:
+            rival_photos[candidate.get("url")] = base64.b64decode(encoded)
+        elif "photo_unavailable" not in sheet and candidate.get("image_url"):
+            rival_photos[candidate.get("url")] = _genuine_rival_photo(candidate)
+    if "photo_unavailable" in sheet and not sheet.get("competitors"):
+        draw_text(c, "Why Choose Laser?  " + clean(sheet.get("part"), 16),
+                  24, PH-75, PW-48, 45, size=26, bold=True)
+        draw_text(c, "No photo-backed competitor comparison is available for this search.",
+                  24, PH-115, PW-48, 29, size=14)
+        for i, lead in enumerate(sheet["photo_unavailable"]):
+            y = PH-160-i*28
+            draw_text(c, "View source: " + clean(lead.get("brand"), 50) + " " +
+                      clean(lead.get("part_number"), 30), 24, y, PW-48, 24, bold=True)
+            _link(c, lead.get("url"), (24, y, PW-24, y+24))
+        draw_text(c, "INTERNAL DRAFT · REVIEW BEFORE USE", 24, 20, PW-48, 15, size=9)
+        c.showPage()
+        c.save()
+        return output.getvalue()
     for idx,rival in enumerate(rivals[:4],1):
         c.setFillColor(PAPER)
         c.rect(0,0,PW,PH,stroke=0,fill=1)
