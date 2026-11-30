@@ -1,4 +1,5 @@
 import base64
+from collections import OrderedDict
 import io
 import json
 import unittest
@@ -22,6 +23,7 @@ class WorkbenchHeroTests(unittest.TestCase):
         }).encode()]
         with patch.dict("os.environ", {"GEMINI_API_KEY": "fixture", "STUDIO_AI_WORKBENCH": "true"}), \
              patch("ai_workbench_hero.requests.post", return_value=response) as post, \
+             patch("ai_workbench_hero._SCENE_CACHE", OrderedDict()), \
              patch("ai_concepts._gemini_json", side_effect=[{"matches": True}, {"matches": False}]):
             hero = generate_workbench_hero({"title": "3pc ratchet set"}, jpeg, jpeg)
             self.assertTrue(hero.startswith(MARKER))
@@ -29,8 +31,10 @@ class WorkbenchHeroTests(unittest.TestCase):
                 self.assertEqual(result.size, SIZE)
             self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["responseModalities"],
                              ["IMAGE"])
+            self.assertEqual(hero, generate_workbench_hero({"title": "3pc ratchet set"}, jpeg, jpeg))
+            post.assert_called_once()
             reasons=[]
-            self.assertIsNone(generate_workbench_hero({"title": "3pc ratchet set"}, jpeg, jpeg,
+            self.assertIsNone(generate_workbench_hero({"title": "3pc ratchet set", "part": "different"}, jpeg, jpeg,
                                                       on_failure=reasons.append))
             self.assertIn("could not confirm",reasons[0])
 

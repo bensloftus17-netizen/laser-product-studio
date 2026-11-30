@@ -1,12 +1,15 @@
 """One bounded, source-guided AI illustration for the price poster."""
 import base64
 import io
+import hashlib
 import json
 import logging
 import os
 import re
 import time
+from collections import OrderedDict
 from pathlib import Path
+from threading import Lock
 
 import requests
 from PIL import Image, ImageOps
@@ -14,6 +17,10 @@ from PIL import Image, ImageOps
 MARKER = b"STUDIO_AI_WORKBENCH\0"
 SIZE = (1200, 603)
 MAX_RESPONSE = 5 * 1024 * 1024
+_SCENE_CACHE = OrderedDict()
+_SCENE_CACHE_LOCK = Lock()
+_MAX_CACHED_SCENES = 16
+_MAX_CACHED_SCENE_BYTES = 512 * 1024
 
 
 def is_workbench_hero(scene):
@@ -61,12 +68,20 @@ def generate_workbench_hero(product, photo, workshop, *, alternate=None, on_fail
     reviewer = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     if not all(re.fullmatch(r"[\w.-]{3,80}", value) for value in (model, reviewer)):
         return unavailable("The configured image or review model name is invalid.")
+    title = str(product.get("title", ""))[:180]
+    cache_key = (part, title, model, reviewer, tuple(
+        hashlib.sha256(blob).digest() for blob in (photo, alternate or b"", workshop)))
+    with _SCENE_CACHE_LOCK:
+        cached = _SCENE_CACHE.get(cache_key)
+        if cached is not None:
+            _SCENE_CACHE.move_to_end(cache_key)
+            return cached
+
     review_started = False
     try:
         source = [_reference(photo)]
         if alternate and alternate != photo:
             source.append(_reference(alternate))
-        title = str(product.get("title", ""))[:180]
         parts = [{"text": (
             "Create only the wide photographic hero image for a trade advert. "
             "The first image(s) are official views of the exact tool. The last image "
@@ -116,7 +131,14 @@ def generate_workbench_hero(product, photo, workshop, *, alternate=None, on_fail
         )},*source,_image_part(jpeg)]}],"generationConfig":{
             "responseMimeType":"application/json","maxOutputTokens":512}}, key, reviewer)
         if isinstance(check, dict) and check.get("matches") is True:
-            return MARKER+jpeg
+            scene = MARKER + jpeg
+            if len(scene) <= _MAX_CACHED_SCENE_BYTES:
+                with _SCENE_CACHE_LOCK:
+                    _SCENE_CACHE[cache_key] = scene
+                    _SCENE_CACHE.move_to_end(cache_key)
+                    if len(_SCENE_CACHE) > _MAX_CACHED_SCENES:
+                        _SCENE_CACHE.popitem(last=False)
+            return scene
         return unavailable("The visual review could not confirm the illustrated tool matches the official photos.")
     except requests.HTTPError as exc:
         status = exc.response.status_code if exc.response is not None else None
