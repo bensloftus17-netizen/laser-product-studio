@@ -28,10 +28,10 @@ class StudioComparisonRegressions(unittest.TestCase):
     def test_discovery_leaves_room_for_a_second_manufacturer(self):
         signature = {"type": "fixture"}
         hits = [
-            {"title": "Fixture", "url": f"https://first.example/product/{i}"}
+            {"title": "Fixture", "url": f"https://www.sealey.co.uk/product/{i}"}
             for i in range(competitor_finder.MAX_PAGES + 1)
         ]
-        other = "https://second.example/product/one"
+        other = "https://www.drapertools.com/product/one"
         with patch.object(competitor_finder, "catalogue_references", return_value=[]), \
              patch.object(competitor_finder, "rss_search", return_value=(hits, [])), \
              patch.object(competitor_finder, "html_search",
@@ -43,3 +43,58 @@ class StudioComparisonRegressions(unittest.TestCase):
         html.assert_called_once()
         self.assertIn(other, [call.args[0] for call in page.call_args_list])
         self.assertLessEqual(page.call_count, competitor_finder.MAX_PAGES)
+
+
+class InsulatedScrewdriverComparisonTests(unittest.TestCase):
+    def test_9502_compares_complete_sets_and_explains_included_star_sizes(self):
+        from competitor_catalogue import catalogue_references
+        from why_choose_laser import build_why_choose_laser
+
+        product = {
+            "part": "9502",
+            "title": "Interchangeable VDE Star SlimBit Screwdriver - 6 bits",
+            "source": "https://lasertools.toolconnection.co.uk/product/9502/Interchangeable-VDE-Star-SlimBit-Screwdriver-6-bits",
+            "features": ["Sizes: T8, T9, T10, T15, T20 & T25. Shaft length: 55mm shaft."],
+        }
+        signature = competitor_finder.tool_signature(product)
+        self.assertEqual(signature["type"], "insulated interchangeable screwdriver set")
+        self.assertIsNone(competitor_finder.match_status(
+            signature, "VDE Torx screwdriver fixed blade"))
+        self.assertIsNone(competitor_finder.match_status(
+            signature, "VDE interchangeable screwdriver replacement bit"))
+        entries = catalogue_references(signature["type"])
+        rows = [competitor_finder._catalogue_snapshot_result(entry, signature)
+                for entry in entries]
+        self.assertTrue(all(rows))
+        sheet = build_why_choose_laser(product, {
+            "laser": {"part": "9502"},
+            "checked_at_utc": "2026-11-30T11:00:00+00:00",
+            "results": rows,
+        })
+        by_brand = {rival["brand"]: " ".join(rival["reasons_to_choose"])
+                    for rival in sheet["competitors"]}
+        self.assertIn("6 star sizes", by_brand["Wiha"])
+        self.assertIn("T8, T9", by_brand["Wera"])
+        self.assertTrue(all(rival["manufacturer_rrp"] is None
+                            for rival in sheet["competitors"]))
+
+    def test_discovery_uses_catalogue_urls_even_when_search_finds_nothing(self):
+        signature = competitor_finder.tool_signature({
+            "title": "Interchangeable VDE Star SlimBit Screwdriver - 6 bits",
+        })
+        with patch.object(competitor_finder, "rss_search", return_value=([], [])), \
+             patch.object(competitor_finder, "html_search", return_value=[]), \
+             patch.object(competitor_finder, "_get_product_page", return_value=None):
+            results, _ = competitor_finder.keyless_discovery(signature)
+        self.assertEqual({row["brand"] for row in results}, {"Wiha", "Wera"})
+
+    def test_official_page_uses_product_features_instead_of_store_menu(self):
+        from app import parse_html
+        html = """
+        <ul><li>Cutting and drilling trade tools across multiple product categories</li>
+        <li>Measuring and marking tools for all workshop departments</li></ul>
+        <main><h1>Interchangeable VDE Star SlimBit Screwdriver</h1>
+        <div id="pills-EN"><ul><li>Sizes: T8, T9, T10, T15, T20 &amp; T25.</li></ul></div></main>
+        """
+        product = parse_html(html, "9502", "https://www.lasertools.co.uk/product/9502/demo")
+        self.assertEqual(product["features"], ["Sizes: T8, T9, T10, T15, T20 & T25."])

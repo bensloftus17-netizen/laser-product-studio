@@ -137,6 +137,15 @@ def _official_specs(product):
                 output[_normal_key(label)] = (label, detail)
     features = " ".join(str(x) for x in product.get("features", [])
                         if isinstance(x, str))
+    if re.search(r"\bvde\b.*\bstar\b.*\bscrewdriver\b", _clean(product.get("title"), 180), re.I):
+        sizes = re.search(r"\bSizes:\s*([Tt0-9,& ]+)", features)
+        if sizes:
+            star_sizes = re.findall(r"\bT\d+\b", sizes[1], re.I)
+            if star_sizes:
+                output["included star sizes"] = ("Included star sizes", ", ".join(star_sizes).upper())
+        if re.search(r"six.{0,70}bits stored in (?:its|the) pop[ -]open handle",
+                     features, re.I):
+            output["bit storage"] = ("Bit storage", "Six bits in the handle")
     if re.search(r"double[ -]ended.{0,120}upper split hubs.{0,70}lower ball joint split joints",features,re.I):
         output.setdefault("spreader design",("Spreader design",
             "Double-ended for upper split hubs and lower ball joint split joints"))
@@ -199,6 +208,16 @@ def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
         elif saving < 0:
             higher = f"Laser's manufacturer RRP is £{-saving:,.2f} higher ({laser[2]} VAT)."
     for spec in differences:
+        if spec["attribute"] == "Included star sizes":
+            laser_sizes = set(re.findall(r"\bT\d+\b", spec["laser"]))
+            rival_sizes = set(re.findall(r"\bT\d+\b", spec["competitor"]))
+            extra = sorted(laser_sizes - rival_sizes, key=lambda size: int(size[1:]))
+            if laser_sizes and spec["competitor"] == "None in supplied set":
+                reasons.append(f"Laser includes {len(laser_sizes)} star sizes in the box. "
+                               "This rival ships with other profiles.")
+            elif rival_sizes and extra:
+                reasons.append("Laser adds " + ", ".join(extra) +
+                               " among the included star bit sizes.")
         if spec["attribute"] == "Camera head diameter":
             laser_mm = Decimal(spec["laser"].split()[0])
             rival_mm = Decimal(spec["competitor"].split()[0])
