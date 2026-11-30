@@ -241,6 +241,15 @@ def _comparison_rows(rival):
                "laser":"Official features listed above",
                "rival":"No matching specification verified",
                "difference":False}]
+    price = rival.get("retailer_price") or {}
+    if price.get("label"):
+        sources = price.get("sources") or []
+        rows.insert(0, {
+            "name": "Approx. UK retailer pricing",
+            "laser": rival.get("retail_price_comparison") or "See manufacturer list price",
+            "rival": price["label"] + " · " + " / ".join(s["seller"] for s in sources),
+            "difference": False,
+        })
     return [{
         "name":"Manufacturer RRP / list price",
         "laser":rival.get("_laser_rrp") or "Not verified",
@@ -342,6 +351,12 @@ def _table(c,rival):
                   size=9.4,min_size=7)
         draw_text(c,r["rival"],x+labelw+rest+10,by+3,rest-20,row_height-6,
                   size=9.4,min_size=7)
+        if r["name"] == "Approx. UK retailer pricing":
+            sources = (rival.get("retailer_price") or {}).get("sources") or []
+            right = x+labelw+rest
+            for n, source in enumerate(sources):
+                step = rest/len(sources)
+                _link(c, source["url"], (right+n*step, by, right+(n+1)*step, by+row_height))
         if i<len(rows)-1:
             c.setStrokeColor(BORDER)
             c.line(x,by,x+w,by)
