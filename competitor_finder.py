@@ -37,7 +37,7 @@ MAX_PAGES = 18
 APPROVED_HOSTS = (
     "sealey.co.uk", "drapertools.com", "drapertools.co.uk",
     "astrotools.com", "beswellpowertools.com",
-    "hilka.co.uk",
+    "hilka.co.uk", "wiha.com", "wera.de",
     "bgs-technic.com", "bgs-technic.de", "gedore.com",
     "gedore-automotive.com", "sykes-pickavant.com", "kstools.com",
     "ks-tools.com", "schaeffler.com", "fag.com",
@@ -85,6 +85,7 @@ BRANDS = (
     ("Teng Tools", ("teng tools", "tengtools")),
     ("Sonic Tools", ("sonic tools", "sonic equipment", "sonictools")),
     ("Wera", ("wera",)),
+    ("Wiha", ("wiha",)),
     ("Bergen", ("bergen",)),
     ("Bahco", ("bahco",)),
     ("Clarke", ("clarke",)),
@@ -499,6 +500,12 @@ def tool_signature(product):
         kind="inspection camera"
         source="verified-alias-rule"
     elif (re.search(r"\b(?:vde|insulated)\b",text)
+          and re.search(r"\b(?:interchangeable|slimbit|magazine)\b",text)
+          and "screwdriver" in text):
+        return {"type":"insulated interchangeable screwdriver set",
+                "type_terms":("insulated","screwdriver"), "fitments":[],
+                "title":title,"category_source":"verified-alias-rule"}
+    elif (re.search(r"\b(?:vde|insulated)\b",text)
           and re.search(r"\b(?:hex|allen|torx|star)\b",text)
           and re.search(r"\b(?:keys?|wrench)\b",text)):
         return {"type":"insulated key set","type_terms":("insulated","key"),
@@ -587,6 +594,15 @@ def match_status(signature, candidate_title):
         return ("Comparable inspection camera — verify specifications",
                 "Same broad endoscope/borescope category. Check camera-head "
                 "articulation, probe diameter, screen, imaging and accessories.")
+    if signature["type"] == "insulated interchangeable screwdriver set":
+        if not (re.search(r"\b(?:vde|insulated)\b", text)
+                and re.search(r"\b(?:interchangeable|magazine|kompakt)\b", text)
+                and re.search(r"\b(?:screwdriver|handl(?:e|es)|17 universal)\b", text)):
+            return None
+        if re.search(r"\b(?:spare|replacement|blade only|bit only)\b", text):
+            return None
+        return ("Related insulated screwdriver system — check included profiles",
+                "Compare the supplied handle and bits; covered fastener profiles may differ.")
     if signature.get("category_source")=="official-title-derived":
         return _dynamic_match(signature,candidate_title)
     groups=TYPE_MATCH_GROUPS.get(signature["type"])
@@ -751,6 +767,12 @@ def search_queries(signature):
     product_title=re.sub(r"^(?:laser(?: tools)?\s+)?[a-z]*\d{3,}\b[\s:–-]*","",signature["title"],flags=re.I)
     product_title=re.split(r"\s+[-–]\s+",product_title,1)[0]
     product_title=clean_text(product_title,105)
+    if name == "insulated interchangeable screwdriver set":
+        return [
+            "VDE insulated interchangeable Torx slim bit screwdriver handle set UK",
+            "Wiha LiftUp electric 38611 screwdriver magazine UK",
+            "Wera Kraftform Kompakt VDE 17 Universal 1 screwdriver set UK",
+        ]
     if name=="under bonnet light":
         return [
             "Sealey LED142 under bonnet rechargeable 10W COB light",

@@ -13,6 +13,25 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "insulated interchangeable screwdriver set": [
+        {
+            "brand": "Wiha", "sku": "38611",
+            "title": "Wiha LiftUp electric VDE screwdriver with 6-bit magazine",
+            "url": "https://digicat.wiha.com/gb/en/tools/screwdrivers/interchangeable-screwdrivers/magazine-bit-holder/liftup/screwdriver-with-bit-magazine-liftup-electric/38611",
+            "verified_specs": {"Included star sizes": "None in supplied set",
+                               "Bit storage": "Six bits in the handle"},
+            "relationship": "Similar in-handle magazine; supplied Phillips, PlusMinus and slotted bits",
+            "source_checked_on": "2026-11-30",
+        },
+        {
+            "brand": "Wera", "sku": "05059030001",
+            "title": "Wera Kraftform Kompakt VDE 17 Universal 1 interchangeable screwdriver set",
+            "url": "https://hybris-media.wera.de/download/pdfgenerator-datasheets/se/05059030001.pdf",
+            "verified_specs": {"Included star sizes": "T10, T15, T20, T25"},
+            "relationship": "Broader mixed-profile kit with four supplied star sizes",
+            "source_checked_on": "2026-11-30",
+        },
+    ],
     "insulated key set": [
         {
             "brand":"Sealey", "sku":"AK7177",
