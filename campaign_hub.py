@@ -520,7 +520,11 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
     workshop_photo=next((blob for blob in role_photos
                          if _photo_source(blob)["type"]=="laid-out contents"),None)
 
+    poster_photo_overrides = {}
+
     def _poster_photo(index):
+        if index in poster_photo_overrides:
+            return poster_photo_overrides[index]
         if index==1 and promo_template=="workshop_showcase" and workshop_photo is not None:
             return workshop_photo
         return role_photos[index] if index<len(role_photos) else genuine_photo
@@ -620,6 +624,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         })
     from ai_workbench_hero import generate_workbench_hero
     workbench_hero=None
+    workbench_failures=[]
     if use_gemini and promo_template=="workshop_showcase":
         import os
         if os.environ.get("STUDIO_AI_WORKBENCH","").lower()=="true":
@@ -627,7 +632,11 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             import base64
             workshop_source=base64.b64decode(SOURCE_PATH.read_text(encoding="ascii").strip())
             workbench_hero=generate_workbench_hero(
-                product,_poster_photo(1),workshop_source,alternate=genuine_photo)
+                product,_poster_photo(1),workshop_source,alternate=genuine_photo,
+                on_failure=workbench_failures.append)
+            if workbench_hero is None:
+                reason = next(iter(workbench_failures), "The image provider returned no reviewed scene.")
+                raise ValueError("AI workbench poster unavailable. " + reason)
     _emit("rendering_posters")
     image_assets = {}
     quality_reports = {}
@@ -690,16 +699,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         return payload,_geometry(tracked,measured_text=True)
 
     def _select_reference(index, render, **options):
-        nonlocal workbench_hero
-        try:
-            return choose_best(render,ROLES[index],_poster_photo(index),**options)
-        except ValueError:
-            if index!=1 or not workbench_hero:
-                raise
-            workbench_hero=None
-            warnings.append("The AI workbench illustration failed artwork checks. "
-                            "The price promo uses the official product photo.")
-            return choose_best(render,ROLES[index],_poster_photo(index),**options)
+        return choose_best(render,ROLES[index],_poster_photo(index),**options)
 
     def _verified_safe_candidate(index, variant):
         """Last-resort distinct legacy composition; still subject to full QA.
@@ -1055,8 +1055,6 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             distinctness)
         blocking={key:codes for key,codes in critic["issues"].items() if codes}
         if blocking:
-            if "poster_price" in blocking:
-                workbench_hero=None
             # Keep the actual AI artboards and genuine manufacturer pixels.
             # V52 retried only one variant, then failed the whole campaign with
             # a generic message even if another bounded variant was available.
@@ -1067,12 +1065,14 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                 key:int(quality_reports[key].get("variation",1))
                 for key in poster_ids
             }
+            attempted_photos = {index: [_poster_photo(index)] for index in range(3)}
             for attempt in (1,2):
                 local_rejections={}
                 for index,key in enumerate(poster_ids):
                     if key not in blocking:
                         continue
                     codes=blocking[key]
+                    prior_override = poster_photo_overrides.get(index)
                     # Damaged genuine imagery cannot be repaired by changing
                     # typography. A duplicate-layout warning is different:
                     # first recheck objective pairwise artwork distinctness,
@@ -1080,9 +1080,16 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                     # product photo is NOT a remedy for duplicate layouts.
                     if any(code in codes for code in (
                             "white_box","white_halo","blurry_product")):
-                        raise ValueError("AI visual review rejected "+key+
-                                         ": "+", ".join(codes)+
-                                         ". A better genuine source photo is required.")
+                        if index == 1 and workbench_hero:
+                            raise ValueError("The generated AI workbench scene failed visual review: " + ", ".join(codes))
+                        alternate = next((photo for photo in role_photos
+                                          if photo not in attempted_photos[index]), None)
+                        if alternate is None:
+                            raise ValueError("AI visual review rejected "+key+
+                                             ": "+", ".join(codes)+
+                                             ". A better genuine source photo is required.")
+                        attempted_photos[index].append(alternate)
+                        poster_photo_overrides[index] = alternate
                     alternative=(original_variants[key]+attempt)%3
                     def _repair_candidate(variant,index=index):
                         if index==0 or (index==1 and promo_template=="workshop_showcase"):
@@ -1100,11 +1107,16 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                     except ValueError as exc:
                         # A failed local layout never replaces a previously
                         # validated image. Try the last unused variant below.
+                        if prior_override is None:
+                            poster_photo_overrides.pop(index, None)
+                        else:
+                            poster_photo_overrides[index] = prior_override
                         local_rejections[key]=str(exc)[:150]
                         continue
                     image_assets[key]=revised
                     quality_reports[key]=report
                     quality_reports[key]["auto_repaired"]=True
+                    photo_assignments[key] = _photo_source(_poster_photo(index))
                     quality_reports[key]["visual_repair_attempt"]=attempt
                     quality_reports[key]["render_engine"]=(
                         "laser-technical-reference" if index==0 else
@@ -1281,6 +1293,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         "poster_photo_choices":photo_choices,
         "artwork_photo_sources":photo_assignments,
         "workbench_hero":"ai_visualisation" if workbench_hero else "official_photo",
+        "workbench_fallback_reason":workbench_failures[-1] if workbench_failures else None,
         "creative_critic":{
             "method":critic["method"],"reviewed":critic["reviewed"],
             "issues":critic["issues"],"warning":critic["warning"],

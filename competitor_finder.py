@@ -1217,16 +1217,31 @@ def keyless_discovery(signature,session=requests):
                 "Public RSS feed unavailable; trying normal search results and approved catalogue leads.")
         relevant={row["url"] for row in hits
                   if safe_url(row.get("url")) and match_status(signature,row["title"])}
-        if not relevant:
+        relevant_domains = {(urlparse(url).hostname or "").removeprefix("www.")
+                            for url in relevant}
+        if len(relevant_domains) < 2:
             extra=html_search(signature,session)
             if extra:
                 hits.extend(extra)
                 warnings.append("Public search HTML also supplied competitor leads.")
     # Prioritise hits that already describe the correct product class before
     # spending the bounded page budget; preserve original search order.
-    indexed=sorted(hits,key=lambda r:(
-        0 if match_status(signature,r["title"]) else 1))
-    urls.extend(row["url"] for row in indexed)
+    relevant_hits = []
+    other_hits = []
+    seen_domains = set()
+    for row in hits:
+        url = row.get("url")
+        if not safe_url(url):
+            continue
+        domain = (urlparse(url).hostname or "").removeprefix("www.")
+        if domain not in seen_domains and match_status(signature, row["title"]):
+            seen_domains.add(domain)
+            relevant_hits.append(url)
+        else:
+            other_hits.append(row)
+    urls.extend(relevant_hits)
+    urls.extend(row["url"] for row in sorted(
+        other_hits, key=lambda row: not bool(match_status(signature, row["title"]))))
     candidates=[]
     for url in urls:
         if not safe_url(url) or urlparse(url).path in ("","/"):

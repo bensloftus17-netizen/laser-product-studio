@@ -173,7 +173,20 @@ def _rival_list_price(item, laser_rrp):
     return _clean(prices.get(preferred) or prices.get("including") or prices.get("excluding"),70) or None
 
 
-def _laser_reasons(laser_rrp, rival_rrp, strengths):
+def _capacity_advantage(differences):
+    """Explain higher published fluid capacity when both values use litres."""
+    for spec in differences:
+        if _normal_key(spec["attribute"]) != "fluid capacity":
+            continue
+        laser = re.fullmatch(r"(\d+(?:\.\d+)?) l", _spec_value(spec["laser"]))
+        rival = re.fullmatch(r"(\d+(?:\.\d+)?) l", _spec_value(spec["competitor"]))
+        if laser and rival and Decimal(laser[1]) > Decimal(rival[1]) > 0:
+            return (f"Laser holds {laser[1]} L versus {rival[1]} L, giving you "
+                    "more fluid between refills when reservoir capacity matters.")
+    return None
+
+
+def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
     reasons = []
     higher = None
     pattern = r"£([\d,]+(?:\.\d{1,2})?) (including|excluding) VAT"
@@ -185,14 +198,27 @@ def _laser_reasons(laser_rrp, rival_rrp, strengths):
             reasons.append(f"Laser's manufacturer RRP is £{saving:,.2f} lower ({laser[2]} VAT).")
         elif saving < 0:
             higher = f"Laser's manufacturer RRP is £{-saving:,.2f} higher ({laser[2]} VAT)."
-    # Lead with what the tool actually does. A published Laser feature
-    # does not establish whether an unverified competitor lacks it.
+    for spec in differences:
+        if spec["attribute"] == "Camera head diameter":
+            laser_mm = Decimal(spec["laser"].split()[0])
+            rival_mm = Decimal(spec["competitor"].split()[0])
+            if 0 < laser_mm < rival_mm:
+                reasons.append(f"Laser's {laser_mm} mm camera head fits through smaller "
+                               f"inspection openings than the rival's {rival_mm} mm head.")
+    capacity = _capacity_advantage(differences)
+    if capacity:
+        reasons.append(capacity)
+    if reasons:
+        return reasons + ([higher] if higher else [])
+
+    # Laser's own published features can still help the buyer decide.
+    reasons.append("No like-for-like advantage verified for this rival.")
     use = next((fact for fact in strengths if re.search(
         r"\b(?:allows?|designed|remov(?:al|e|ing)|install(?:ation|ing)?|double ended)\b", fact, re.I)), None)
     if use:
         reasons.append(use.rstrip(".")+".")
-    if not reasons and strengths:
-        reasons.append(strengths[0].rstrip(".")+".")
+    elif strengths:
+        reasons.append("Laser publishes: "+strengths[0].rstrip(".")+".")
     if higher:
         reasons.append(higher)
     return reasons
@@ -242,6 +268,16 @@ def _verified_competitor_rows(report, product, max_rows=4):
                 shared.append(claim)
             else:
                 differences.append(claim)
+        if re.search(r"endoscope|borescope", str(product.get("title")), re.I):
+            facts = " ".join(str(fact) for fact in product.get("features", []))
+            laser_tip = re.search(r"(?:lens|camera head)\s+(?:of\s+)?(?:just\s+)?(\d+(?:\.\d+)?)\s*mm\s+(?:in\s+)?diameter", facts, re.I)
+            rival_tip = re.search(r"\b(\d+(?:\.\d+)?)\s*mm\s+camera\b", title, re.I)
+            if laser_tip and rival_tip and Decimal(laser_tip[1]) != Decimal(rival_tip[1]):
+                differences.insert(0, {"attribute": "Camera head diameter",
+                                       "laser": laser_tip[1] + " mm",
+                                       "competitor": rival_tip[1] + " mm",
+                                       "laser_source": _safe_official(product.get("source")),
+                                       "competitor_source": url})
         # One manufacturer can have distinct product lines/capacities.
         # Deduplicate exact product URL/SKU, NOT all Draper or Sealey tools.
         product_key=(brand.casefold(),_clean(item.get("part_number") or url,190).casefold())
@@ -301,7 +337,8 @@ def build_why_choose_laser(product, report):
     rivals = _verified_competitor_rows(report, product)
     laser_rrp = _clean(product.get("price"), 70) or None
     for rival in rivals:
-        rival["reasons_to_choose"] = _laser_reasons(laser_rrp, rival["manufacturer_rrp"], strengths)
+        rival["reasons_to_choose"] = _laser_reasons(laser_rrp, rival["manufacturer_rrp"], strengths,
+                                                    rival["published_differences"])
     comparisons = sum(len(r["published_differences"]) for r in rivals)
     return {
         "part": part, "title": title, "manufacturer": "Laser Tools",
