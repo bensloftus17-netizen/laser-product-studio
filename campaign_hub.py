@@ -520,7 +520,11 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
     workshop_photo=next((blob for blob in role_photos
                          if _photo_source(blob)["type"]=="laid-out contents"),None)
 
+    poster_photo_overrides = {}
+
     def _poster_photo(index):
+        if index in poster_photo_overrides:
+            return poster_photo_overrides[index]
         if index==1 and promo_template=="workshop_showcase" and workshop_photo is not None:
             return workshop_photo
         return role_photos[index] if index<len(role_photos) else genuine_photo
@@ -1067,12 +1071,14 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                 key:int(quality_reports[key].get("variation",1))
                 for key in poster_ids
             }
+            attempted_photos = {index: [_poster_photo(index)] for index in range(3)}
             for attempt in (1,2):
                 local_rejections={}
                 for index,key in enumerate(poster_ids):
                     if key not in blocking:
                         continue
                     codes=blocking[key]
+                    prior_override = poster_photo_overrides.get(index)
                     # Damaged genuine imagery cannot be repaired by changing
                     # typography. A duplicate-layout warning is different:
                     # first recheck objective pairwise artwork distinctness,
@@ -1080,9 +1086,13 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                     # product photo is NOT a remedy for duplicate layouts.
                     if any(code in codes for code in (
                             "white_box","white_halo","blurry_product")):
-                        raise ValueError("AI visual review rejected "+key+
-                                         ": "+", ".join(codes)+
-                                         ". A better genuine source photo is required.")
+                        alternate = next((photo for photo in role_photos
+                                          if photo not in attempted_photos[index]), None)
+                        if alternate is None:
+                            local_rejections[key] = "No unused verified product photo."
+                            continue
+                        attempted_photos[index].append(alternate)
+                        poster_photo_overrides[index] = alternate
                     alternative=(original_variants[key]+attempt)%3
                     def _repair_candidate(variant,index=index):
                         if index==0 or (index==1 and promo_template=="workshop_showcase"):
@@ -1100,11 +1110,16 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                     except ValueError as exc:
                         # A failed local layout never replaces a previously
                         # validated image. Try the last unused variant below.
+                        if prior_override is None:
+                            poster_photo_overrides.pop(index, None)
+                        else:
+                            poster_photo_overrides[index] = prior_override
                         local_rejections[key]=str(exc)[:150]
                         continue
                     image_assets[key]=revised
                     quality_reports[key]=report
                     quality_reports[key]["auto_repaired"]=True
+                    photo_assignments[key] = _photo_source(_poster_photo(index))
                     quality_reports[key]["visual_repair_attempt"]=attempt
                     quality_reports[key]["render_engine"]=(
                         "laser-technical-reference" if index==0 else
