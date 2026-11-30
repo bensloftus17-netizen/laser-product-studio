@@ -77,3 +77,24 @@ class InsulatedScrewdriverComparisonTests(unittest.TestCase):
         self.assertIn("T8, T9", by_brand["Wera"])
         self.assertTrue(all(rival["manufacturer_rrp"] is None
                             for rival in sheet["competitors"]))
+
+    def test_discovery_uses_catalogue_urls_even_when_search_finds_nothing(self):
+        signature = competitor_finder.tool_signature({
+            "title": "Interchangeable VDE Star SlimBit Screwdriver - 6 bits",
+        })
+        with patch.object(competitor_finder, "rss_search", return_value=([], [])), \
+             patch.object(competitor_finder, "html_search", return_value=[]), \
+             patch.object(competitor_finder, "_get_product_page", return_value=None):
+            results, _ = competitor_finder.keyless_discovery(signature)
+        self.assertEqual({row["brand"] for row in results}, {"Wiha", "Wera"})
+
+    def test_official_page_uses_product_features_instead_of_store_menu(self):
+        from app import parse_html
+        html = """
+        <ul><li>Cutting and drilling trade tools across multiple product categories</li>
+        <li>Measuring and marking tools for all workshop departments</li></ul>
+        <main><h1>Interchangeable VDE Star SlimBit Screwdriver</h1>
+        <div id="pills-EN"><ul><li>Sizes: T8, T9, T10, T15, T20 &amp; T25.</li></ul></div></main>
+        """
+        product = parse_html(html, "9502", "https://www.lasertools.co.uk/product/9502/demo")
+        self.assertEqual(product["features"], ["Sizes: T8, T9, T10, T15, T20 & T25."])

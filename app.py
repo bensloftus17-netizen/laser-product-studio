@@ -2635,9 +2635,10 @@ def parse_html(content,part,url):
         # search pages are not treated as verified products
         raise LookupErrorPublic('The result was not an exact product page for this part number.')
     rrp=manufacturer_price_from_html(content)
-    features=english_only_features(select_bullets(soup))
+    product_copy = soup.select_one("#pills-EN") or title_el.find_parent("main") or soup
+    features=english_only_features(select_bullets(product_copy))
     # Find product description: longest useful paragraph before spec table, not SEO navigation.
-    paras=[normalize(x.get_text(' ',strip=True)) for x in soup.find_all('p')]
+    paras=[normalize(x.get_text(' ',strip=True)) for x in product_copy.find_all('p')]
     paras=[x for x in paras if 80<len(x)<1100 and not is_non_english(x) and not re.search(r'(cookies|privacy policy|terms and conditions)',x,re.I)]
     desc=paras[0] if paras else (features[0] if features else '')
     specs={}

@@ -1218,6 +1218,7 @@ def keyless_discovery(signature,session=requests):
     }
     if signature["type"]=="inspection camera":
         urls.extend(INSPECTION_CAMERA_SEEDS)
+    urls.extend(snapshots)
     urls.extend(CATEGORY_SEEDS.get(signature["type"],()))
     if len(snapshots)>=3 or signature["type"]=="pneumatic gasket scraper":
         # First inspect known official product pages. Avoid burning the
