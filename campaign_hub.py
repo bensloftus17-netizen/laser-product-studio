@@ -1089,8 +1089,9 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                         alternate = next((photo for photo in role_photos
                                           if photo not in attempted_photos[index]), None)
                         if alternate is None:
-                            local_rejections[key] = "No unused verified product photo."
-                            continue
+                            raise ValueError("AI visual review rejected "+key+
+                                             ": "+", ".join(codes)+
+                                             ". A better genuine source photo is required.")
                         attempted_photos[index].append(alternate)
                         poster_photo_overrides[index] = alternate
                     alternative=(original_variants[key]+attempt)%3
