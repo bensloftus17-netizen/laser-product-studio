@@ -198,6 +198,13 @@ def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
             reasons.append(f"Laser's manufacturer RRP is £{saving:,.2f} lower ({laser[2]} VAT).")
         elif saving < 0:
             higher = f"Laser's manufacturer RRP is £{-saving:,.2f} higher ({laser[2]} VAT)."
+    for spec in differences:
+        if spec["attribute"] == "Camera head diameter":
+            laser_mm = Decimal(spec["laser"].split()[0])
+            rival_mm = Decimal(spec["competitor"].split()[0])
+            if 0 < laser_mm < rival_mm:
+                reasons.append(f"Laser's {laser_mm} mm camera head fits through smaller "
+                               f"inspection openings than the rival's {rival_mm} mm head.")
     capacity = _capacity_advantage(differences)
     if capacity:
         reasons.append(capacity)
@@ -261,6 +268,16 @@ def _verified_competitor_rows(report, product, max_rows=4):
                 shared.append(claim)
             else:
                 differences.append(claim)
+        if re.search(r"endoscope|borescope", str(product.get("title")), re.I):
+            facts = " ".join(str(fact) for fact in product.get("features", []))
+            laser_tip = re.search(r"(?:lens|camera head)\s+(?:of\s+)?(?:just\s+)?(\d+(?:\.\d+)?)\s*mm\s+(?:in\s+)?diameter", facts, re.I)
+            rival_tip = re.search(r"\b(\d+(?:\.\d+)?)\s*mm\s+camera\b", title, re.I)
+            if laser_tip and rival_tip and Decimal(laser_tip[1]) != Decimal(rival_tip[1]):
+                differences.insert(0, {"attribute": "Camera head diameter",
+                                       "laser": laser_tip[1] + " mm",
+                                       "competitor": rival_tip[1] + " mm",
+                                       "laser_source": _safe_official(product.get("source")),
+                                       "competitor_source": url})
         # One manufacturer can have distinct product lines/capacities.
         # Deduplicate exact product URL/SKU, NOT all Draper or Sealey tools.
         product_key=(brand.casefold(),_clean(item.get("part_number") or url,190).casefold())
