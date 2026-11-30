@@ -29,7 +29,27 @@ class WorkbenchHeroTests(unittest.TestCase):
                 self.assertEqual(result.size, SIZE)
             self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["responseModalities"],
                              ["IMAGE"])
-            self.assertIsNone(generate_workbench_hero({"title": "3pc ratchet set"}, jpeg, jpeg))
+            reasons=[]
+            self.assertIsNone(generate_workbench_hero({"title": "3pc ratchet set"}, jpeg, jpeg,
+                                                      on_failure=reasons.append))
+            self.assertIn("could not confirm",reasons[0])
+
+
+    def test_provider_failure_surfaces_status_without_response_body(self):
+        import requests
+        image=io.BytesIO()
+        Image.new("RGB",(960,540)).save(image,"JPEG")
+        response=MagicMock()
+        response.__enter__.return_value=response
+        error=requests.Response()
+        error.status_code=429
+        response.raise_for_status.side_effect=requests.HTTPError("secret",response=error)
+        reasons=[]
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "fixture", "STUDIO_AI_WORKBENCH": "true"}), \
+             patch("ai_workbench_hero.requests.post", return_value=response):
+            self.assertIsNone(generate_workbench_hero({"part":"9195"},image.getvalue(),image.getvalue(),
+                                                      on_failure=reasons.append))
+        self.assertEqual(reasons,["The image provider rejected generation (HTTP 429)."])
 
     def test_disabled_feature_makes_no_provider_calls(self):
         with patch.dict("os.environ", {"STUDIO_AI_WORKBENCH": "false"}), \

@@ -620,6 +620,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         })
     from ai_workbench_hero import generate_workbench_hero
     workbench_hero=None
+    workbench_failures=[]
     if use_gemini and promo_template=="workshop_showcase":
         import os
         if os.environ.get("STUDIO_AI_WORKBENCH","").lower()=="true":
@@ -627,7 +628,8 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             import base64
             workshop_source=base64.b64decode(SOURCE_PATH.read_text(encoding="ascii").strip())
             workbench_hero=generate_workbench_hero(
-                product,_poster_photo(1),workshop_source,alternate=genuine_photo)
+                product,_poster_photo(1),workshop_source,alternate=genuine_photo,
+                on_failure=workbench_failures.append)
     _emit("rendering_posters")
     image_assets = {}
     quality_reports = {}
@@ -697,6 +699,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             if index!=1 or not workbench_hero:
                 raise
             workbench_hero=None
+            workbench_failures.append("The generated scene did not pass the poster quality checks.")
             warnings.append("The AI workbench illustration failed artwork checks. "
                             "The price promo uses the official product photo.")
             return choose_best(render,ROLES[index],_poster_photo(index),**options)
@@ -1055,8 +1058,9 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             distinctness)
         blocking={key:codes for key,codes in critic["issues"].items() if codes}
         if blocking:
-            if "poster_price" in blocking:
+            if "poster_price" in blocking and workbench_hero:
                 workbench_hero=None
+                workbench_failures.append("The generated scene did not pass final visual review.")
             # Keep the actual AI artboards and genuine manufacturer pixels.
             # V52 retried only one variant, then failed the whole campaign with
             # a generic message even if another bounded variant was available.
@@ -1281,6 +1285,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         "poster_photo_choices":photo_choices,
         "artwork_photo_sources":photo_assignments,
         "workbench_hero":"ai_visualisation" if workbench_hero else "official_photo",
+        "workbench_fallback_reason":workbench_failures[-1] if workbench_failures else None,
         "creative_critic":{
             "method":critic["method"],"reviewed":critic["reviewed"],
             "issues":critic["issues"],"warning":critic["warning"],
