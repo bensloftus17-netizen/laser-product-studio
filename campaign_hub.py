@@ -625,6 +625,11 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
     from ai_workbench_hero import generate_workbench_hero
     workbench_hero=None
     workbench_failures=[]
+    def _use_studio_photo():
+        concepts[1]["studio_photo_layout"] = True
+        poster_photo_overrides[1] = genuine_photo
+        photo_assignments["poster_price"] = _photo_source(genuine_photo)
+
     if use_gemini and promo_template=="workshop_showcase":
         import os
         if os.environ.get("STUDIO_AI_WORKBENCH","").lower()=="true":
@@ -637,7 +642,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             if workbench_hero is None:
                 if not workbench_failures:
                     workbench_failures.append("The image provider returned no reviewed scene.")
-                concepts[1]["studio_photo_layout"] = True
+                _use_studio_photo()
                 warnings.append("The price poster uses a studio layout with the official product photo. "
                                 + workbench_failures[-1])
     _emit("rendering_posters")
@@ -709,7 +714,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             if index != 1 or workbench_hero is None:
                 raise
             workbench_hero = None
-            concepts[1]["studio_photo_layout"] = True
+            _use_studio_photo()
             workbench_failures.append("The generated workbench scene did not pass poster quality checks.")
             warnings.append("The price poster uses a studio layout with the official product photo.")
             return choose_best(render,ROLES[index],_poster_photo(index),**options)
