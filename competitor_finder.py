@@ -63,10 +63,13 @@ APPROVED_HOSTS = (
     "clarkeinternational.com", "paddockspares.com", "snapon.co.uk",
     "powertoolsdirect.com", "esska-tech.co.uk", "hoffmann-group.com",
     "wallmektools.com", "sealey.co.uk", "toolteam.com",
-    "neilsentools.com",
+    "neilsentools.com", "condorwerkzeug.de", "vigor-equipment.com",
     "facom.co.uk", "draper.co.uk", "brilliant-tools.com", "newenduser.co.uk",
 )
 BRANDS = (
+    ("Condor", ("condor", "condorwerkzeug")),
+    ("Wallmek", ("wallmek", "wallmektools")),
+    ("VIGOR", ("vigor",)),
     ("Snap-on", ("snap-on", "snap on", "snapon")),
     ("Astro Pneumatic", ("astro pneumatic", "astrotools", "astro tools")),
     ("Beswell", ("beswell",)),
@@ -297,7 +300,7 @@ TYPE_MATCH_GROUPS={
     "pneumatic gasket scraper":((r"pneumatic|air.powered|air.scraper|air.gasket",),
                                  (r"gasket|scraper|scraping",)),
     "inspection camera":((r"borescope|boroscope|endoscope|videoscope|inspection.camera|snake.camera",),),
-    "wheel bearing":((r"bearing",),(r"wheel|hub",)),
+    "wheel bearing":((r"bearing",),(r"wheel|hub",),(r"tool|set|kit|remov|install|mount|extract|press|puller",)),
     "under bonnet light":((r"bonnet|hood|engine.bay",),
                           (r"lamp|light|inspection",)),
     "open end torque wrench":((r"torque",),(r"wrench|spanner|crowfoot|open.end|open.jaw",)),
@@ -670,7 +673,7 @@ def candidate_sku(title, brand, explicit=None):
     # This is not an inferred fitment, a serial number or a guessed SKU.
     patterns={
         "Snap-on":r"\b(BK[0-9]{4}[A-Z0-9]*)\b",
-        "Sealey":r"\b(VS[0-9]{4}[A-Z0-9]*)\b",
+        "Sealey":r"\b(VS[0-9]{3,4}[A-Z0-9]*)\b",
         "Draper":r"\b(9[0-9]{4})\b",
     }
     pattern=patterns.get(brand)
@@ -759,7 +762,8 @@ def search_queries(signature):
     evidence of equivalence.
     """
     name=signature["type"]
-    fit=" ".join(signature["fitments"][:2])
+    fitments=signature["fitments"]
+    fit=" ".join(fitments[:2])
     synonyms=TYPE_SYNONYMS.get(name,())
     # For unknown categories extract manufacturer title vocabulary, not a
     # hallucinated taxonomy. No Laser SKU is used as a competitor model.
@@ -801,6 +805,13 @@ def search_queries(signature):
         ((synonyms[2] if len(synonyms)>2 else broad)+
          " tool UK price comparison").strip(),
     ]
+    if fitments:
+        queries[:0] = [f"{broad} {vehicle} tool UK" for vehicle in fitments[:2]]
+    if name == "wheel bearing":
+        queries[:0] = [
+            f"compact wheel bearing removal installation tool {fit} Gen 2",
+            f"front axle hub bearing mounting tool set {fit} UK",
+        ]
     # Search different manufacturers' catalogues as well as retailers. A
     # free text search cannot prove equivalence; only a product page can.
     if name=="brake bleeder":
@@ -831,7 +842,7 @@ def shopping_search(signature, session=requests, api_key=None):
              if signature["type"]=="inspection camera" else
              (" ".join([signature["type"],aliases[0] if aliases else "",
                        " ".join(signature["fitments"][:2]),
-                       "UK Sealey Draper BGS Gedore"]).strip()))
+                       "tool UK"]).strip()))
     # Query synonyms are researched, not manufacturer fitment assertions.
     response = session.get(SHOPPING_HOST,params={
         "engine":"google_shopping","q":query,
@@ -885,8 +896,8 @@ def _parse_rss(content):
     return result
 
 
-def rss_search(signature,session=requests):
-    queries=search_queries(signature)
+def rss_search(signature,session=requests, *, queries=None):
+    queries=search_queries(signature) if queries is None else queries
     def fetch(query):
         try:
             response=session.get(SEARCH_HOST,params={
@@ -1225,6 +1236,7 @@ def _catalogue_snapshot_result(entry,signature):
     if not result:
         return None
     result.update(
+        retailer_search_urls=entry.get("retailer_search_urls", []),
         source_type="manufacturer catalogue reference",
         match_status="Manufacturer catalogue reference — confirm current product details",
         match_evidence=(
@@ -1236,6 +1248,11 @@ def _catalogue_snapshot_result(entry,signature):
         price_gbp=None,price_source=None,vat_basis="unknown",
         image_url=None,image_source=None)
     return _attach_catalogue_offer(result, entry)
+
+
+def _catalogue_first(tool_type, reference_count):
+    return (tool_type == "pneumatic gasket scraper" or
+            (tool_type != "wheel bearing" and reference_count >= 3))
 
 
 def keyless_discovery(signature,session=requests):
@@ -1251,7 +1268,9 @@ def keyless_discovery(signature,session=requests):
     snapshots={
         record["url"]:record for record in
         catalogue_references(signature["type"])
-        if safe_url(record.get("url"))
+        if safe_url(record.get("url")) and (
+            not record.get("applications") or
+            set(record["applications"]).intersection(signature["fitments"]))
     }
     if signature["type"]=="inspection camera":
         urls.extend(INSPECTION_CAMERA_SEEDS)
@@ -1260,7 +1279,7 @@ def keyless_discovery(signature,session=requests):
                     for record in snapshots.values() if record.get("retailer_offer")}
     urls.extend(retail_seeds)
     urls.extend(CATEGORY_SEEDS.get(signature["type"],()))
-    if len(snapshots)>=3 or signature["type"]=="pneumatic gasket scraper":
+    if _catalogue_first(signature["type"], len(snapshots)):
         # First inspect known official product pages. Avoid burning the
         # worker's memory and 60-second request budget on blocked RSS/HTML
         # engines when the tool category already has comparable manufacturers.
@@ -1343,9 +1362,9 @@ def keyless_discovery(signature,session=requests):
                     # The live source URL is the exact manufacturer product
                     # permalink; its independently checked SKU may not be
                     # repeated in a page h1 or JSON-LD.
-                    if not verified.get("part_number"):
-                        verified["part_number"]=reference["sku"]
+                    verified["part_number"] = reference["sku"]
                     verified["comparison_relationship"]=reference.get("relationship")
+                    verified["retailer_search_urls"]=reference.get("retailer_search_urls", [])
                     # Some manufacturers publish their technical data in an
                     # accompanying manual, not Product JSON-LD. Use only
                     # individually reviewed official specs and retain date.
@@ -1407,6 +1426,74 @@ def keyless_discovery(signature,session=requests):
     return found,warning
 
 
+def _model_key(value):
+    return re.sub(r"[^a-z0-9]", "", (value or "").lower())
+
+
+def _enrich_retail_prices(signature, rows, session, *, deadline):
+    """Search by exact model across categories, with a bounded second pass."""
+    tool_type = signature["type"]
+    catalogue_first = _catalogue_first(tool_type, len(catalogue_references(tool_type)))
+    targets = [row for row in rows if row.get("part_number")
+               and (not catalogue_first or row.get("retailer_search_urls")
+                    or row["source_type"] != "manufacturer catalogue reference")
+               and row["brand"] != "Manufacturer unverified"
+               and not row.get("price_gbp")][:5]
+    if not targets or deadline - time.monotonic() < 15:
+        return
+    queries = [f'{row["brand"]} "{row["part_number"]}" UK buy price' for row in targets]
+    try:
+        hits, _ = rss_search(signature, session, queries=queries)
+    except (requests.RequestException, ValueError, RuntimeError):
+        hits = []
+
+    def lookup(row):
+        sku = row["part_number"]
+        # Accept common SKU punctuation variants, keeping boundaries so a
+        # subset such as V7133 cannot match V7133N or V7133-1.
+        pattern = (r"(?<![A-Za-z0-9])" +
+                   r"[ ._/-]*".join(_model_key(sku)) +
+                   r"(?![A-Za-z0-9]|[-/][A-Za-z0-9])")
+        urls = row.pop("retailer_search_urls", []) + [
+            hit["url"] for hit in hits
+            if re.search(pattern, hit["title"], re.I) and safe_url(hit["url"])]
+        offers = []
+        candidates = [url for url in dict.fromkeys(urls) if url != row["url"]]
+        for url in candidates[:2]:
+            if time.monotonic() >= deadline:
+                break
+            try:
+                offer = _get_product_page(url, signature, session)
+            except (requests.RequestException, ValueError, OSError):
+                continue
+            if (not offer or not offer.get("price_gbp")
+                    or offer["brand"].lower() != row["brand"].lower()
+                    or offer["listing_condition"] in ("Used", "Refurbished")):
+                continue
+            observed = offer.get("part_number")
+            if observed:
+                if _model_key(observed) != _model_key(sku):
+                    continue
+            elif not re.search(pattern, offer["title"], re.I):
+                continue
+            offers.append(offer)
+        if offers:
+            offer = offers[0]
+            for field in ("price_gbp", "vat_basis", "seller", "price_source", "listing_condition"):
+                row[field] = offer[field]
+            row["price_page_url"] = offer["url"]
+            row["retailer_offers"] = [
+                {field: offer[field] for field in ("url", "seller", "price_gbp", "vat_basis")}
+                for offer in offers
+            ]
+            if not row.get("image_url") and offer.get("image_url"):
+                row.update(image_url=offer["image_url"], image_source=offer["image_source"],
+                           image_page_url=offer["url"])
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(lookup, targets))
+
+
 def _distinct(results):
     """Merge genuine sources without losing page-verified specifications.
 
@@ -1447,7 +1534,7 @@ def _distinct(results):
     best={}
     for item in by_url.values():
         key=(item["brand"].lower(),
-             item["part_number"].lower() if item["part_number"] else
+             _model_key(item["part_number"]) if item["part_number"] else
              re.sub(r"\W+","",item["title"].lower())[:85])
         previous=best.get(key)
         if previous is None:
@@ -1459,6 +1546,11 @@ def _distinct(results):
             winner["manufacturer_list_source"]=other.get("manufacturer_list_source")
         if not winner.get("retailer_offers") and other.get("retailer_offers"):
             winner["retailer_offers"] = other["retailer_offers"]
+        if (not winner.get("price_gbp") and other.get("price_gbp")
+                and other.get("listing_condition") not in ("Used", "Refurbished")):
+            for field in ("price_gbp", "price_source", "vat_basis", "seller", "listing_condition"):
+                winner[field] = other[field]
+            winner["price_page_url"] = other.get("price_page_url") or other["url"]
         best[key]=winner
     return sorted(best.values(),key=lambda item:(
         0 if item["match_status"].startswith("Likely equivalent") else 1,
@@ -1528,6 +1620,7 @@ def _ai_review(product, signature, rows, session=requests):
 def research_competitors(product, *, session=requests,
                          shopping_key=None, enable_ai=True):
     """Discover evidence-linked alternatives, never fabricate a result."""
+    deadline = time.monotonic() + 75
     signature=tool_signature(product)
     found=[]
     warnings=[]
@@ -1552,6 +1645,9 @@ def research_competitors(product, *, session=requests,
     except (requests.RequestException,ValueError,RuntimeError) as exc:
         warnings.append("Public product-page search unavailable: "+type(exc).__name__)
     rows=_distinct(found)
+    _enrich_retail_prices(signature, rows, session, deadline=deadline)
+    for row in rows:
+        row.pop("retailer_search_urls", None)
     ai_status=_ai_review(product,signature,rows,session) if enable_ai else (
         "Conservative rules-based matching (AI review disabled).")
     if not rows or not any(
