@@ -634,6 +634,9 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             workbench_hero=generate_workbench_hero(
                 product,_poster_photo(1),workshop_source,alternate=genuine_photo,
                 on_failure=workbench_failures.append)
+            if workbench_hero is None:
+                reason = next(iter(workbench_failures), "The image provider returned no reviewed scene.")
+                raise ValueError("AI workbench poster unavailable. " + reason)
     _emit("rendering_posters")
     image_assets = {}
     quality_reports = {}
@@ -696,17 +699,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         return payload,_geometry(tracked,measured_text=True)
 
     def _select_reference(index, render, **options):
-        nonlocal workbench_hero
-        try:
-            return choose_best(render,ROLES[index],_poster_photo(index),**options)
-        except ValueError:
-            if index!=1 or not workbench_hero:
-                raise
-            workbench_hero=None
-            workbench_failures.append("The generated scene did not pass the poster quality checks.")
-            warnings.append("The AI workbench illustration failed artwork checks. "
-                            "The price promo uses the official product photo.")
-            return choose_best(render,ROLES[index],_poster_photo(index),**options)
+        return choose_best(render,ROLES[index],_poster_photo(index),**options)
 
     def _verified_safe_candidate(index, variant):
         """Last-resort distinct legacy composition; still subject to full QA.
@@ -1062,9 +1055,6 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
             distinctness)
         blocking={key:codes for key,codes in critic["issues"].items() if codes}
         if blocking:
-            if "poster_price" in blocking and workbench_hero:
-                workbench_hero=None
-                workbench_failures.append("The generated scene did not pass final visual review.")
             # Keep the actual AI artboards and genuine manufacturer pixels.
             # V52 retried only one variant, then failed the whole campaign with
             # a generic message even if another bounded variant was available.
@@ -1090,6 +1080,8 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                     # product photo is NOT a remedy for duplicate layouts.
                     if any(code in codes for code in (
                             "white_box","white_halo","blurry_product")):
+                        if index == 1 and workbench_hero:
+                            raise ValueError("The generated AI workbench scene failed visual review: " + ", ".join(codes))
                         alternate = next((photo for photo in role_photos
                                           if photo not in attempted_photos[index]), None)
                         if alternate is None:
