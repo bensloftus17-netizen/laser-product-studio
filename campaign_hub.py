@@ -635,8 +635,11 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                 product,_poster_photo(1),workshop_source,alternate=genuine_photo,
                 on_failure=workbench_failures.append)
             if workbench_hero is None:
-                reason = next(iter(workbench_failures), "The image provider returned no reviewed scene.")
-                raise ValueError("AI workbench poster unavailable. " + reason)
+                if not workbench_failures:
+                    workbench_failures.append("The image provider returned no reviewed scene.")
+                concepts[1]["studio_photo_layout"] = True
+                warnings.append("The price poster uses a studio layout with the official product photo. "
+                                + workbench_failures[-1])
     _emit("rendering_posters")
     image_assets = {}
     quality_reports = {}
@@ -699,7 +702,17 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         return payload,_geometry(tracked,measured_text=True)
 
     def _select_reference(index, render, **options):
-        return choose_best(render,ROLES[index],_poster_photo(index),**options)
+        nonlocal workbench_hero
+        try:
+            return choose_best(render,ROLES[index],_poster_photo(index),**options)
+        except ValueError:
+            if index != 1 or workbench_hero is None:
+                raise
+            workbench_hero = None
+            concepts[1]["studio_photo_layout"] = True
+            workbench_failures.append("The generated workbench scene did not pass poster quality checks.")
+            warnings.append("The price poster uses a studio layout with the official product photo.")
+            return choose_best(render,ROLES[index],_poster_photo(index),**options)
 
     def _verified_safe_candidate(index, variant):
         """Last-resort distinct legacy composition; still subject to full QA.

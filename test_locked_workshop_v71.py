@@ -48,6 +48,18 @@ class LockedWorkshopReferenceV71Tests(unittest.TestCase):
         image.load()
         return image,record,result
 
+    def test_provider_outage_layout_keeps_price_and_avoids_the_bench(self):
+        self.concept["studio_photo_layout"] = True
+        with patch("workshop_reference_locked.reference_scene",
+                   side_effect=AssertionError("Studio layout must not use the bench")), \
+             patch("reference_poster_templates.product_photo",
+                   wraps=self.photo_placer) as placed:
+            with capture() as record:
+                render_promo_reference(self.product, self.photo, self.concept)
+        self.assertEqual(placed.call_args.args[1], self.photo)
+        self.assertFalse(placed.call_args.kwargs["workbench"])
+        self.assertIn("£175.00", [item["text"] for item in record.texts])
+
     def test_generated_scene_replaces_packshot_and_keeps_template_price(self):
         from ai_workbench_hero import MARKER, SIZE
         stream=io.BytesIO()

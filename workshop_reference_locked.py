@@ -112,15 +112,18 @@ def render_locked_workshop_promo(product, official_photo, concept, scene=None,
             and callable(source_facts) and callable(save)):
         raise ValueError("Locked workshop renderer requires source-safe adapters")
     canvas=Image.new("RGBA", (W,H), DARK)
-    # Exact photographic workshop & steel workbench FROM USER TEMPLATE.
-    photographed_workshop=reference_scene()
-    # Variants can change lighting without moving or reconstructing any
-    # photograph, kit panel, workbench, footer or product title region.
-    photographed_workshop=ImageEnhance.Brightness(
-        photographed_workshop).enhance((1.0,.92,.85)[variant%3])
-    canvas.alpha_composite(photographed_workshop, (0, 259))
     from ai_workbench_hero import is_workbench_hero, MARKER, SIZE
-    generated=is_workbench_hero(scene)
+    generated = is_workbench_hero(scene)
+    studio_photo = concept.get("studio_photo_layout") and not generated
+    if studio_photo:
+        d = ImageDraw.Draw(canvas)
+        d.rectangle((0, 265, W, 1024), fill="#102B43")
+        d.rounded_rectangle((43, 438, W-43, 1008), radius=20,
+                            fill="#183A55", outline="#36617E", width=2)
+    else:
+        photographed_workshop = ImageEnhance.Brightness(reference_scene()).enhance(
+            (1.0, .92, .85)[variant % 3])
+        canvas.alpha_composite(photographed_workshop, (0, 259))
     if generated:
         with Image.open(io.BytesIO(scene[len(MARKER):])) as hero:
             if hero.size != SIZE:
@@ -152,7 +155,7 @@ def render_locked_workshop_promo(product, official_photo, concept, scene=None,
     # Place the full product inside the photographed table area.
     if not generated:
         photo_placer(canvas,official_photo,(58, 505, 1142, 1012),
-                     scale=(1.0, .90, .96)[variant%3],workbench=True)
+                     scale=(1.0, .90, .96)[variant%3],workbench=not studio_photo)
     d=ImageDraw.Draw(canvas, "RGBA")
     # Lower information bays reproduce the user reference's 3-column grid
     # plus separate right-hand kit/product information bay.
