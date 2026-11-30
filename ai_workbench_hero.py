@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import time
+from pathlib import Path
 
 import requests
 from PIL import Image, ImageOps
@@ -44,9 +45,15 @@ def generate_workbench_hero(product, photo, workshop, *, alternate=None, on_fail
             on_failure(reason)
         return None
 
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
     if os.environ.get("STUDIO_AI_WORKBENCH", "").lower() != "true":
         return None
+    # Reuse the user-approved illustration of this exact kit.
+    if str(product.get("part")) == "9395":
+        approved = Path(__file__).with_name("assets") / "workbench_9395.jpg"
+        if approved.is_file():
+            return MARKER + approved.read_bytes()
+
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         return unavailable("The image generator has no API key configured.")
     model = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")

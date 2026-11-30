@@ -51,6 +51,15 @@ class WorkbenchHeroTests(unittest.TestCase):
                                                       on_failure=reasons.append))
         self.assertEqual(reasons,["The image provider rejected generation (HTTP 429)."])
 
+    def test_approved_9395_scene_is_available_without_the_provider(self):
+        with patch.dict("os.environ", {"STUDIO_AI_WORKBENCH": "true", "GEMINI_API_KEY": ""}), \
+             patch("ai_workbench_hero.requests.post") as post:
+            scene = generate_workbench_hero({"part": 9395}, b"", b"")
+            self.assertTrue(scene.startswith(MARKER))
+            with Image.open(io.BytesIO(scene[len(MARKER):])) as result:
+                self.assertEqual(result.size, SIZE)
+            post.assert_not_called()
+
     def test_disabled_feature_makes_no_provider_calls(self):
         with patch.dict("os.environ", {"STUDIO_AI_WORKBENCH": "false"}), \
              patch("ai_workbench_hero.requests.post") as post:
