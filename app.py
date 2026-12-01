@@ -1873,25 +1873,58 @@ async function findCompetitors(force=false){
  $('competitorStats').textContent='';
  $('competitorResults').innerHTML='<div class="competitor-searching">Searching live UK product sources. This may take a moment.</div>';
  $('competitorExport').hidden=true;
+ const uk=$('competitorOfficialUrl').value.trim();
+ const isCurrent=()=>$('competitorPart').value.trim().toUpperCase()===part&&
+    $('competitorOfficialUrl').value.trim()===uk;
  try{
-  const uk=$('competitorOfficialUrl').value.trim();
   const params=new URLSearchParams();
   if(force)params.set('refresh','1');
   if(uk)params.set('uk_url',uk);
   const endpoint='/api/competitors/'+encodeURIComponent(part)+
       (params.toString()?'?'+params.toString():'');
-  const response=await fetch(endpoint,{cache:'no-store',
-      headers:{Accept:'application/json'}});
-  const data=await readApiJson(response);
-  if($('competitorPart').value.trim().toUpperCase()!==part||$('competitorOfficialUrl').value.trim()!==uk)return;
+  const deadline=Date.now()+5*60*1000;
+  let data;
+  while(isCurrent()){
+   const response=await fetch(endpoint,{cache:'no-store',
+       headers:{Accept:'application/json'}});
+   if(!isCurrent())return;
+   const busy=(response.status===429||response.status===503)&&
+       response.headers.get('Retry-After');
+   const seconds=busy?Number(busy):0;
+   if(!Number.isFinite(seconds)||seconds<=0){
+    data=await readApiJson(response);
+    break;
+   }
+   const delay=seconds*1000;
+   if(Date.now()+delay>=deadline){
+    throw Error('Studio is still busy. Search again when the current work has finished.');
+   }
+   const reason=(await response.json().catch(()=>null))?.code;
+   if(!isCurrent())return;
+   $('competitorStatus').textContent=reason==='competitor_artwork_busy'?
+      'Waiting for artwork to finish. Your search will retry automatically.':
+      'Studio is busy. Your search will retry automatically.';
+   $('competitorResults').textContent='Keep this page open while Studio waits.';
+   await new Promise(resolve=>setTimeout(resolve,delay));
+   if(Date.now()>=deadline&&isCurrent()){
+    throw Error('Studio is still busy. Search again when the current work has finished.');
+   }
+   if(isCurrent())$('competitorStatus').textContent='Checking whether Studio is ready to search…';
+  }
+  if(!isCurrent())return;
   competitorShownPart=part;
   renderCompetitorReport(data);
  }catch(err){
+  if(!isCurrent())return;
   $('competitorStatus').textContent=err.message||'Competitor research failed.';
   $('competitorResults').innerHTML=
-   '<p class="competitor-empty">Search could not complete. No products or prices were invented. Try again or check that a shopping search provider is available.</p>';
+   '<p class="competitor-empty">Search could not complete. Try searching again.</p>';
   $('competitorSources').textContent='';
  }finally{
+  if(!isCurrent()){
+   $('competitorStatus').textContent='Search inputs changed. Select Find competitors to search again.';
+   $('competitorResults').textContent='';
+  }
   competitorBusy=false;btn.disabled=false;refresh.disabled=false;
  }
 }
@@ -3347,13 +3380,18 @@ def find_competitor_products(part):
                 reply.headers['Cache-Control']='private, no-store'
                 return reply
         if not COMPETITOR_REPORT_BUSY.acquire(blocking=False):
-            return jsonify(error='A competitor research request is already running. Please retry shortly.'),429
+            response=jsonify(code='competitor_search_busy',
+                             error='A competitor research request is already running. Please retry shortly.')
+            response.status_code=429
+            response.headers['Retry-After']='10'
+            return response
         # Competitor HTML/PDF discovery and full-resolution poster rendering
         # can each use >100 MiB of transient memory. Don't allow both to run
         # on the same 512 MiB worker at once.
         if not CAMPAIGN_RENDER_SLOT.acquire(blocking=False):
             COMPETITOR_REPORT_BUSY.release()
-            response=jsonify(error='Artwork rendering is in progress. Retry competitor research when it finishes.')
+            response=jsonify(code='competitor_artwork_busy',
+                             error='Artwork rendering is in progress. Retry competitor research when it finishes.')
             response.status_code=429
             response.headers['Retry-After']='30'
             return response
