@@ -22,7 +22,42 @@ class CompetitorDiscoveryTests(unittest.TestCase):
                 )
                 self.assertTrue({"5596", "KL-0041-510", "02-00015", "V7133", "400 6199 10"}
                                 <= {row["part_number"] for row in report["results"]})
-                self.assertTrue(all(not row["price_gbp"] for row in report["results"]))
+                fag = next(row for row in report["results"] if row["part_number"] == "400 6199 10")
+                self.assertEqual(fag["price_gbp"], "2272.00")
+                self.assertEqual(fag["price_page_url"], "https://www.autodoc.co.uk/fag/2330781")
+                self.assertIn("2026-12-01", fag["price_source"])
+
+    def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
+        signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
+        html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>
+        <p>Our price: £2,272.00</p><p>Compared to RRP £4,164.18</p>
+        <p>Price incl. 20% VAT</p><p>Condition: New</p>"""
+        result = finder.parse_product_page(html, "https://www.autodoc.co.uk/fag/2330781", signature)
+        self.assertEqual(result["price_gbp"], "2272.00")
+        self.assertEqual(result["vat_basis"], "inc")
+        self.assertIsNone(result["manufacturer_list_prices"])
+
+    def test_generic_product_metadata_requires_gbp(self):
+        signature = finder.tool_signature({"title": "Automotive brake bleeder"})
+        html = """<h1>Sealey VS820 Brake Bleeder</h1>
+        <meta property="product:price:currency" content="GBP">
+        <meta property="product:price:amount" content="54.95">"""
+        url = "https://www.toolden.co.uk/brake-bleeder-vs820/"
+        self.assertEqual(finder.parse_product_page(html, url, signature)["price_gbp"], "54.95")
+        self.assertIsNone(finder.parse_product_page(html.replace("GBP", "EUR"), url, signature)["price_gbp"])
+
+    def test_why_laser_leads_with_price_and_specific_job_benefit(self):
+        from why_choose_laser import build_why_choose_laser
+
+        product = {"part": "9395", "title": "Front Wheel Bearing Kit for Sprinter and Crafter",
+                   "source": "https://www.toolconnection.co.uk/products/9395",
+                   "price": "£630.79 including VAT",
+                   "features": ["Kit includes extraction & insertion clamshells."]}
+        report = finder.research_competitors(product, session=SourcesOffline(), enable_ai=False)
+        sheet = build_why_choose_laser(product, report)
+        fag = next(row for row in sheet["competitors"] if row["part_number"] == "400 6199 10")
+        self.assertIn("£1,641.21 lower", fag["reasons_to_choose"][0])
+        self.assertTrue(any("both bearing removal and fitting" in r for r in fag["reasons_to_choose"]))
 
     def test_vehicle_specific_references_do_not_leak_into_other_applications(self):
         report = finder.research_competitors(
