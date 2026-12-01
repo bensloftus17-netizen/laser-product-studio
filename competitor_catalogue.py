@@ -52,7 +52,11 @@ REFERENCES = {
             "url": "https://vehiclelifetimesolutions.schaeffler.com/medias/FAG-0021-en.PDF?context=bWFzdGVyfGRvY3VtZW50c3w0NzQ4OTd8YXBwbGljYXRpb24vcGRmfGRvY3VtZW50cy9oYzAvaDNlLzkzMDYyNTYxNDY0NjIucGRmfGVmNjgwM2ZlM2FlNTA1NGZiMTg5ZjZhMGI3OTJmYzY4ODQxZGIxM2JmZjVhZGQzMzlmNzZkZjFmZGNjYTVlMTc",
             "applications": ["sprinter", "crafter"],
             "verified_specs": {"Published applications": "Special wheel bearing tool referenced in Schaeffler transporter repair bulletin"},
-            "retailer_search_urls": ["https://www.autodoc.co.uk/fag/2330781"],
+            "retailer_offer": {
+                "url": "https://www.autodoc.co.uk/fag/2330781",
+                "seller": "AUTODOC", "price_gbp": "2272.00", "vat_basis": "inc",
+                "checked_on": "2026-12-01",
+            },
             "source_checked_on": "2026-11-30",
         },
     ],

@@ -1069,6 +1069,14 @@ def _merchant_visible_price(soup, url):
         if match and price_from_raw(match[1]):
             return price_from_raw(match[1]), "inc", "Visible UK retailer product price"
     text=clean_text(soup.get_text(" ",strip=True),100000)
+    if host == "autodoc.co.uk":
+        # AUTODOC identifies the current item under Our price and labels the
+        # VAT separately, with its reference price alongside the offer.
+        product = re.split(r"\bAlternatives to\b", text, maxsplit=1, flags=re.I)[0]
+        amount = re.search(r"\bOur price:\s*£\s*([\d,]+\.\d{2})", product, re.I)
+        vat = "inc" if re.search(r"price incl\.\s*20% VAT", product, re.I) else "unknown"
+        if amount and price_from_raw(amount[1]):
+            return price_from_raw(amount[1]), vat, "Visible UK retailer product price"
     specs=(
         # Workshopping: "Our Price £240.16 (inc VAT) £200.13 (ex VAT)"
         ("workshopping.co.uk",r"\bOur Price\s*£\s*([0-9,.]+)\s*\(inc VAT\)","inc"),
@@ -1082,6 +1090,14 @@ def _merchant_visible_price(soup, url):
                 amount=price_from_raw(match.group(1))
                 if amount:
                     return amount,vat,"Visible UK retailer product price"
+    # Page-level product metadata is used by shops without JSON-LD Offers.
+    # Require an explicit GBP currency and a product-specific price field.
+    currency = soup.select_one('meta[property="product:price:currency"]')
+    price = soup.select_one('meta[property="product:price:amount"]')
+    if price and currency and str(currency.get("content", "")).upper() == "GBP":
+        amount = price_from_raw(price.get("content"))
+        if amount:
+            return amount, "unknown", "Retailer product price metadata"
     return None,"unknown",None
 
 
@@ -1350,7 +1366,12 @@ def keyless_discovery(signature,session=requests):
                 if retailer_reference:
                     sku = str(retailer_reference["sku"])
                     observed = str(verified.get("part_number") or "")
-                    if observed.upper() != sku.upper() or verified["brand"] != retailer_reference["brand"]:
+                    if verified["brand"] != retailer_reference["brand"]:
+                        return None
+                    if observed:
+                        if _model_key(observed) != _model_key(sku):
+                            return None
+                    elif not _model_pattern(sku).search(verified["title"]):
                         return None
                     verified["part_number"] = sku
                     verified["verified_specs"] = {**retailer_reference["verified_specs"],
@@ -1430,6 +1451,12 @@ def _model_key(value):
     return re.sub(r"[^a-z0-9]", "", (value or "").lower())
 
 
+def _model_pattern(sku):
+    """Match punctuation variants while excluding suffixed models."""
+    return re.compile(r"(?<![A-Za-z0-9])" + r"[ ._/-]*".join(_model_key(sku))
+                      + r"(?![A-Za-z0-9]|[-/][A-Za-z0-9])", re.I)
+
+
 def _enrich_retail_prices(signature, rows, session, *, deadline):
     """Search by exact model across categories, with a bounded second pass."""
     tool_type = signature["type"]
@@ -1449,14 +1476,10 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
 
     def lookup(row):
         sku = row["part_number"]
-        # Accept common SKU punctuation variants, keeping boundaries so a
-        # subset such as V7133 cannot match V7133N or V7133-1.
-        pattern = (r"(?<![A-Za-z0-9])" +
-                   r"[ ._/-]*".join(_model_key(sku)) +
-                   r"(?![A-Za-z0-9]|[-/][A-Za-z0-9])")
+        pattern = _model_pattern(sku)
         urls = row.pop("retailer_search_urls", []) + [
             hit["url"] for hit in hits
-            if re.search(pattern, hit["title"], re.I) and safe_url(hit["url"])]
+            if pattern.search(hit["title"]) and safe_url(hit["url"])]
         offers = []
         candidates = [url for url in dict.fromkeys(urls) if url != row["url"]]
         for url in candidates[:2]:
@@ -1474,7 +1497,7 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
             if observed:
                 if _model_key(observed) != _model_key(sku):
                     continue
-            elif not re.search(pattern, offer["title"], re.I):
+            elif not pattern.search(offer["title"]):
                 continue
             offers.append(offer)
         if offers:
@@ -1546,8 +1569,12 @@ def _distinct(results):
             winner["manufacturer_list_source"]=other.get("manufacturer_list_source")
         if not winner.get("retailer_offers") and other.get("retailer_offers"):
             winner["retailer_offers"] = other["retailer_offers"]
-        if (not winner.get("price_gbp") and other.get("price_gbp")
-                and other.get("listing_condition") not in ("Used", "Refurbished")):
+        if (other.get("price_gbp")
+                and other.get("listing_condition") not in ("Used", "Refurbished")
+                and (not winner.get("price_gbp")
+                     or (str(winner.get("price_source")).startswith("UK advertised price checked")
+                         and other.get("source_type") == "retailer/manufacturer page"
+                         and not str(other.get("price_source")).startswith("UK advertised price checked")))):
             for field in ("price_gbp", "price_source", "vat_basis", "seller", "listing_condition"):
                 winner[field] = other[field]
             winner["price_page_url"] = other.get("price_page_url") or other["url"]

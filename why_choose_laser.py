@@ -287,13 +287,16 @@ def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
         return reasons + ([higher] if higher else [])
 
     # Laser's own published features can still help the buyer decide.
-    reasons.append("No like-for-like advantage verified for this rival.")
     use = next((fact for fact in strengths if re.search(
         r"\b(?:allows?|designed|remov(?:al|e|ing)|install(?:ation|ing)?|double ended)\b", fact, re.I)), None)
-    if use:
-        reasons.append(use.rstrip(".")+".")
+    if any(re.search(r"extraction\s*(?:&|and)\s*insertion clamshells", fact, re.I)
+           for fact in strengths):
+        reasons.append("For the listed vehicles, Laser includes clamshells for both bearing removal and fitting.")
+    elif use:
+        reasons.append("For this job, Laser offers the following. " + use.rstrip(".") + ".")
     elif strengths:
         reasons.append("Laser publishes: "+strengths[0].rstrip(".")+".")
+    reasons.append("Check kit contents and fitment before choosing.")
     if higher:
         reasons.append(higher)
     return reasons
@@ -304,8 +307,10 @@ def _verified_competitor_rows(report, product, max_rows=4):
     laser_specs = _official_specs(product)
     unique_products = set()
     items = [item for item in report.get("results") or [] if isinstance(item, dict)]
-    for item in sorted(items, key=lambda row: not bool(safe_image_url(
-            row.get("image_url"), row.get("image_page_url") or row.get("product_url") or row.get("url")))):
+    for item in sorted(items, key=lambda row: (
+            not bool(_retailer_price_evidence(row, row.get("price_page_url") or row.get("url"))),
+            not bool(safe_image_url(row.get("image_url"),
+                                   row.get("image_page_url") or row.get("product_url") or row.get("url"))))):
         # Search-index text, unrelated product classes, and unsupported URLs
         # are leads but cannot be used as verified comparative evidence.
         source = item.get("source_type")
@@ -410,6 +415,9 @@ def build_why_choose_laser(product, report):
         rival["retail_price_comparison"] = _retail_price_comparison(laser_rrp, rival["retailer_price"])
         rival["reasons_to_choose"] = _laser_reasons(laser_rrp, rival["manufacturer_rrp"], strengths,
                                                     rival["published_differences"])
+        price_comparison = rival["retail_price_comparison"]
+        if price_comparison and " lower than " in price_comparison:
+            rival["reasons_to_choose"].insert(0, price_comparison)
     comparisons = sum(len(r["published_differences"]) for r in rivals)
     return {
         "part": part, "title": title, "manufacturer": "Laser Tools",
