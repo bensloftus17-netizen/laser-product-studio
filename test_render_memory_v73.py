@@ -56,6 +56,22 @@ class RenderMemoryProtectionV73Tests(unittest.TestCase):
         self.assertEqual(response.status_code,202,response.get_json())
         return response.json['job_id']
 
+    def test_campaign_recovers_after_evicting_refetchable_photo_cache(self):
+        photo_cache = {"9395": (0, {}, b"test photo")}
+        app_cache = {"9395": b"application photo"}
+        def admission(kind):
+            self.assertEqual(kind, "campaign")
+            return not photo_cache and not app_cache
+
+        with patch.object(studio, "CACHE", photo_cache), \
+             patch.object(studio, "APPLICATION_IMAGE_CACHE", app_cache), \
+             patch.object(studio, "can_start_heavy", side_effect=admission) as guard, \
+             patch("app.threading.Thread") as worker:
+            response = self.client.post("/api/campaign/start/9395", json={})
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(guard.call_count, 2)
+        worker.return_value.start.assert_called_once()
+
     def test_ready_previews_are_private_paths_not_duplicate_ram_bytes(self):
         job_id=self.begin()
         asset=_png()+b'M'*1_800_000

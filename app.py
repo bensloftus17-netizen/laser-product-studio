@@ -4011,6 +4011,28 @@ def _release_campaign_image_caches():
     try_release_heap()
 
 
+def _can_start_campaign():
+    """Shed refetchable photo data on pressure, then recheck the same RAM floor."""
+    if can_start_heavy("campaign"):
+        return True
+    # The render slot is held by the caller. Never block a product lookup
+    # while holding it, or evict photos while lookup is updating the cache.
+    if not LOOKUP_SERIAL_LOCK.acquire(blocking=False):
+        return False
+    try:
+        from ai_creative_engine import _photocut
+        from promo_scene_library import _fetch_licensed_photo
+        _photocut.cache_clear()
+        _fetch_licensed_photo.cache_clear()
+        CACHE.clear()
+        APPLICATION_IMAGE_CACHE.clear()
+        fitz.TOOLS.store_shrink(100)
+        _release_campaign_image_caches()
+        return can_start_heavy("campaign")
+    finally:
+        LOOKUP_SERIAL_LOCK.release()
+
+
 def _evict_pack(entry):
     bundle=entry.get("bundle")
     if isinstance(bundle,StoredCampaign):
@@ -4089,7 +4111,7 @@ def one_click_campaign(part):
             response.headers['Retry-After']='30'
             return response
         try:
-            if not can_start_heavy("campaign"):
+            if not _can_start_campaign():
                 response=jsonify(error='Memory pressure on Render. Please retry the campaign when resources are available.')
                 response.status_code=503
                 response.headers['Retry-After']='30'
@@ -4249,7 +4271,7 @@ def start_mobile_campaign(part):
                 response.status_code=429
                 response.headers['Retry-After']='45'
                 return response
-            if not can_start_heavy("campaign"):
+            if not _can_start_campaign():
                 CAMPAIGN_RENDER_SLOT.release()
                 response=jsonify(code='campaign_memory_busy',
                                  error='Render has insufficient memory to start this campaign. Please try again shortly.')
@@ -4403,7 +4425,7 @@ def edit_campaign_asset(token, asset_id):
                 response.headers['Retry-After']='30'
                 return response
             try:
-                if not can_start_heavy("campaign"):
+                if not _can_start_campaign():
                     response=jsonify(error='Server memory is busy. Retry this single-poster edit shortly.')
                     response.status_code=503
                     response.headers['Retry-After']='30'
