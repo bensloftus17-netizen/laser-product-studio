@@ -44,10 +44,11 @@ from why_choose_laser import (
     build_why_choose_laser, compact_photo, render_why_choose_laser_pdf,
 )
 from why_laser_comparison_poster import prepare_photo_comparison
+from quantity_quote import quote_terms, quote_pdf
 
 V7_HOME_PAGE = r'''
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laser Product Studio | Official product data to marketing assets</title>
-<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v93-sidebar-only-photo-sheet">
+<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" class="hub-icon-sprite" aria-hidden="true" focusable="false">
  <symbol id="hub-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
@@ -73,6 +74,7 @@ V7_HOME_PAGE = r'''
    <a href="#competitorWorkspace">Competitor Finder</a>
    <a href="#salesAssistant">Sales Assistant</a>
    <a href="#repShareWorkspace">Rep Share Pack</a>
+   <a href="#quantityQuoteWorkspace">Quantity Quotes</a>
   </details>
   <a href="#savedPromotions"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-saved"></use></svg> Saved Promotions</a>
   <span title="Reports are planned for a future release"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-chart"></use></svg> Reports <small>Soon</small></span>
@@ -89,6 +91,7 @@ V7_HOME_PAGE = r'''
   <a href="#assetWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-image"></use></svg> Asset Library</a><a href="#salesAssistant"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-campaign"></use></svg> Sales Assistant</a>
   
   <a href="#competitorWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-stack"></use></svg> Competitor Finder</a>
+  <a href="#quantityQuoteWorkspace"><svg class="hub-icon" aria-hidden="true"><use href="#hub-campaign"></use></svg> Quantity Quotes</a>
   <a href="#repShareWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-image"></use></svg> Rep Share Pack</a>
   <span class="sidebar-future" title="Reports are a planned feature"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-chart"></use></svg> Reports <small>Soon</small></span>
  </nav>
@@ -194,6 +197,23 @@ V7_HOME_PAGE = r'''
  </div>
  <p id="repShareStatus" role="status" aria-live="polite"></p>
 </div>
+</section>
+<section id="quantityQuoteWorkspace" class="saved-promotions studio-tool-view" hidden aria-labelledby="quantityQuoteTitle">
+ <div class="saved-heading"><div><h2 id="quantityQuoteTitle">Quantity Quotes</h2><p>Make a one-page offer for a customer buying a specific quantity.</p></div></div>
+ <form id="quantityQuoteForm" class="quantity-quote-form">
+  <div class="quantity-quote-fields">
+   <label>Laser part number<input name="part" required maxlength="16" pattern="[0-9A-Za-z.\-]{3,16}" placeholder="e.g. 5658"></label>
+   <label>Customer / company<input name="customer" required maxlength="100"></label>
+   <label>Quantity<input name="quantity" type="number" min="1" max="999999" step="1" inputmode="numeric" required></label>
+   <label>Agreed unit price ex VAT (£)<input name="unit_price" inputmode="decimal" placeholder="e.g. 8.00" maxlength="9" required></label>
+   <label>VAT rate (%)<input name="vat_rate" inputmode="decimal" value="20" maxlength="5" required></label>
+   <label>Approved distributor logo<select name="brand"></select></label>
+  </div>
+  <label id="quantityQuoteBrandApproval" hidden><input name="brand_approved" type="checkbox"> I have permission to use this logo.</label>
+  <label>Delivery / offer notes <small>(optional)</small><textarea name="notes" maxlength="280" rows="3" placeholder="e.g. Delivery subject to confirmation"></textarea></label>
+  <button class="sales-submit" type="submit">Download quote PDF</button>
+  <p id="quantityQuoteStatus" role="status" aria-live="polite"></p>
+ </form>
 </section>
 <section class="studio-quickbar" aria-label="Campaign formats and quick actions">
  <div class="quickbar-item"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-campaign"></use></svg><b>3</b><small>Technical · Price · Product-selected</small></div>
@@ -2224,7 +2244,46 @@ $('previewBuildFull').addEventListener('click',()=>{
 });
 $('searchForm').addEventListener('submit',e=>{e.preventDefault();$('campaignBtn').click()});$('searchBtn').addEventListener('click',()=>load($('part').value.trim().toUpperCase()));document.querySelectorAll('[data-part]').forEach(b=>b.addEventListener('click',()=>{$('part').value=b.dataset.part;load(b.dataset.part)}));$('reviewed').addEventListener('change',()=>{$('download').disabled=!$('reviewed').checked;setProgress($('reviewed').checked?3:2);});
 $('download').addEventListener('click',async()=>{if(!active||!$('reviewed').checked)return;const b=$('download');b.disabled=true;b.textContent='Creating ZIP…';try{const r=await fetch(`/api/generate/${encodeURIComponent(active.part)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true,distributor_brand:selectedDistributor(),staff_rrp_ex:staffApplied,staff_rrp_reviewed:!!staffApplied&&$('staffReview').checked,staff_rrp_basis:staffBasis})});if(!r.ok){const v=await r.json();throw Error(v.error||'Export failed')}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');const packName=`LASER_${active.part}_Marketing_Pack.zip`;legacyShareFile=new File([blob],packName,{type:'application/zip'});$('legacyShareZip').disabled=false;a.href=url;a.download=packName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);setState('Marketing pack generated and downloaded.','success')}catch(e){setState(e.message,'error')}finally{b.disabled=false;b.innerText='Download all assets (ZIP) ↓';}});
-const studioToolViews=['competitorWorkspace','salesAssistant','repShareWorkspace'];
+const quoteForm=$('quantityQuoteForm');
+const quoteBrand=quoteForm.elements.namedItem('brand');
+const quoteApproval=quoteForm.elements.namedItem('brand_approved');
+for(const option of $('distributorBrand').options)quoteBrand.add(option.cloneNode(true));
+quoteBrand.addEventListener('change',()=>{
+ const branded=quoteBrand.value!=='none';
+ $('quantityQuoteBrandApproval').hidden=!branded;
+ quoteApproval.required=branded;
+ quoteApproval.checked=false;
+});
+quoteForm.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=event.submitter||quoteForm.querySelector('button[type="submit"]');
+ if(button.disabled)return;
+ const fields=new FormData(quoteForm);
+ const part=fields.get('part').trim().toUpperCase();
+ fields.delete('part');
+ const body=Object.fromEntries(fields);
+ body.brand_approved=quoteApproval.checked;
+ const status=$('quantityQuoteStatus');
+ button.disabled=true;
+ status.textContent='Preparing the product details and quote…';
+ try{
+  const response=await fetch('/api/quantity-quote/'+encodeURIComponent(part),{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  if(!response.ok)await readApiJson(response);
+  const url=URL.createObjectURL(await response.blob());
+  const link=document.createElement('a');
+  link.href=url;link.download='LASER_'+part+'_Quantity_Quote.pdf';
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent='Quote downloaded. Check the details before sending it.';
+ }catch(error){
+  status.textContent=error.message||'The quote could not be created.';
+ }finally{
+  button.disabled=false;
+ }
+});
+const studioToolViews=['competitorWorkspace','salesAssistant','repShareWorkspace','quantityQuoteWorkspace'];
 function showStudioView(){
  const route=location.hash.slice(1);
  const tool=studioToolViews.includes(route)?route:null;
@@ -4529,6 +4588,77 @@ def photo(part):
         return jsonify(error='Manufacturer photo temporarily unavailable'),502
     except (OSError,ValueError):
         return jsonify(error='Product image could not be read'),422
+
+def _quantity_quote_photo(part, cached_photo):
+    # Read at most two standard exact-SKU photos, with no gallery or AI work.
+    if cached_photo:
+        candidates = [cached_photo]
+    else:
+        candidates = (
+            f"https://{host}/items/large/{part}.jpg"
+            for host in ("www.lasertools.co.uk", "lasertools.toolconnection.co.uk")
+        )
+    for candidate in candidates:
+        try:
+            if isinstance(candidate, str):
+                with requests.get(candidate, timeout=(2, 3), stream=True,
+                                  allow_redirects=False) as response:
+                    if response.status_code != 200:
+                        continue
+                    data = bytearray()
+                    for chunk in response.iter_content(32768):
+                        data.extend(chunk)
+                        if len(data) > 750_000:
+                            break
+                    if len(data) > 750_000:
+                        continue
+            else:
+                data = candidate
+            if len(data) > 2_000_000:
+                continue
+            with Image.open(io.BytesIO(data)) as source:
+                if source.width * source.height > 4_000_000:
+                    continue
+            result = compact_photo(data)
+            if result:
+                return result
+        except (requests.RequestException, OSError, ValueError):
+            continue
+    return None
+
+
+@app.post('/api/quantity-quote/<part>')
+def download_quantity_quote(part):
+    if request.content_length and request.content_length > 4096:
+        return jsonify(error="Quote details are too long."), 413
+    form = request.get_json(silent=True)
+    if not isinstance(form, dict):
+        return jsonify(error="Enter the quote details first."), 400
+    try:
+        part = sku_clean(part)
+        terms = quote_terms(form)
+    except (LookupErrorPublic, ValueError) as error:
+        return jsonify(error=str(error)), 400
+
+    if not CAMPAIGN_RENDER_SLOT.acquire(blocking=False):
+        return jsonify(error="Studio is busy with artwork or research. Try the quote again shortly."), 429
+    try:
+        if not can_start_heavy("research"):
+            return jsonify(error="Studio is low on memory. Try the quote again shortly."), 503
+        product, cached_photo = lookup(part, text_only=True)
+        photo = _quantity_quote_photo(part, cached_photo)
+        pdf = quote_pdf(part, product, terms, photo)
+    except LookupErrorPublic as error:
+        return jsonify(error=str(error)), 404
+    except requests.RequestException:
+        return jsonify(error="The official product source is temporarily unavailable."), 502
+    finally:
+        CAMPAIGN_RENDER_SLOT.release()
+    response = send_file(pdf, mimetype="application/pdf", as_attachment=True,
+                         download_name=f"LASER_{part}_Quantity_Quote.pdf")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
 
 @app.post('/api/generate/<part>')
 def generate(part):
