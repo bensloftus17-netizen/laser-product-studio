@@ -88,23 +88,38 @@ def quote_pdf(part, product, terms, photo=None):
     y = paragraph(title, margin, y-7, inner, 27 if len(title) <= 70 else 13, True)
     y = paragraph(f"LASER PART {part}", margin, y-7, inner, 10, True, blue)
 
-    photo_height = 188 if len(title) <= 70 and len(terms["customer"]) <= 60 else 63
+    offer_top = y-12
+    offer_bottom = offer_top-104
+    page.setFillColor(gold)
+    page.roundRect(margin, offer_bottom, inner, 104, 8, fill=1, stroke=0)
+    page.setFillColor(navy)
+    split = page.beginPath()
+    split.moveTo(margin, offer_bottom)
+    split.lineTo(margin+188, offer_bottom)
+    split.lineTo(margin+224, offer_top)
+    split.lineTo(margin, offer_top)
+    split.close()
+    page.saveState()
+    rounded = page.beginPath()
+    rounded.roundRect(margin, offer_bottom, inner, 104, 8)
+    page.clipPath(rounded, stroke=0)
+    page.drawPath(split, fill=1, stroke=0)
+    page.restoreState()
+    units = "UNIT" if terms["quantity"] == 1 else "UNITS"
+    paragraph(f"ORDER {terms['quantity']:,} {units}", margin+16, offer_top-34,
+              174, 16 if terms["quantity"] > 999 else 20, True, white)
+    paragraph(f"£{terms['unit']:,.2f}", margin+243, offer_top-12, inner-253,
+              43 if terms["unit"] < 100000 else 35, True)
+    paragraph("PER UNIT EX VAT", margin+246, offer_top-71, inner-259, 11, True)
+
+    photo_height = 215 if len(title) <= 70 and len(terms["customer"]) <= 60 else 73
     if photo:
-        photo_bottom = y-photo_height-10
+        photo_bottom = offer_bottom-photo_height-10
         page.setFillColor(pale)
         page.roundRect(margin, photo_bottom, inner, photo_height, 8, fill=1, stroke=0)
-        page.drawImage(ImageReader(io.BytesIO(photo)), margin+12, photo_bottom+8,
-                       inner-24, photo_height-16, preserveAspectRatio=True, anchor="c")
-        y = photo_bottom
-    offer_top = y-12
-    offer_bottom = offer_top-94
-    page.setFillColor(gold)
-    page.roundRect(margin, offer_bottom, inner, 94, 8, fill=1, stroke=0)
-    units = "UNIT" if terms["quantity"] == 1 else "UNITS"
-    paragraph(f"ORDER {terms['quantity']:,} {units}", margin+17, offer_top-30, 215, 19, True, red)
-    paragraph(f"£{terms['unit']:,.2f}", margin+239, offer_top-12, inner-256,
-              42 if terms["unit"] < 100000 else 33, True)
-    paragraph("PER UNIT EX VAT", margin+241, offer_top-66, inner-258, 11, True)
+        page.drawImage(ImageReader(io.BytesIO(photo)), margin+12, photo_bottom+6,
+                       inner-24, photo_height-12, preserveAspectRatio=True, anchor="c")
+        offer_bottom = photo_bottom
 
     y = offer_bottom-19
     features = [str(detail)[:120] for detail in (product.get("features") or [])[:2] if detail]
@@ -113,21 +128,21 @@ def quote_pdf(part, product, terms, photo=None):
         for detail in features:
             y = paragraph("• " + detail, margin, y, inner, 11)-4
         y -= 8
-    y = paragraph("ORDER TOTAL", margin, y, inner, 10, True, blue)-12
     rows = [
         ("Subtotal ex VAT", f'£{terms["subtotal"]:,.2f}'),
         (f'VAT ({terms["vat_rate"]:g}%)', f'£{terms["vat"]:,.2f}'),
         ("Total inc VAT", f'£{terms["total"]:,.2f}'),
     ]
+    column = (inner-12)/3
     for index, (label, value) in enumerate(rows):
         total = index == len(rows)-1
+        x = margin + index*(column+6)
         page.setFillColor(navy if total else pale)
-        page.rect(margin, y-23, inner, 31, fill=1, stroke=0)
-        page.setFillColor(white if total else navy)
-        page.setFont("Helvetica-Bold" if total else "Helvetica", 15 if total else 12)
-        page.drawString(margin+13, y-11, label)
-        page.drawRightString(width-margin-13, y-11, value)
-        y -= 32
+        page.roundRect(x, y-54, column, 54, 5, fill=1, stroke=0)
+        colour = white if total else navy
+        paragraph(label, x+10, y-8, column-20, 10, True, colour)
+        paragraph(value, x+10, y-26, column-20, 15 if len(value) < 15 else 12, True, colour)
+    y -= 54
     if terms["notes"]:
         y = paragraph("DELIVERY / OFFER NOTES", margin, y-10, inner, 10, True, blue)
         paragraph(terms["notes"], margin, y-6, inner, 11 if len(terms["notes"]) < 160 else 9)
