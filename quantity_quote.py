@@ -51,6 +51,7 @@ def quote_pdf(part, product, terms, photo=None):
     margin = 36
     inner = width - 2 * margin
     gold = HexColor("#FFC72C")
+    red = HexColor("#C81E2C")
 
     def paragraph(value, x, top, max_width, size=12, bold=False, colour=navy):
         style = ParagraphStyle("offer", fontName="Helvetica-Bold" if bold else "Helvetica",
@@ -70,12 +71,24 @@ def quote_pdf(part, product, terms, photo=None):
         page.drawImage(ImageReader(logo), width-171, height-53, 128, 36,
                        preserveAspectRatio=True, anchor="c")
 
-    y = paragraph("TRADE OFFER FOR " + terms["customer"], margin, height-88, inner, 11, True, blue)
+    page.setFillColor(red)
+    page.rect(0, height-137, width, 67, fill=1, stroke=0)
+    page.setFillColor(gold)
+    edge = page.beginPath()
+    edge.moveTo(width-122, height-137)
+    edge.lineTo(width-68, height-70)
+    edge.lineTo(width, height-70)
+    edge.lineTo(width, height-137)
+    edge.close()
+    page.drawPath(edge, fill=1, stroke=0)
+    paragraph("SPECIAL OFFER!", margin, height-78, inner-100, 39, True, white)
+
+    y = paragraph("TRADE OFFER FOR " + terms["customer"], margin, height-153, inner, 11, True, blue)
     title = product["title"][:200]
     y = paragraph(title, margin, y-7, inner, 27 if len(title) <= 70 else 13, True)
     y = paragraph(f"LASER PART {part}", margin, y-7, inner, 10, True, blue)
 
-    photo_height = 205 if len(title) <= 70 and len(terms["customer"]) <= 60 else 108
+    photo_height = 188 if len(title) <= 70 and len(terms["customer"]) <= 60 else 63
     if photo:
         photo_bottom = y-photo_height-10
         page.setFillColor(pale)
@@ -88,7 +101,7 @@ def quote_pdf(part, product, terms, photo=None):
     page.setFillColor(gold)
     page.roundRect(margin, offer_bottom, inner, 94, 8, fill=1, stroke=0)
     units = "UNIT" if terms["quantity"] == 1 else "UNITS"
-    paragraph(f"ORDER {terms['quantity']:,} {units}", margin+17, offer_top-30, 215, 19, True)
+    paragraph(f"ORDER {terms['quantity']:,} {units}", margin+17, offer_top-30, 215, 19, True, red)
     paragraph(f"£{terms['unit']:,.2f}", margin+239, offer_top-12, inner-256,
               42 if terms["unit"] < 100000 else 33, True)
     paragraph("PER UNIT EX VAT", margin+241, offer_top-66, inner-258, 11, True)
