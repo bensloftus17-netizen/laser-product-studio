@@ -305,8 +305,23 @@ class CompetitorFinderTests(unittest.TestCase):
                 busy=self.client.get("/api/competitors/9395")
                 self.assertEqual(busy.status_code,429)
                 self.assertIn("already running",busy.get_json()["error"])
+                self.assertEqual(busy.headers["Retry-After"], "10")
             finally:
                 studio.COMPETITOR_REPORT_BUSY.release()
+
+    def test_artwork_busy_returns_retry_hint_without_starting_research(self):
+        with patch.object(studio, "lookup") as lookup:
+            studio.CAMPAIGN_RENDER_SLOT.acquire()
+            try:
+                busy = self.client.get("/api/competitors/9395")
+                self.assertEqual(busy.status_code, 429)
+                self.assertEqual(busy.get_json()["code"], "competitor_artwork_busy")
+                self.assertEqual(busy.headers["Retry-After"], "30")
+                lookup.assert_not_called()
+                self.assertTrue(studio.COMPETITOR_REPORT_BUSY.acquire(blocking=False))
+                studio.COMPETITOR_REPORT_BUSY.release()
+            finally:
+                studio.CAMPAIGN_RENDER_SLOT.release()
 
     def test_ui_has_competitor_button_prices_sources_and_xss_escape(self):
         page=studio.V7_HOME_PAGE
