@@ -1747,3 +1747,12 @@ body{background:#eef4fb;color:#102744;min-width:320px}
  .studio-mobile-workspace summary{display:list-item;cursor:pointer;padding:10px 4px}
  .studio-mobile-workspace a{display:flex;min-height:44px;align-items:center;white-space:nowrap}
 }
+
+.quantity-quote-form{display:grid;gap:16px;padding:20px;max-width:920px}
+.quantity-quote-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.quantity-quote-form label{display:block;font-weight:700}
+.quantity-quote-form input:not([type=checkbox]),.quantity-quote-form textarea,.quantity-quote-form select{display:block;box-sizing:border-box;width:100%;margin-top:6px;min-height:44px}
+.quantity-quote-form [hidden]{display:none}
+.quantity-quote-form button{justify-self:start;min-height:44px}
+.quantity-quote-form p:empty{display:none}
+@media(max-width:600px){.quantity-quote-fields{grid-template-columns:1fr}}
