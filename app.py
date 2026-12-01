@@ -199,7 +199,7 @@ V7_HOME_PAGE = r'''
 </div>
 </section>
 <section id="quantityQuoteWorkspace" class="saved-promotions studio-tool-view" hidden aria-labelledby="quantityQuoteTitle">
- <div class="saved-heading"><div><h2 id="quantityQuoteTitle">Quantity Quotes</h2><p>Make a one-page offer for a customer buying a specific quantity.</p></div></div>
+ <div class="saved-heading"><div><h2 id="quantityQuoteTitle">Quantity Quotes</h2><p>Create a meeting-ready offer sheet showing the order quantity, unit price and total.</p></div></div>
  <form id="quantityQuoteForm" class="quantity-quote-form">
   <div class="quantity-quote-fields">
    <label>Laser part number<input name="part" required maxlength="16" pattern="[0-9A-Za-z.\-]{3,16}" placeholder="e.g. 5658"></label>
@@ -211,7 +211,7 @@ V7_HOME_PAGE = r'''
   </div>
   <label id="quantityQuoteBrandApproval" hidden><input name="brand_approved" type="checkbox"> I have permission to use this logo.</label>
   <label>Delivery / offer notes <small>(optional)</small><textarea name="notes" maxlength="280" rows="3" placeholder="e.g. Delivery subject to confirmation"></textarea></label>
-  <button class="sales-submit" type="submit">Download quote PDF</button>
+  <button class="sales-submit" type="submit">Download offer sheet</button>
   <p id="quantityQuoteStatus" role="status" aria-live="polite"></p>
  </form>
 </section>
@@ -2276,7 +2276,7 @@ quoteForm.addEventListener('submit',async event=>{
   link.href=url;link.download='LASER_'+part+'_Quantity_Quote.pdf';
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
-  status.textContent='Quote downloaded. Check the details before sending it.';
+  status.textContent='Offer sheet downloaded. Check the details before sharing it.';
  }catch(error){
   status.textContent=error.message||'The quote could not be created.';
  }finally{

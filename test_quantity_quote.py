@@ -36,6 +36,21 @@ class QuantityQuoteTests(unittest.TestCase):
                 self.assertIn(expected, text)
             self.assertNotIn("£999.99", text)
 
+    def test_long_customer_details_fit_on_one_offer_sheet(self):
+        from quantity_quote import quote_pdf, quote_terms
+
+        image = io.BytesIO()
+        Image.new("RGB", (100, 60), "navy").save(image, format="JPEG")
+        terms = quote_terms({**self.details, "customer": "W" * 100,
+                             "quantity": "999999", "unit_price": "999999.99",
+                             "notes": "W" * 270 + " End note"})
+        product = {"title": "W" * 200, "features": ["W" * 120] * 2}
+        rendered = quote_pdf("5658", product, terms, image.getvalue())
+        with fitz.open(stream=rendered.getvalue(), filetype="pdf") as pdf:
+            self.assertEqual(len(pdf), 1)
+            self.assertIn("Total inc VAT", pdf[0].get_text())
+            self.assertIn("End note", pdf[0].get_text())
+
     def test_invalid_quantity_and_unapproved_logo_fail_before_lookup(self):
         with patch.object(studio, "lookup") as lookup:
             for invalid in ({"quantity": "1.5"}, {"unit_price": "0"},
