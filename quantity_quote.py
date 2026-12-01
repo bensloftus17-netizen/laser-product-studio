@@ -46,7 +46,6 @@ def quote_pdf(part, product, terms, photo=None):
     width, height = A4
     navy = HexColor("#0A2541")
     blue = HexColor("#096BB0")
-    pale = HexColor("#EEF5FC")
     page.setTitle(f"Laser Tools quantity offer {part}")
     margin = 36
     inner = width - 2 * margin
@@ -90,33 +89,39 @@ def quote_pdf(part, product, terms, photo=None):
 
     offer_top = y-12
     offer_bottom = offer_top-104
-    page.setFillColor(gold)
-    page.roundRect(margin, offer_bottom, inner, 104, 8, fill=1, stroke=0)
+    flag = page.beginPath()
+    flag.moveTo(margin, offer_bottom+31)
+    flag.lineTo(margin+205, offer_bottom+43)
+    flag.lineTo(margin+213, offer_top-18)
+    flag.lineTo(margin, offer_top-31)
+    flag.lineTo(margin+9, offer_top-49)
+    flag.close()
     page.setFillColor(navy)
-    split = page.beginPath()
-    split.moveTo(margin, offer_bottom)
-    split.lineTo(margin+188, offer_bottom)
-    split.lineTo(margin+224, offer_top)
-    split.lineTo(margin, offer_top)
-    split.close()
-    page.saveState()
-    rounded = page.beginPath()
-    rounded.roundRect(margin, offer_bottom, inner, 104, 8)
-    page.clipPath(rounded, stroke=0)
-    page.drawPath(split, fill=1, stroke=0)
-    page.restoreState()
+    page.drawPath(flag, fill=1, stroke=0)
     units = "UNIT" if terms["quantity"] == 1 else "UNITS"
-    paragraph(f"ORDER {terms['quantity']:,} {units}", margin+16, offer_top-34,
-              174, 16 if terms["quantity"] > 999 else 20, True, white)
-    paragraph(f"£{terms['unit']:,.2f}", margin+243, offer_top-12, inner-253,
-              43 if terms["unit"] < 100000 else 35, True)
-    paragraph("PER UNIT EX VAT", margin+246, offer_top-71, inner-259, 11, True)
+    paragraph(f"ORDER {terms['quantity']:,} {units}", margin+18, offer_top-39,
+              182, 16 if terms["quantity"] > 999 else 19, True, white)
+
+    bubble_left = margin+218
+    bubble_right = width-margin
+    bubble_centre = (bubble_left+bubble_right)/2
+    page.setFillColor(gold)
+    tail = page.beginPath()
+    tail.moveTo(bubble_left+57, offer_bottom+19)
+    tail.lineTo(bubble_left+34, offer_bottom-2)
+    tail.lineTo(bubble_left+104, offer_bottom+10)
+    tail.close()
+    page.drawPath(tail, fill=1, stroke=0)
+    page.ellipse(bubble_left, offer_bottom+5, bubble_right, offer_top, fill=1, stroke=0)
+    page.setFillColor(navy)
+    page.setFont("Helvetica-Bold", 41 if terms["unit"] < 100000 else 32)
+    page.drawCentredString(bubble_centre, offer_bottom+48, f"£{terms['unit']:,.2f}")
+    page.setFont("Helvetica-Bold", 10)
+    page.drawCentredString(bubble_centre, offer_bottom+27, "PER UNIT EX VAT")
 
     photo_height = 215 if len(title) <= 70 and len(terms["customer"]) <= 60 else 73
     if photo:
         photo_bottom = offer_bottom-photo_height-10
-        page.setFillColor(pale)
-        page.roundRect(margin, photo_bottom, inner, photo_height, 8, fill=1, stroke=0)
         page.drawImage(ImageReader(io.BytesIO(photo)), margin+12, photo_bottom+6,
                        inner-24, photo_height-12, preserveAspectRatio=True, anchor="c")
         offer_bottom = photo_bottom
@@ -134,12 +139,12 @@ def quote_pdf(part, product, terms, photo=None):
         ("Total inc VAT", f'£{terms["total"]:,.2f}'),
     ]
     column = (inner-12)/3
+    page.setStrokeColor(HexColor("#D3E1EE"))
+    page.line(margin, y, width-margin, y)
     for index, (label, value) in enumerate(rows):
         total = index == len(rows)-1
         x = margin + index*(column+6)
-        page.setFillColor(navy if total else pale)
-        page.roundRect(x, y-54, column, 54, 5, fill=1, stroke=0)
-        colour = white if total else navy
+        colour = blue if total else navy
         paragraph(label, x+10, y-8, column-20, 10, True, colour)
         paragraph(value, x+10, y-26, column-20, 15 if len(value) < 15 else 12, True, colour)
     y -= 54
