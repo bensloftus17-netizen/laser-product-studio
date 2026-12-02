@@ -1808,10 +1808,12 @@ function renderCompetitorReport(result){
  const catalogue=rows.filter(item=>item.source_type==='manufacturer catalogue reference').length;
  const leads=rows.length-confirmed-catalogue;
  const photos=rows.filter(item=>String(item.image_url||'').startsWith('https://')).length;
+ const priced=rows.filter(item=>Number(item.price_gbp)>0).length;
  $('competitorStatus').textContent=confirmed+' live-checked competitor pages'+
   (catalogue?' · '+catalogue+' dated manufacturer catalogue references':'')+
   (leads?' · '+leads+' unverified search leads':'')+
   ' · '+photos+' genuine source-linked photos'+
+  ' · '+priced+' with advertised UK prices'+
   ' · checked '+new Date(result.checked_at_utc).toLocaleString('en-GB')+
   (result.cached?' · cached research':' · fresh research');
  stats.textContent='Research category: '+String(result.laser.tool_type||'tool')+
@@ -1965,7 +1967,7 @@ function displayWhyLaserSheet(sheet){
   .filter(x=>x&&x.verified===true&&x.text).slice(0,5);
  const missing=Array.isArray(sheet.photo_unavailable)?sheet.photo_unavailable:[];
  if(Array.isArray(sheet.photo_unavailable)&&!sheet.competitors?.length){
-  target.innerHTML='<p class="competitor-empty">No photo-backed comparison is available for this search. Product sources are listed in Competitor Finder.</p>';
+  target.innerHTML='<p class="competitor-empty">No comparison with a sourced price or photo is available for this search. Product sources are listed in Competitor Finder.</p>';
   return;
  }
  const rivals=(Array.isArray(sheet.competitors)&&sheet.competitors.length)
@@ -2012,7 +2014,7 @@ function displayWhyLaserSheet(sheet){
     rivalFacts.push('No proven like-for-like technical advantage');
   }
   const rivalSrc=typeof r.photo_base64==='string'&&/^[A-Za-z0-9+/=]+$/.test(r.photo_base64)
-   ?'data:image/jpeg;base64,'+r.photo_base64:r.image_url;
+   ?'data:image/jpeg;base64,'+r.photo_base64:r.photo_base64===null?null:r.image_url;
   const rivalPhoto=rivalSrc&&(rivalSrc.startsWith('https://')||rivalSrc.startsWith('data:image/jpeg;base64,'))
    ?'<img src="'+esc(rivalSrc)+'" alt="'+esc(r.brand+' '+r.part_number)+'" loading="lazy">'+
     '<small>Original competitor product listing photograph</small>':

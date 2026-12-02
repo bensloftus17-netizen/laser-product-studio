@@ -179,18 +179,20 @@ def _genuine_rival_photo(rival):
 
 
 def prepare_photo_comparison(sheet):
-    """Use only rivals with an embedded, source-checked product photo."""
+    """Keep source-checked price comparisons even if the photo fails."""
     rivals = sheet.get("competitors", [])[:4]
     with ThreadPoolExecutor(max_workers=2) as pool:
         photos = list(pool.map(_genuine_rival_photo, rivals))
-    return {
-        **sheet,
-        "competitors": [{**rival, "photo_base64": base64.b64encode(photo).decode("ascii")}
-                        for rival, photo in zip(rivals, photos) if photo],
-        "photo_unavailable": [{"brand": rival.get("brand"), "part_number": rival.get("part_number"),
-                               "url": rival.get("url")}
-                              for rival, photo in zip(rivals, photos) if not photo],
-    }
+    included = []
+    leads = []
+    for rival, photo in zip(rivals, photos):
+        price = rival.get("retailer_price") or {}
+        if photo or (price.get("label") and price.get("sources")):
+            included.append({**rival, "photo_base64": base64.b64encode(photo).decode("ascii") if photo else None})
+        else:
+            leads.append({"brand": rival.get("brand"), "part_number": rival.get("part_number"),
+                          "url": rival.get("url")})
+    return {**sheet, "competitors": included, "photo_unavailable": leads}
 
 
 def _bullet(c,value,x,y,width,colour,maxheight=34):
@@ -392,7 +394,7 @@ def render_visual_comparison_pdf(sheet,photo_bytes=None):
     if "photo_unavailable" in sheet and not sheet.get("competitors"):
         draw_text(c, "Why Choose Laser?  " + clean(sheet.get("part"), 16),
                   24, PH-75, PW-48, 45, size=26, bold=True)
-        draw_text(c, "No photo-backed competitor comparison is available for this search.",
+        draw_text(c, "No competitor comparison with a sourced price or photo is available.",
                   24, PH-115, PW-48, 29, size=14)
         for i, lead in enumerate(sheet["photo_unavailable"]):
             y = PH-160-i*28

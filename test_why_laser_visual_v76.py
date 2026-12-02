@@ -96,6 +96,24 @@ class VisualComparisonV76Tests(unittest.TestCase):
                 self.assertEqual(len(page.get_images(full=True)), 1)
                 self.assertNotIn("COMPETITOR PHOTO NOT VERIFIED", page.get_text())
 
+    def test_missing_photo_does_not_drop_exact_retail_price_from_sheet(self):
+        rival = self.sheet["competitors"][0]
+        rival["retailer_price"] = {
+            "label": "£89.99 inc VAT",
+            "sources": [{"seller": "UK retailer", "url": rival["url"]}],
+        }
+        with patch("why_laser_comparison_poster._genuine_rival_photo", return_value=None) as fetch:
+            prepared = prepare_photo_comparison(self.sheet)
+            output = render_why_choose_laser_pdf(prepared)
+        self.assertEqual(fetch.call_count, 4)
+        self.assertEqual(len(prepared["competitors"]), 1)
+        self.assertIsNone(prepared["competitors"][0]["photo_base64"])
+        with fitz.open(stream=output, filetype="pdf") as pdf:
+            self.assertEqual(len(pdf), 1)
+            self.assertIn("£89.99 inc VAT", pdf[0].get_text())
+            self.assertIn("PHOTO NOT VERIFIED", " ".join(pdf[0].get_text().split()))
+            self.assertIn(rival["url"], [link["uri"] for link in pdf[0].get_links()])
+
     def test_unsafe_photo_urls_are_not_fetched(self):
         from why_laser_comparison_poster import _genuine_rival_photo
         with patch("why_laser_comparison_poster.requests.get") as request:
