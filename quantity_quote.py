@@ -46,59 +46,86 @@ def quote_pdf(part, product, terms, photo=None):
     width, height = A4
     navy = HexColor("#0A2541")
     blue = HexColor("#096BB0")
-    pale = HexColor("#EBF4FB")
-    page.setTitle(f"Laser Tools quantity quote {part}")
-    page.setFillColor(navy)
-    page.rect(0, height-112, width, 112, fill=1, stroke=0)
-    page.setFillColor(white)
-    page.setFont("Helvetica-Bold", 25)
-    page.drawString(36, height-44, "LASER TOOLS")
-    page.setFont("Helvetica-Bold", 16)
-    page.drawString(36, height-77, "QUANTITY QUOTE")
-    logo = get_brand_image(terms["brand"])
-    if logo is not None:
-        page.roundRect(width-166, height-82, 130, 49, 5, fill=1, stroke=0)
-        page.drawImage(ImageReader(logo), width-157, height-77, 112, 39, preserveAspectRatio=True, anchor="c")
+    page.setTitle(f"Laser Tools quantity offer {part}")
+    margin = 36
+    inner = width - 2 * margin
+    gold = HexColor("#FFC72C")
+    panel_blue = HexColor("#144975")
 
-    def paragraph(value, x, top, max_width, size=12, bold=False):
-        style = ParagraphStyle("quote", fontName="Helvetica-Bold" if bold else "Helvetica",
-                               fontSize=size, leading=size*1.3, textColor=navy)
+    def paragraph(value, x, top, max_width, size=12, bold=False, colour=navy):
+        style = ParagraphStyle("offer", fontName="Helvetica-Bold" if bold else "Helvetica",
+                               fontSize=size, leading=size*1.25, textColor=colour)
         item = Paragraph(escape(" ".join(str(value).split())), style)
-        _, used = item.wrap(max_width, top)
+        _, used = item.wrap(max_width, height)
         item.drawOn(page, x, top-used)
         return top-used
 
-    paragraph("Prepared for " + terms["customer"], 36, height-138, width-72, 15, True)
-    y = paragraph(product["title"][:200], 36, height-188, width-72, 23, True)
-    y = paragraph(f"Laser part {part}", 36, y-12, width-72, 12, True)
-    if photo:
-        page.drawImage(ImageReader(io.BytesIO(photo)), 36, y-161, 190, 150,
+    # A single dark header keeps the offer readable across a trade stand.
+    page.setFillColor(navy)
+    page.rect(0, height-153, width, 153, fill=1, stroke=0)
+    paragraph("LASER TOOLS", margin, height-23, 255, 25, True, white)
+    logo = get_brand_image(terms["brand"])
+    if logo is not None:
+        page.setFillColor(white)
+        page.roundRect(width-119, height-61, 83, 46, 5, fill=1, stroke=0)
+        page.drawImage(ImageReader(logo), width-114, height-57, 73, 38,
                        preserveAspectRatio=True, anchor="c")
-    feature_x = 245 if photo else 36
-    feature_y = y-12
-    for feature in (product.get("features") or [])[:3]:
-        feature_y = paragraph("• " + str(feature)[:110], feature_x, feature_y,
-                              width-feature_x-36) - 7
-    table_y = min(feature_y, y-165 if photo else y-75)-17
+    page.setStrokeColor(panel_blue)
+    page.line(margin, height-71, width-margin, height-71)
+    paragraph("SPECIAL OFFER!", margin, height-82, inner, 46, True, gold)
+    page.setFillColor(panel_blue)
+    page.rect(0, height-157, width, 4, fill=1, stroke=0)
+
+    y = paragraph("TRADE OFFER FOR " + terms["customer"], margin, height-174, inner, 10, True, blue)
+    title = product["title"][:200]
+    y = paragraph(title, margin, y-6, inner, 25 if len(title) <= 70 else 13, True)
+    y = paragraph(f"LASER PART {part}", margin, y-6, inner, 10, True, blue)
+
+    if photo:
+        photo_height = 230 if len(title) <= 70 and len(terms["customer"]) <= 60 else 64
+        photo_bottom = y-photo_height-6
+        page.drawImage(ImageReader(io.BytesIO(photo)), margin, photo_bottom,
+                       inner, photo_height, preserveAspectRatio=True, anchor="c")
+        y = photo_bottom
+
+    offer_top = y-10
+    offer_bottom = offer_top-90
+    page.setFillColor(gold)
+    page.roundRect(margin, offer_bottom, inner, 90, 7, fill=1, stroke=0)
+    units = "UNIT" if terms["quantity"] == 1 else "UNITS"
+    paragraph(f"ORDER {terms['quantity']:,} {units}", margin+20, offer_top-27,
+              192, 16 if terms["quantity"] > 999 else 22, True)
+    page.setStrokeColor(HexColor("#BC8B19"))
+    page.line(margin+211, offer_bottom+17, margin+211, offer_top-17)
+    paragraph(f"£{terms['unit']:,.2f}", margin+229, offer_top-3, inner-247,
+              45 if terms["unit"] < 100000 else 35, True)
+    paragraph("PER UNIT EX VAT", margin+232, offer_top-60, inner-250, 11, True)
+
+    y = offer_bottom-16
+    features = [str(detail)[:120] for detail in (product.get("features") or [])[:2] if detail]
+    if features:
+        y = paragraph("PRODUCT DETAILS", margin, y, inner, 10, True, blue)-4
+        for detail in features:
+            y = paragraph("• " + detail, margin, y, inner, 11)-4
+        y -= 8
     rows = [
-        ("Quantity", f'{terms["quantity"]:,}'),
-        ("Unit price ex VAT", f'£{terms["unit"]:,.2f}'),
         ("Subtotal ex VAT", f'£{terms["subtotal"]:,.2f}'),
         (f'VAT ({terms["vat_rate"]:g}%)', f'£{terms["vat"]:,.2f}'),
         ("Total inc VAT", f'£{terms["total"]:,.2f}'),
     ]
+    column = (inner-12)/3
+    page.setStrokeColor(HexColor("#D3E1EE"))
+    page.line(margin, y, width-margin, y)
     for index, (label, value) in enumerate(rows):
-        y = table_y-index*32
         total = index == len(rows)-1
-        page.setFillColor(blue if total else pale)
-        page.rect(36, y-23, width-72, 31, fill=1, stroke=0)
-        page.setFillColor(white if total else navy)
-        page.setFont("Helvetica-Bold" if total else "Helvetica", 15 if total else 12)
-        page.drawString(49, y-11, label)
-        page.drawRightString(width-49, y-11, value)
+        x = margin + index*(column+6)
+        colour = blue if total else navy
+        paragraph(label, x+10, y-8, column-20, 10, True, colour)
+        paragraph(value, x+10, y-26, column-20, 15 if len(value) < 15 else 12, True, colour)
+    y -= 49
     if terms["notes"]:
-        paragraph("Delivery / offer notes", 36, y-38, width-72, bold=True)
-        paragraph(terms["notes"], 36, y-57, width-72)
+        y = paragraph("DELIVERY / OFFER NOTES", margin, y-10, inner, 10, True, blue)
+        paragraph(terms["notes"], margin, y-6, inner, 11 if len(terms["notes"]) < 160 else 9)
     page.save()
     output.seek(0)
     return output
