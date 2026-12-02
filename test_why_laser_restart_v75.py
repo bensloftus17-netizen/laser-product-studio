@@ -56,7 +56,7 @@ class RestartSafeWhyLaserV75Tests(unittest.TestCase):
         self.assertTrue(pdf.startswith(b'%PDF-'))
         document=fitz.open(stream=pdf,filetype='pdf')
         text=' '.join(p.get_text() for p in document)
-        for name in ('Sealey','Draper','Hilka','No photo-backed competitor comparison'):
+        for name in ('Sealey','Draper','Hilka','No competitor comparison with a sourced price or photo'):
             self.assertIn(name,text)
         self.assertLess(len(pdf),900_000)
 
