@@ -45,6 +45,7 @@ from why_choose_laser import (
 )
 from why_laser_comparison_poster import prepare_photo_comparison
 from quantity_quote import quote_terms, quote_pdf
+from customer_campaign import demo_video, publish_offer, read_offer
 
 V7_HOME_PAGE = r'''
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laser Product Studio | Official product data to marketing assets</title>
@@ -75,6 +76,7 @@ V7_HOME_PAGE = r'''
    <a href="#salesAssistant">Sales Assistant</a>
    <a href="#repShareWorkspace">Rep Share Pack</a>
    <a href="#quantityQuoteWorkspace">Quantity Quotes</a>
+   <a href="#customerCampaignWorkspace">Customer Campaign</a>
   </details>
   <a href="#savedPromotions"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-saved"></use></svg> Saved Promotions</a>
   <span title="Reports are planned for a future release"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-chart"></use></svg> Reports <small>Soon</small></span>
@@ -91,6 +93,7 @@ V7_HOME_PAGE = r'''
   <a href="#assetWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-image"></use></svg> Asset Library</a><a href="#salesAssistant"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-campaign"></use></svg> Sales Assistant</a>
   
   <a href="#competitorWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-stack"></use></svg> Competitor Finder</a>
+  <a href="#customerCampaignWorkspace"><svg class="hub-icon" aria-hidden="true"><use href="#hub-campaign"></use></svg> Customer Campaign</a>
   <a href="#quantityQuoteWorkspace"><svg class="hub-icon" aria-hidden="true"><use href="#hub-campaign"></use></svg> Quantity Quotes</a>
   <a href="#repShareWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-image"></use></svg> Rep Share Pack</a>
   <span class="sidebar-future" title="Reports are a planned feature"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-chart"></use></svg> Reports <small>Soon</small></span>
@@ -213,6 +216,28 @@ V7_HOME_PAGE = r'''
   <label>Delivery / offer notes <small>(optional)</small><textarea name="notes" maxlength="280" rows="3" placeholder="e.g. Delivery subject to confirmation"></textarea></label>
   <button class="sales-submit" type="submit">Download offer sheet</button>
   <p id="quantityQuoteStatus" role="status" aria-live="polite"></p>
+ </form>
+</section>
+<section id="customerCampaignWorkspace" class="saved-promotions studio-tool-view" hidden aria-labelledby="customerCampaignTitle">
+ <div class="saved-heading"><div><h2 id="customerCampaignTitle">Customer Campaign</h2><p>Build a branded offer poster and a mobile offer customers can scan.</p></div></div>
+ <form id="customerCampaignForm" class="quantity-quote-form">
+  <div class="quantity-quote-fields" id="customerCampaignFields"></div>
+  <label id="customerCampaignBrandApproval" hidden><input name="brand_approved" type="checkbox"> I have permission to use this logo.</label>
+  <label>Delivery / offer notes <small>(optional)</small><textarea name="notes" maxlength="280" rows="3"></textarea></label>
+  <div class="quantity-quote-fields">
+   <label>Enquiry email<input name="email" type="email" maxlength="120" required></label>
+   <label>Reviewed product demo link <small>(optional)</small><input name="video" type="url" maxlength="300" placeholder="https://youtu.be/…"></label>
+  </div>
+  <p id="customerCampaignDeal" class="hero-inline-note" aria-live="polite"></p>
+  <label><input type="checkbox" name="publish" required> I approve sharing these offer details with anyone who has the link for up to 24 hours.</label>
+  <small>Shared links may expire sooner if the server is replaced.</small>
+  <button class="sales-submit" type="submit">Create shareable offer</button>
+  <p id="customerCampaignStatus" role="status" aria-live="polite"></p>
+  <div id="customerCampaignResult" hidden>
+   <a id="customerCampaignPage" target="_blank" rel="noopener noreferrer">Open mobile offer</a>
+   <button type="button" id="customerCampaignCopy" class="secondary">Copy offer link</button>
+   <a id="customerCampaignPdf" download>Download poster with QR code</a>
+  </div>
  </form>
 </section>
 <section class="studio-quickbar" aria-label="Campaign formats and quick actions">
@@ -2288,7 +2313,64 @@ quoteForm.addEventListener('submit',async event=>{
   button.disabled=false;
  }
 });
-const studioToolViews=['competitorWorkspace','salesAssistant','repShareWorkspace','quantityQuoteWorkspace'];
+const customerForm=$('customerCampaignForm');
+$('customerCampaignFields').append(...Array.from(
+ quoteForm.querySelector('.quantity-quote-fields').children,label=>label.cloneNode(true)));
+const customerBrand=customerForm.elements.namedItem('brand');
+const customerApproval=customerForm.elements.namedItem('brand_approved');
+customerBrand.addEventListener('change',()=>{
+ const branded=customerBrand.value!=='none';
+ $('customerCampaignBrandApproval').hidden=!branded;
+ customerApproval.required=branded;
+ customerApproval.checked=false;
+});
+const customerResult=$('customerCampaignResult'), customerPdf=$('customerCampaignPdf');
+const customerPage=$('customerCampaignPage'), customerStatus=$('customerCampaignStatus');
+customerForm.addEventListener('input',()=>{
+ const fields=new FormData(customerForm);
+ const quantity=Number(fields.get('quantity')), unit=Number(fields.get('unit_price'));
+ $('customerCampaignDeal').textContent=Number.isInteger(quantity)&&quantity>0&&unit>0
+  ?quantity.toLocaleString('en-GB')+' × '+unit.toLocaleString('en-GB',{style:'currency',currency:'GBP'})+' per unit ex VAT':'';
+ if(!customerResult.hidden)customerStatus.textContent='Offer details changed. Create a new offer to share these terms.';
+});
+$('customerCampaignCopy').addEventListener('click',async()=>{
+ try{
+  await navigator.clipboard.writeText(customerPage.href);
+  customerStatus.textContent='Offer link copied.';
+ }catch{
+  customerStatus.textContent='Open the mobile offer and copy its URL from the address bar.';
+ }
+});
+customerForm.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=event.submitter||customerForm.querySelector('button[type="submit"]');
+ if(button.disabled)return;
+ const body=Object.fromEntries(new FormData(customerForm));
+ const part=body.part.trim().toUpperCase();
+ delete body.part;
+ body.brand_approved=customerApproval.checked;
+ body.publish=customerForm.elements.namedItem('publish').checked;
+ customerStatus.textContent='Preparing the offer and QR poster…';
+ button.disabled=true;
+ try{
+  const response=await fetch('/api/customer-campaign/'+encodeURIComponent(part),{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  const data=await readApiJson(response);
+  if(customerPdf.hasAttribute('href'))URL.revokeObjectURL(customerPdf.href);
+  const bytes=Uint8Array.from(atob(data.pdf),c=>c.charCodeAt(0));
+  customerPdf.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  customerPdf.download='LASER_'+part+'_Customer_Offer.pdf';
+  customerPage.href=data.url;
+  customerResult.hidden=false;
+  customerStatus.textContent='Offer ready. Scan the poster or open the mobile offer.';
+ }catch(error){
+  customerStatus.textContent=error.message||'The offer could not be created.';
+ }finally{
+  button.disabled=false;
+ }
+});
+const studioToolViews=['competitorWorkspace','salesAssistant','repShareWorkspace','quantityQuoteWorkspace','customerCampaignWorkspace'];
 function showStudioView(){
  const route=location.hash.slice(1);
  const tool=studioToolViews.includes(route)?route:null;
@@ -3362,7 +3444,7 @@ def _studio_private():
 @app.before_request
 def require_studio_owner():
     """Gate all Studio routes, including direct links to files and APIs."""
-    if not _studio_private() or request.endpoint == "health":
+    if not _studio_private() or request.endpoint in {"health", "customer_offer_page"}:
         return None
     expected = environ.get("STUDIO_OWNER_PASSWORD_SHA256", "")
     if not re.fullmatch(r"[0-9a-f]{64}", expected):
@@ -4663,6 +4745,114 @@ def download_quantity_quote(part):
                          download_name=f"LASER_{part}_Quantity_Quote.pdf")
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
+
+CUSTOMER_OFFER_PAGE = """
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Laser Tools | {{ offer.part }} trade offer</title>
+<style>
+ body{margin:0;background:#eaf2f8;font:16px/1.5 system-ui;color:#0a2541}
+ main{max-width:680px;margin:auto;background:white;min-height:100vh}
+ header{background:#0a2541;color:white;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+ header strong{font-size:22px} header img{max-width:95px;max-height:44px;background:white;padding:5px;border-radius:4px}
+ article{padding:24px} h1{font-size:clamp(1.55rem,5vw,2.3rem);line-height:1.15;margin:.4em 0}
+ .photo{display:block;width:100%;height:auto;max-height:350px;object-fit:contain;margin:18px 0}
+ .price{background:#ffd139;border-radius:10px;padding:18px;margin:20px 0}
+ .price strong{font-size:2rem;line-height:1.2} .price span{display:block}
+ .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+ .actions a{background:#096bb0;color:white;padding:11px 15px;border-radius:7px;font-weight:700;text-decoration:none}
+ .source{color:#096bb0} .notes{overflow-wrap:anywhere} li{margin:.4em 0}
+</style></head><body><main>
+<header><strong>LASER TOOLS</strong>{% if offer.logo %}<img src="{{ offer.logo }}" alt="{{ offer.brand }}">{% endif %}</header>
+<article>
+ <strong>TRADE OFFER FOR {{ offer.customer }}</strong>
+ <h1>{{ offer.title }}</h1><p>Laser part {{ offer.part }}</p>
+ {% if offer.photo %}<img class="photo" src="data:image/jpeg;base64,{{ offer.photo }}" alt="{{ offer.title }}">{% endif %}
+ <div class="price"><span>ORDER {{ offer.quantity }}</span>
+  <strong>{{ offer.unit }}</strong> per unit ex VAT
+  <span>{{ offer.subtotal }} ex VAT · {{ offer.vat }} VAT · <b>{{ offer.total }} inc VAT</b></span>
+ </div>
+ {% if offer.features %}<ul>{% for detail in offer.features %}<li>{{ detail }}</li>{% endfor %}</ul>{% endif %}
+ {% if offer.notes %}<p class="notes">{{ offer.notes }}</p>{% endif %}
+ {% if offer.source %}<p><a class="source" href="{{ offer.source }}" rel="noreferrer">Official product details and fitment</a></p>{% endif %}
+ <div class="actions"><a href="{{ enquiry }}">Enquire about this offer</a>
+ {% if offer.video %}<a href="{{ offer.video }}" rel="noreferrer">Watch product demo</a>{% endif %}</div>
+</article></main></body></html>
+"""
+
+
+@app.get('/offer/<token>')
+def customer_offer_page(token):
+    offer = read_offer(token)
+    if offer is None:
+        return "This offer is unavailable or has expired.", 404, {"Cache-Control":"no-store"}
+    from urllib.parse import urlencode, quote
+    enquiry = "mailto:" + quote(offer["email"], safe="@") + "?" + urlencode({
+        "subject": "Laser trade offer enquiry — " + offer["part"]})
+    page = render_template_string(CUSTOMER_OFFER_PAGE, offer=offer, enquiry=enquiry)
+    return page, 200, {"Cache-Control":"no-store", "Referrer-Policy":"no-referrer"}
+
+
+@app.post('/api/customer-campaign/<part>')
+def create_customer_campaign(part):
+    if request.content_length and request.content_length > 4096:
+        return jsonify(error="Offer details are too long."), 413
+    form = request.get_json(silent=True)
+    if not isinstance(form, dict) or form.get("publish") is not True:
+        return jsonify(error="Approve sharing the offer before creating a link."), 400
+    try:
+        part = sku_clean(part)
+        terms = quote_terms(form)
+        email = str(form.get("email", "")).strip()
+        if len(email)>120 or not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", email):
+            raise ValueError("Enter a valid enquiry email address.")
+        video = demo_video(str(form.get("video", "")).strip())
+    except (LookupErrorPublic, ValueError) as error:
+        return jsonify(error=str(error)), 400
+    if not CAMPAIGN_RENDER_SLOT.acquire(blocking=False):
+        return jsonify(error="Studio is busy. Try again shortly."), 429
+    try:
+        if not can_start_heavy("research"):
+            return jsonify(error="Studio is low on memory. Try again shortly."), 503
+        product, cached_photo = lookup(part, text_only=True)
+        photo = _quantity_quote_photo(part, cached_photo)
+        canonical = environ.get("RENDER_EXTERNAL_URL") or request.host_url
+        def offer_url(token):
+            return canonical.rstrip("/") + url_for("customer_offer_page",token=token)
+
+        logo = get_brand_image(terms["brand"])
+        logo_data = None
+        if logo is not None:
+            buffer = io.BytesIO()
+            logo.save(buffer,format="PNG")
+            logo_data = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+        source = str(product.get("source") or "")
+        snapshot = {
+            "part":part, "title":str(product["title"])[:200], "customer":terms["customer"],
+            "quantity":f'{terms["quantity"]:,} ' + ("unit" if terms["quantity"]==1 else "units"),
+            **{key:f"£{terms[key]:,.2f}" for key in ("unit","subtotal","vat","total")},
+            "brand":BRAND_LABELS[terms["brand"]], "logo":logo_data,
+            "photo":base64.b64encode(photo).decode("ascii") if photo else None,
+            "features":[str(item)[:160] for item in (product.get("features") or [])[:4]],
+            "source":source if source and authorized_url(source) else None,
+            "notes":terms["notes"], "video":video, "email":email,
+        }
+        token,pdf = publish_offer(snapshot,lambda key:quote_pdf(part,product,terms,photo,
+                                                               offer_url=offer_url(key)).getvalue())
+        return jsonify(url=offer_url(token),pdf=base64.b64encode(pdf).decode("ascii"))
+    except LookupErrorPublic as error:
+        return jsonify(error=str(error)), 404
+    except requests.RequestException:
+        return jsonify(error="The official product source is temporarily unavailable."), 502
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    except OSError:
+        app.logger.exception("Could not save customer offer")
+        return jsonify(error="The shareable offer could not be saved. Try again shortly."), 503
+    finally:
+        CAMPAIGN_RENDER_SLOT.release()
 
 
 @app.post('/api/generate/<part>')

@@ -40,7 +40,7 @@ def quote_terms(form):
             "brand": brand, "customer": customer, "notes": notes}
 
 
-def quote_pdf(part, product, terms, photo=None):
+def quote_pdf(part, product, terms, photo=None, *, offer_url=None):
     output = io.BytesIO()
     page = Canvas(output, pagesize=A4)
     width, height = A4
@@ -72,7 +72,14 @@ def quote_pdf(part, product, terms, photo=None):
                        preserveAspectRatio=True, anchor="c")
     page.setStrokeColor(panel_blue)
     page.line(margin, height-71, width-margin, height-71)
-    paragraph("SPECIAL OFFER!", margin, height-82, inner, 46, True, gold)
+    paragraph("SPECIAL OFFER!", margin, height-82, inner if not offer_url else inner-96,
+              46 if not offer_url else 39, True, gold)
+    if offer_url:
+        import qrcode
+        qr = qrcode.make(offer_url).convert("RGB")
+        page.drawImage(ImageReader(qr), width-108, height-146, 72, 72)
+        page.linkURL(offer_url, (width-108, height-146, width-36, height-74), relative=0)
+        paragraph("SCAN TO VIEW", width-208, height-127, 95, 8, True, white)
     page.setFillColor(panel_blue)
     page.rect(0, height-157, width, 4, fill=1, stroke=0)
 
