@@ -63,6 +63,35 @@ class ActualPosterTextRepairTests(unittest.TestCase):
         self.assertTrue(any(t["text"]=="PRODUCT HIGHLIGHT" for t in tracked.texts))
         self.assertFalse(any(t["truncated"] for t in tracked.texts))
 
+    def test_product_halo_recovery_frames_original_and_requires_new_approval(self):
+        harness=VisualReviewRecoveryV53Tests()
+        harness.setUp()
+        pack,calls=harness.run_campaign([verdict(["white_halo"]),verdict([])])
+        self.assertEqual(calls,2)
+        self.assertEqual(pack["manifest"]["artwork_quality"]["poster_smart"]["render_engine"],
+                         "verified-framed-photo")
+        self.assertTrue(pack["archive"].startswith(b"PK"))
+
+        harness.setUp()
+        with self.assertRaisesRegex(ValueError,"poster_smart: white_halo"):
+            harness.run_campaign([verdict(["white_halo"]),verdict(["white_halo"])])
+
+    def test_framed_recovery_keeps_whole_catalogue_photo(self):
+        from campaign_role_posters import smart_poster
+        photo = Image.new("RGB", (900, 600), "white")
+        draw = ImageDraw.Draw(photo)
+        draw.rectangle((0, 0, 60, 60), fill="red")
+        draw.rectangle((839, 539, 899, 599), fill="blue")
+        source = io.BytesIO()
+        photo.save(source, "PNG")
+        with capture() as tracked:
+            rendered = smart_poster(PRODUCT, source.getvalue(), {}, mount_original=True)
+        box = tracked.products[0]["box"]
+        self.assertAlmostEqual((box[2]-box[0])/(box[3]-box[1]), 1.5, places=2)
+        with Image.open(io.BytesIO(rendered)) as output:
+            self.assertEqual(output.getpixel((box[0]+5, box[1]+5))[:3], (255,0,0))
+            self.assertEqual(output.getpixel((box[2]-6, box[3]-6))[:3], (0,0,255))
+
     def test_text_safety_reflows_actual_painted_headline_and_proof(self):
         product=dict(PRODUCT)
         product["title"]="Ratchet Set 4pc"

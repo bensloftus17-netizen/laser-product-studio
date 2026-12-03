@@ -294,7 +294,7 @@ def technical_poster(product,official_photo,concept,scene=None,distributor=None)
     return _export(canvas)
 
 
-def smart_poster(product,official_photo,concept,scene=None,distributor=None):
+def smart_poster(product,official_photo,concept,scene=None,distributor=None,*,mount_original=False):
     """Feature-led split-story ad, never a second price or technical flyer."""
     from flexible_canvas import _text
 
@@ -337,8 +337,23 @@ def smart_poster(product,official_photo,concept,scene=None,distributor=None):
         d.polygon([(0,555),(690,633),(733,1202),(0,1202)],
                   fill=(8,57,88,226))
         hero=(118,554,1138,1185)
-    product_photo(canvas,official_photo,hero,
-                  scale=min(1.16,max(.86,art.get("product_scale",104)/100)))
+    if mount_original:
+        # A visibly framed catalogue photograph avoids the cutout boundary
+        # entirely and preserves the whole kit, including light components.
+        left, top, right, bottom = hero
+        d.rounded_rectangle(hero, radius=18, fill="#FAFCFF", outline=accent, width=4)
+        with Image.open(io.BytesIO(official_photo)) as source:
+            source.draft("RGB", (right-left, bottom-top))
+            image = ImageOps.exif_transpose(source)
+            image.thumbnail((right-left-48,bottom-top-48), Image.Resampling.LANCZOS)
+            x = left+(right-left-image.width)//2
+            y = top+(bottom-top-image.height)//2
+            canvas.alpha_composite(image.convert("RGBA"),(x,y))
+        record_product((x,y,x+image.width,y+image.height),
+                       image.width*image.height/max(1,W*H),False)
+    else:
+        product_photo(canvas,official_photo,hero,
+                      scale=min(1.16,max(.86,art.get("product_scale",104)/100)))
     d=ImageDraw.Draw(canvas,"RGBA")
     d.rectangle((0,1201,W,H),fill=(6,29,52,248))
     d.rectangle((54,1237,1144,1247),fill=accent)
