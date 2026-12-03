@@ -62,6 +62,7 @@ def review_finished_artworks(images):
         "two deliberately different technical and promotional layouts duplicates. "
         "Only flag duplicate_layout when two actual whole-poster compositions "
         "have almost identical placements and visual hierarchy. "
+        "A deliberately bordered catalogue photo panel is acceptable if the whole tool is sharp and uncropped. "
         "A product may genuinely contain white or "
         "silver parts; do not reject legitimate light-coloured components. "
         "Do not verify technical facts or try to redraw any tool. "

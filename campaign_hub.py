@@ -1086,6 +1086,14 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                 for key in poster_ids
             }
             attempted_photos = {index: [_poster_photo(index)] for index in range(3)}
+            mounted_photo_attempted=False
+
+            def framed_smart_candidate(variant):
+                with capture() as tracked:
+                    payload=smart_poster(product,_poster_photo(2),
+                        {**concepts[2],"variant":variant},None,distributor,mount_original=True)
+                return payload,_geometry(tracked,measured_text=True)
+
             for attempt in (1,2):
                 local_rejections={}
                 for index,key in enumerate(poster_ids):
@@ -1093,6 +1101,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                         continue
                     codes=blocking[key]
                     prior_override = poster_photo_overrides.get(index)
+                    mount_original=False
                     # Damaged genuine imagery cannot be repaired by changing
                     # typography. A duplicate-layout warning is different:
                     # first recheck objective pairwise artwork distinctness,
@@ -1105,15 +1114,23 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                         alternate = next((photo for photo in role_photos
                                           if photo not in attempted_photos[index]), None)
                         if alternate is None:
-                            raise ValueError("AI visual review rejected "+key+
-                                             ": "+", ".join(codes)+
-                                             ". A better genuine source photo is required.")
-                        attempted_photos[index].append(alternate)
-                        poster_photo_overrides[index] = alternate
+                            mount_original=(index==2 and not mounted_photo_attempted
+                                            and "white_halo" in codes
+                                            and "blurry_product" not in codes)
+                            if not mount_original:
+                                raise ValueError("AI visual review rejected "+key+
+                                                 ": "+", ".join(codes)+
+                                                 ". A better genuine source photo is required.")
+                            mounted_photo_attempted=True
+                        else:
+                            attempted_photos[index].append(alternate)
+                            poster_photo_overrides[index] = alternate
                     alternative=(original_variants[key]+attempt)%3
                     def _repair_candidate(variant,index=index):
                         if index==0 or (index==1 and promo_template=="workshop_showcase"):
                             return _reference_candidate(index,variant)
+                        if mount_original:
+                            return framed_smart_candidate(variant)
                         with capture() as tracked:
                             payload=render_creative_canvas(
                                 product,_poster_photo(index),concepts[index],
@@ -1142,6 +1159,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                         "laser-technical-reference" if index==0 else
                         "laser-workshop-promo-reference"
                         if index==1 and promo_template=="workshop_showcase"
+                        else "verified-framed-photo" if mount_original
                         else "ai-freeform-canvas")
                 next_review=reconcile_with_measured_geometry(
                     review_finished_artworks(image_assets),quality_reports,
@@ -1184,15 +1202,20 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                 recovery={}
                 for index,key in enumerate(poster_ids):
                     if key not in blocking:continue
-                    if any(code in blocking[key] for code in (
+                    codes=blocking[key]
+                    use_mount=(index==2 and not mounted_photo_attempted
+                               and "white_halo" in codes and "blurry_product" not in codes)
+                    if not use_mount and any(code in codes for code in (
                             "white_box","white_halo","blurry_product")):
                         continue
+                    safe_candidate=(framed_smart_candidate if use_mount else
+                                    lambda variant,index=index:_verified_safe_candidate(index,variant))
+                    variants={"variants":(1,)} if use_mount else {}
                     try:
                         revised,report=choose_best(
-                            lambda variant,index=index:_verified_safe_candidate(index,variant),
-                            ROLES[index],_poster_photo(index),
+                            safe_candidate,ROLES[index],_poster_photo(index),
                             scene_relevance={"warning":
-                                scene_references[index]["relevance_warning"]})
+                                scene_references[index]["relevance_warning"]},**variants)
                     except (ValueError,OSError,RuntimeError):
                         continue
                     image_assets[key]=revised
@@ -1201,7 +1224,7 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                         "laser-technical-reference" if index==0 else
                         "laser-workshop-promo-reference"
                         if index==1 and promo_template=="workshop_showcase"
-                        else "verified-safe-layout")
+                        else "verified-framed-photo" if use_mount else "verified-safe-layout")
                     quality_reports[key]["recovered_from_ai_visual_issue"]=list(blocking[key])
                     recovery[key]=True
                 if recovery:
@@ -1347,6 +1370,8 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
                        if index==0 else
                        "Workshop Showcase · user photographic reference · price promotion"
                        if index==1 and promo_template=="workshop_showcase" else
+                       "Framed genuine catalogue photo" if index==2 and
+                       quality_reports["poster_smart"].get("render_engine")=="verified-framed-photo" else
                        "Verified-safe recovery" if quality_reports[
                           ("poster_technical","poster_price","poster_smart")[index]
                        ].get("render_engine")=="verified-safe-layout" else

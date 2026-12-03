@@ -991,6 +991,7 @@ function renderCampaignGallery(data){
            ?'Studio photo layout · AI workbench unavailable: '+m.workbench_fallback_reason
            :'Workshop Showcase · official product photo on the workbench';
      }
+     if(a.layout==='Framed genuine catalogue photo')return '03 / Product spotlight · Framed genuine catalogue photo';
      return '03 / Product spotlight · independently AI-directed creative composition · '+
        'selling angle: '+String(a.proof_strategy||'verified product benefit').replaceAll('_',' ')+
        ' · palette: '+String(a.creative_palette||'Laser blue').replaceAll('_',' ');
