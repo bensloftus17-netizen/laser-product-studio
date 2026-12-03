@@ -215,7 +215,9 @@ V7_HOME_PAGE = r'''
   <label><input name="share_offer" type="checkbox"> Make this a shareable offer</label>
   <fieldset id="shareOfferFields" hidden disabled style="margin:0;min-width:0;padding:0;border:0">
   <div class="quantity-quote-fields">
-   <label>Enquiry email<input name="email" type="email" maxlength="120" required></label>
+   <label>Rep name<input name="rep_name" maxlength="80" autocomplete="name" required></label>
+   <label>Rep enquiry email<input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+   <label>Rep WhatsApp number <small>(optional)</small><input name="whatsapp" type="tel" maxlength="32" autocomplete="tel" placeholder="+44 7700 900123"><small>Include the country code. This number is shared with anyone who opens the offer.</small></label>
    <label>Reviewed product demo link <small>(optional)</small><input name="video" type="url" maxlength="300" placeholder="https://youtu.be/…"></label>
   </div>
   <p id="customerCampaignDeal" class="hero-inline-note" aria-live="polite"></p>
@@ -4765,7 +4767,9 @@ CUSTOMER_OFFER_PAGE = """
  {% if offer.features %}<ul>{% for detail in offer.features %}<li>{{ detail }}</li>{% endfor %}</ul>{% endif %}
  {% if offer.notes %}<p class="notes">{{ offer.notes }}</p>{% endif %}
  {% if offer.source %}<p><a class="source" href="{{ offer.source }}" rel="noreferrer">Official product details and fitment</a></p>{% endif %}
- <div class="actions"><a href="{{ enquiry }}">Enquire about this offer</a>
+ {% if offer.rep_name %}<p>Contact {{ offer.rep_name }} about this offer.</p>{% endif %}
+ <div class="actions"><a href="{{ enquiry }}">Enquire by email</a>
+ {% if whatsapp %}<a href="{{ whatsapp }}" rel="noreferrer">Enquire on WhatsApp</a>{% endif %}
  {% if offer.video %}<a href="{{ offer.video }}" rel="noreferrer">Watch product demo</a>{% endif %}</div>
 </article></main></body></html>
 """
@@ -4778,8 +4782,10 @@ def customer_offer_page(token):
         return "This offer is unavailable or has expired.", 404, {"Cache-Control":"no-store"}
     from urllib.parse import urlencode, quote
     subject = f"Laser trade offer enquiry — part {offer['part']}"
+    rep_name = offer.get("rep_name")
+    greeting = f"Hi {rep_name}," if rep_name else "Hi,"
     body = (
-        "Hi,\r\n\r\n"
+        f"{greeting}\r\n\r\n"
         f"I'm interested in the Laser Tools offer for part {offer['part']} "
         f"({offer['title']}) for {offer['quantity']}. "
         "Could you confirm availability and delivery times, and let me know how to place an order?\r\n\r\n"
@@ -4788,7 +4794,9 @@ def customer_offer_page(token):
     enquiry = "mailto:" + quote(offer["email"], safe="@") + "?" + urlencode(
         {"subject": subject, "body": body}, quote_via=quote
     )
-    page = render_template_string(CUSTOMER_OFFER_PAGE, offer=offer, enquiry=enquiry)
+    number = offer.get("whatsapp")
+    whatsapp = "https://wa.me/" + number + "?text=" + quote(body, safe="") if number else None
+    page = render_template_string(CUSTOMER_OFFER_PAGE, offer=offer, enquiry=enquiry, whatsapp=whatsapp)
     return page, 200, {"Cache-Control":"no-store", "Referrer-Policy":"no-referrer"}
 
 
@@ -4805,6 +4813,15 @@ def create_customer_campaign(part):
         email = str(form.get("email", "")).strip()
         if len(email)>120 or not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", email):
             raise ValueError("Enter a valid enquiry email address.")
+        rep_name = " ".join(str(form.get("rep_name") or "").split())
+        if len(rep_name) > 80:
+            raise ValueError("Enter a rep name of 80 characters or fewer.")
+        whatsapp = str(form.get("whatsapp") or "").strip()
+        if whatsapp:
+            whatsapp = re.sub(r"[ ().-]", "", whatsapp)
+            if not re.fullmatch(r"\+[1-9][0-9]{6,14}", whatsapp):
+                raise ValueError("Enter the WhatsApp number with its country code, for example +44 7700 900123.")
+            whatsapp = whatsapp[1:]
         video = demo_video(str(form.get("video", "")).strip())
     except (LookupErrorPublic, ValueError) as error:
         return jsonify(error=str(error)), 400
@@ -4835,6 +4852,7 @@ def create_customer_campaign(part):
             "features":[str(item)[:160] for item in (product.get("features") or [])[:4]],
             "source":source if source and authorized_url(source) else None,
             "notes":terms["notes"], "video":video, "email":email,
+            "rep_name":rep_name, "whatsapp":whatsapp,
         }
         token,pdf = publish_offer(snapshot,lambda key:quote_pdf(part,product,terms,photo,
                                                                offer_url=offer_url(key)).getvalue())
