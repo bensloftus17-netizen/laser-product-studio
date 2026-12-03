@@ -38,7 +38,8 @@ class CustomerCampaignTests(unittest.TestCase):
              patch.object(studio, "lookup", return_value=(record, photo.getvalue())) as lookup:
             url = "/api/customer-campaign/5658"
             self.assertEqual(self.client.post(url, json=self.form).status_code, 401)
-            response = self.client.post(url, json=self.form, headers=auth)
+            response = self.client.post(url, json={**self.form, "rep_name": "Ben & Co",
+                                                   "whatsapp": "+44 7700 900123"}, headers=auth)
             self.assertEqual(response.status_code, 200, response.get_json())
             data = response.get_json()
             self.assertTrue(data["url"].startswith("https://studio.example.org/offer/"))
@@ -64,6 +65,10 @@ class CustomerCampaignTests(unittest.TestCase):
                 draft["body"][0],
             )
             self.assertIn("availability and delivery times", draft["body"][0])
+            whatsapp = urlsplit(page.select_one('a[href^="https://wa.me/"]')["href"])
+            self.assertEqual(whatsapp.path, "/447700900123")
+            self.assertEqual(parse_qs(whatsapp.query)["text"], draft["body"])
+            self.assertTrue(draft["body"][0].startswith("Hi Ben & Co,"))
             self.assertEqual(self.client.get("/").status_code, 401)
             self.assertEqual(lookup.call_count, 1)
             with patch("customer_campaign.time.time", return_value=10**12):
@@ -72,11 +77,21 @@ class CustomerCampaignTests(unittest.TestCase):
     def test_publication_and_reviewed_video_validation(self):
         with patch.object(studio, "lookup") as lookup:
             for invalid in ({"publish": False}, {"video": "https://youtube.example/watch?v=aaaaaaaaaaa"},
-                            {"email": "a@example.org?cc=other"}):
+                            {"email": "a@example.org?cc=other"}, {"whatsapp": "07700 900123"},
+                            {"whatsapp": "+447700900123?text=other"}):
                 response = self.client.post("/api/customer-campaign/9395",
                                             json={**self.form, **invalid})
                 self.assertEqual(response.status_code, 400)
         lookup.assert_not_called()
+
+    def test_existing_offer_keeps_email_without_whatsapp(self):
+        offer = {"part": "5658", "title": "Workshop tool", "quantity": "1 unit",
+                 "email": "sales@example.org"}
+        with patch.object(studio, "read_offer", return_value=offer):
+            response = self.client.get("/offer/existing")
+        page = BeautifulSoup(response.get_data(as_text=True), "html.parser")
+        self.assertIsNotNone(page.select_one('a[href^="mailto:"]'))
+        self.assertIsNone(page.select_one('a[href^="https://wa.me/"]'))
 
     def test_quote_form_has_opt_in_sharing_and_routes_old_bookmarks(self):
         page = BeautifulSoup(studio.V7_HOME_PAGE, "html.parser")
