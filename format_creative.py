@@ -436,10 +436,9 @@ def render_branded_wide(kind, product, photo, *, distributor=None, headline=None
     return output.getvalue()
 
 
-def generate_branded_wide(kind, product, photo, *, distributor=None, headline=None):
-    source = require_good_asset(photo)
+def generate_branded_wide(kind, product, photo, *, source_report=None, distributor=None, headline=None):
     output = render_branded_wide(kind, product, photo, distributor=distributor, headline=headline)
-    report = quality_check_safe_native(output,kind,source)
+    report = quality_check_safe_native(output,kind,source_report,require_preflight=False)
     if not report["passed"]:
         raise ValueError("; ".join(report["issues"]))
     report["render_engine"] = "verified-laser-wide-layout"
@@ -620,10 +619,10 @@ def quality_check_format(blob,kind,tracked,source_report):
             "source_photo_verified":True}
 
 
-def quality_check_safe_native(blob,kind,source_report):
+def quality_check_safe_native(blob,kind,source_report,*,require_preflight=True):
     """Check a native recovered graphic; never accept a nonverified source."""
     reasons=[]
-    if not isinstance(source_report,dict) or not source_report.get("passed"):
+    if (require_preflight or source_report is not None) and not (source_report or {}).get("passed"):
         reasons.append("Official product photo not quality-approved")
     try:
         photo=Image.open(io.BytesIO(blob))

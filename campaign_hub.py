@@ -932,7 +932,8 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         if key in BRANDED_WIDE_FORMATS:
             try:
                 image_assets[key],format_reports[key]=generate_branded_wide(
-                    key,product,_format_photo(key),distributor=distributor,headline=parent_headline)
+                    key,product,_format_photo(key),source_report=asset_report,
+                    distributor=distributor,headline=parent_headline)
                 format_reports[key]["parent_role"]=parent_role
                 format_reports[key]["creative_palette"]="Laser navy and blue"
                 palette_choices[key]="Laser navy and blue"
