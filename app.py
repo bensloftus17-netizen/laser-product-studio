@@ -997,6 +997,7 @@ function renderCampaignGallery(data){
    }
    const report=(m.format_artwork_quality||{})[asset.id];
    if(!report)return '';
+   if(report.render_engine==='verified-laser-wide-layout')return 'Laser-branded layout · Navy and blue';
    return 'Native design: '+String(report.creative_family||'source-verified').replaceAll('_',' ')+
      ' · Treatment: '+String(report.visual_treatment||'original').replaceAll('_',' ')+
      ' · Angle: '+String(report.parent_role||'verified').replaceAll('_',' ')+
@@ -1434,8 +1435,9 @@ function showCampaign(data){
  const nativeKinds=['social_square','social_story','website_banner','email_header','linkedin_graphic','landscape_ad'];
  const originalCount=nativeKinds.filter(k=>formatChecks[k]?.render_engine==='ai-original-format-canvas').length;
  if(nativeKinds.every(k=>formatChecks[k])){
-    $('campaignQuality').textContent+=' · '+originalCount+'/6 marketing formats have their own AI-designed layouts.'+
-      (originalCount<6?' Formats using the older renderer still require manual design review.':'');
+    const brandedCount=nativeKinds.filter(k=>formatChecks[k].render_engine==='verified-laser-wide-layout').length;
+    $('campaignQuality').textContent+=' · '+originalCount+' AI-designed formats'+
+      (brandedCount?' · '+brandedCount+' Laser-branded wide formats':'')+'.';
  }
  const strategy=m.marketing_strategy;
  $('marketingStrategyPanel').hidden=!strategy;
