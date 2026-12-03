@@ -367,12 +367,21 @@ def render_branded_wide(kind, product, photo, *, distributor=None, headline=None
     header = round(h * .21)
     footer = round(h * .13)
     divider = round(w * .58)
-    image = Image.new("RGBA", (w, h), "#102D49")
+    # Paint a soft spotlight behind the tool on a small colour field, then
+    # expand it to native size. Text and logo geometry stay independent.
+    field = Image.new("RGBA", (128, 48))
+    colours = []
+    for row in range(field.height):
+        y = row / (field.height - 1)
+        for column in range(field.width):
+            x = column / (field.width - 1)
+            light = max(0, 1 - ((x-.79)/.67)**2 - ((y-.55)/.63)**2)**2
+            colours.append((8+round(21*light), 31+round(53*light),
+                            53+round(75*light), 255))
+    field.putdata(colours)
+    image = field.resize((w, h), Image.Resampling.BICUBIC)
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, w, header), fill="#081F35")
-    draw.rectangle((divider, header+2, w, h-footer), fill="#184466")
-    draw.line((0, header, w, header), fill="#147DB6", width=max(2, h//160))
-    draw.rectangle((0, h-footer, w, h), fill="#086BA7")
+    draw.line((margin, header, w-margin, header), fill="#28516C")
 
     brand_size = round(header * .42)
     brand_face = font(brand_size, "bold")
@@ -415,8 +424,12 @@ def render_branded_wide(kind, product, photo, *, distributor=None, headline=None
           allow_unisolated=True)
     price = verified_price(product)
     label = " ".join(str(price[key]) for key in ("label","amount","vat") if price.get(key))
+    price_top = h-footer+round(footer*.10)
+    accent_width = max(3, h//140)
+    draw.rounded_rectangle((margin,price_top+5,margin+accent_width,h-round(footer*.24)),
+                           radius=accent_width//2,fill="#56C7EF")
     _text(draw, label if price["amount"] else "PRICE ON REQUEST",
-          (margin,h-footer+round(footer*.18),w-margin,h-4),
+          (margin+accent_width+round(w*.012),price_top,w-margin,h-4),
           base=round(footer*.54),minsize=14,maxlines=1,role="price")
     output = io.BytesIO()
     image.convert("RGB").save(output, "PNG", compress_level=3)

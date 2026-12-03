@@ -172,6 +172,11 @@ class OriginalFormatCampaignTests(unittest.TestCase):
                 with Image.open(io.BytesIO(native)) as output:
                     self.assertEqual(output.size, FORMATS[kind][:2])
                     self.assertEqual(output.getpixel((0, 0)), (8, 31, 53))
+                    x = round(output.width * .58)
+                    y = round(output.height * .55)
+                    # The old hard split changed colour sharply in one pixel.
+                    left, right = output.getpixel((x-1,y)), output.getpixel((x+1,y))
+                    self.assertLess(max(abs(a-b) for a,b in zip(left,right)), 5)
 
     def test_qa_fails_damaged_photo_low_quality_and_missing_headline(self):
         for kind in FOUR:
