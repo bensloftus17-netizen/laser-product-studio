@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
+
+from bs4 import BeautifulSoup
 
 import fitz
 from PIL import Image
@@ -51,6 +53,17 @@ class CustomerCampaignTests(unittest.TestCase):
             for value in ("5658", "£115.20", "mailto:sales@example.org",
                           "Watch product demo", "data:image/jpeg;base64"):
                 self.assertIn(value, public.get_data(as_text=True))
+            page = BeautifulSoup(public.get_data(as_text=True), "html.parser")
+            mailto = urlsplit(page.select_one('a[href^="mailto:"]')["href"])
+            self.assertEqual(mailto.path, "sales@example.org")
+            self.assertNotIn("+", mailto.query)
+            draft = parse_qs(mailto.query)
+            self.assertEqual(draft["subject"], ["Laser trade offer enquiry — part 5658"])
+            self.assertIn(
+                "I'm interested in the Laser Tools offer for part 5658 (Workshop tool) for 12 units.",
+                draft["body"][0],
+            )
+            self.assertIn("availability and delivery times", draft["body"][0])
             self.assertEqual(self.client.get("/").status_code, 401)
             self.assertEqual(lookup.call_count, 1)
             with patch("customer_campaign.time.time", return_value=10**12):
@@ -66,8 +79,6 @@ class CustomerCampaignTests(unittest.TestCase):
         lookup.assert_not_called()
 
     def test_quote_form_has_opt_in_sharing_and_routes_old_bookmarks(self):
-        from bs4 import BeautifulSoup
-
         page = BeautifulSoup(studio.V7_HOME_PAGE, "html.parser")
         self.assertFalse(page.select('[href="#customerCampaignWorkspace"]'))
         self.assertTrue(page.select('[href="#quantityQuoteWorkspace"]'))

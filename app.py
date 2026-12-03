@@ -4777,8 +4777,17 @@ def customer_offer_page(token):
     if offer is None:
         return "This offer is unavailable or has expired.", 404, {"Cache-Control":"no-store"}
     from urllib.parse import urlencode, quote
-    enquiry = "mailto:" + quote(offer["email"], safe="@") + "?" + urlencode({
-        "subject": "Laser trade offer enquiry — " + offer["part"]})
+    subject = f"Laser trade offer enquiry — part {offer['part']}"
+    body = (
+        "Hi,\r\n\r\n"
+        f"I'm interested in the Laser Tools offer for part {offer['part']} "
+        f"({offer['title']}) for {offer['quantity']}. "
+        "Could you confirm availability and delivery times, and let me know how to place an order?\r\n\r\n"
+        "Thanks,\r\n"
+    )
+    enquiry = "mailto:" + quote(offer["email"], safe="@") + "?" + urlencode(
+        {"subject": subject, "body": body}, quote_via=quote
+    )
     page = render_template_string(CUSTOMER_OFFER_PAGE, offer=offer, enquiry=enquiry)
     return page, 200, {"Cache-Control":"no-store", "Referrer-Policy":"no-referrer"}
 
