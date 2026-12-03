@@ -59,9 +59,11 @@ class CustomerCampaignTests(unittest.TestCase):
             self.assertEqual(mailto.path, "sales@example.org")
             self.assertNotIn("+", mailto.query)
             draft = parse_qs(mailto.query)
-            self.assertEqual(draft["subject"], ["Laser trade offer enquiry — part 5658"])
+            reference = page.select_one("h1 + p").get_text().split("Offer ")[1]
+            self.assertRegex(reference, r"^LPS-[0-9A-F]{12}$")
+            self.assertEqual(draft["subject"], [f"Laser trade offer enquiry — part 5658 ({reference})"])
             self.assertIn(
-                "I'm interested in the Laser Tools offer for part 5658 (Workshop tool) for 12 units.",
+                "I'm interested in the Laser Tools offer for part 5658 (Workshop tool) for 12 units at £8.00 per unit ex VAT.",
                 draft["body"][0],
             )
             self.assertIn("availability and delivery times", draft["body"][0])
@@ -69,6 +71,19 @@ class CustomerCampaignTests(unittest.TestCase):
             self.assertEqual(whatsapp.path, "/447700900123")
             self.assertEqual(parse_qs(whatsapp.query)["text"], draft["body"])
             self.assertTrue(draft["body"][0].startswith("Hi Ben & Co,"))
+            updated = self.client.get(public_url, query_string={"quantity": 24})
+            self.assertEqual(updated.status_code, 200)
+            updated_page = BeautifulSoup(updated.get_data(as_text=True), "html.parser")
+            self.assertIn("£230.40", updated_page.get_text())
+            self.assertEqual(updated_page.select_one('input[name="quantity"]')["value"], "24")
+            for selector, parameter in (('a[href^="mailto:"]', "body"),
+                                        ('a[href^="https://wa.me/"]', "text")):
+                query = parse_qs(urlsplit(updated_page.select_one(selector)["href"]).query)
+                self.assertIn("24 units at £8.00 per unit ex VAT", query[parameter][0])
+                self.assertIn(reference, query[parameter][0])
+            for bad_quantity in ("11", "12.5", "1000000"):
+                self.assertEqual(self.client.get(public_url, query_string={"quantity": bad_quantity}).status_code, 400)
+            self.assertEqual(self.client.get(public_url).status_code, 200)
             self.assertEqual(self.client.get("/").status_code, 401)
             self.assertEqual(lookup.call_count, 1)
             with patch("customer_campaign.time.time", return_value=10**12):

@@ -44,7 +44,7 @@ from why_choose_laser import (
     build_why_choose_laser, compact_photo, render_why_choose_laser_pdf,
 )
 from why_laser_comparison_poster import prepare_photo_comparison
-from quantity_quote import quote_terms, quote_pdf
+from quantity_quote import quote_terms, quote_pdf, quote_totals
 from customer_campaign import demo_video, publish_offer, read_offer
 
 V7_HOME_PAGE = r'''
@@ -4751,6 +4751,10 @@ CUSTOMER_OFFER_PAGE = """
  .photo{display:block;width:100%;height:auto;max-height:350px;object-fit:contain;margin:18px 0}
  .price{background:#ffd139;border-radius:10px;padding:18px;margin:20px 0}
  .price strong{font-size:2rem;line-height:1.2} .price span{display:block}
+ .quantity-picker{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
+ .quantity-picker label{display:grid;gap:4px;font-weight:700}
+ .quantity-picker input,.quantity-picker button{font:inherit;min-height:44px;padding:6px 10px;box-sizing:border-box;border:1px solid #47647e;border-radius:6px;background:white;color:#112b46}
+ .quantity-picker input{width:9rem}
  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
  .actions a{background:#096bb0;color:white;padding:11px 15px;border-radius:7px;font-weight:700;text-decoration:none}
  .source{color:#096bb0} .notes{overflow-wrap:anywhere} li{margin:.4em 0}
@@ -4758,9 +4762,15 @@ CUSTOMER_OFFER_PAGE = """
 <header><strong>LASER TOOLS</strong>{% if offer.logo %}<img src="{{ offer.logo }}" alt="{{ offer.brand }}">{% endif %}</header>
 <article>
  <strong>TRADE OFFER FOR {{ offer.customer }}</strong>
- <h1>{{ offer.title }}</h1><p>Laser part {{ offer.part }}</p>
+ <h1>{{ offer.title }}</h1><p>Laser part {{ offer.part }} · Offer {{ reference }}</p>
  {% if offer.photo %}<img class="photo" src="data:image/jpeg;base64,{{ offer.photo }}" alt="{{ offer.title }}">{% endif %}
  <div class="price"><span>ORDER {{ offer.quantity }}</span>
+  {% if offer.minimum_quantity %}
+  <form class="quantity-picker" method="get">
+   <label>Quantity (minimum {{ offer.minimum_quantity }})<input type="number" name="quantity" inputmode="numeric" min="{{ offer.minimum_quantity }}" max="999999" step="1" value="{{ quantity }}" required></label>
+   <button type="submit">Update total</button>
+  </form>
+  {% endif %}
   <strong>{{ offer.unit }}</strong> per unit ex VAT
   <span>{{ offer.subtotal }} ex VAT · {{ offer.vat }} VAT · <b>{{ offer.total }} inc VAT</b></span>
  </div>
@@ -4781,13 +4791,28 @@ def customer_offer_page(token):
     if offer is None:
         return "This offer is unavailable or has expired.", 404, {"Cache-Control":"no-store"}
     from urllib.parse import urlencode, quote
-    subject = f"Laser trade offer enquiry — part {offer['part']}"
+    reference = "LPS-" + hashlib.sha256(token.encode()).hexdigest()[:12].upper()
+    quantity = offer.get("minimum_quantity")
+    picked = request.args.get("quantity")
+    if quantity is not None and picked is not None:
+        if not re.fullmatch(r"[1-9][0-9]{0,5}", picked) or int(picked) < quantity:
+            return f"Enter a whole quantity between {quantity:,} and 999,999.", 400, {
+                "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"
+            }
+        quantity = int(picked)
+        totals = quote_totals(quantity, Decimal(offer["unit_price"]), Decimal(offer["vat_rate"]))
+        offer = {**offer, "quantity": f"{quantity:,} " + ("unit" if quantity == 1 else "units"),
+                 **{key: f"£{value:,.2f}" for key, value in totals.items()}}
+
+    subject = f"Laser trade offer enquiry — part {offer['part']} ({reference})"
+    price = f" at {offer['unit']} per unit ex VAT" if offer.get("unit") else ""
     rep_name = offer.get("rep_name")
     greeting = f"Hi {rep_name}," if rep_name else "Hi,"
     body = (
         f"{greeting}\r\n\r\n"
         f"I'm interested in the Laser Tools offer for part {offer['part']} "
-        f"({offer['title']}) for {offer['quantity']}. "
+        f"({offer['title']}) for {offer['quantity']}{price}. "
+        f"Offer reference: {reference}. "
         "Could you confirm availability and delivery times, and let me know how to place an order?\r\n\r\n"
         "Thanks,\r\n"
     )
@@ -4796,7 +4821,8 @@ def customer_offer_page(token):
     )
     number = offer.get("whatsapp")
     whatsapp = "https://wa.me/" + number + "?text=" + quote(body, safe="") if number else None
-    page = render_template_string(CUSTOMER_OFFER_PAGE, offer=offer, enquiry=enquiry, whatsapp=whatsapp)
+    page = render_template_string(CUSTOMER_OFFER_PAGE, offer=offer, enquiry=enquiry, whatsapp=whatsapp,
+                                  quantity=quantity, reference=reference)
     return page, 200, {"Cache-Control":"no-store", "Referrer-Policy":"no-referrer"}
 
 
@@ -4853,6 +4879,8 @@ def create_customer_campaign(part):
             "source":source if source and authorized_url(source) else None,
             "notes":terms["notes"], "video":video, "email":email,
             "rep_name":rep_name, "whatsapp":whatsapp,
+            "minimum_quantity":terms["quantity"], "unit_price":str(terms["unit"]),
+            "vat_rate":str(terms["vat_rate"]),
         }
         token,pdf = publish_offer(snapshot,lambda key:quote_pdf(part,product,terms,photo,
                                                                offer_url=offer_url(key)).getvalue())
