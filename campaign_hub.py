@@ -53,7 +53,8 @@ from creative_qa import (
     review_finished_artworks, reconcile_with_measured_geometry,
     pending_review_after_outage,
 )
-from format_creative import (FORMAT_ORDER, validate_format_canvas,
+from format_creative import (BRANDED_WIDE_FORMATS, FORMAT_ORDER, generate_branded_wide,
+                             render_branded_wide, validate_format_canvas,
                              generate_format,quality_check_safe_native)
 from product_evidence_ranker import verified_candidates
 from promo_scene_library import find_scene, classify_product
@@ -218,13 +219,11 @@ def _native_graphic(product, photo, distributor, kind, fact, scene=None,
     presented separately, never AI-redrawn or represented as a documented
     demonstration.
     """
+    if kind in BRANDED_WIDE_FORMATS:
+        return render_branded_wide(kind,product,photo,distributor=distributor,headline=headline)
     sizes = {
         "social_square": (1080, 1080),
         "social_story": (1080, 1920),
-        "website_banner": (1600, 600),
-        "email_header": (1200, 420),
-        "linkedin_graphic": (1200, 627),
-        "landscape_ad": (1600, 900),
     }
     width, height = sizes[kind]
     canvas = Image.new("RGBA", (width, height), NAVY)
@@ -257,8 +256,6 @@ def _native_graphic(product, photo, distributor, kind, fact, scene=None,
             safe={"headline":(58,258,1022,515),
                   "proof":(66,1394,1007,1612),
                   "price":(64,1655,1012,1830)}
-        else:
-            safe={"headline":(45,160,int(width*.54),height-74)}
         canvas=express_background(
             canvas,creative_palette,visual_treatment,zones=safe,inplace=True)
     d = ImageDraw.Draw(canvas)
@@ -298,16 +295,6 @@ def _native_graphic(product, photo, distributor, kind, fact, scene=None,
                 (55, 48, 42, 34, 28), WHITE, 2)
         _fitted(d, "DRAFT  /  CHECK PRODUCT DETAILS BEFORE PUBLISHING",
                 (72, 1854, 1000, 1893), (21, 18, 16), "#DBE9F2", 1, bold=False)
-    else:
-        compact = kind == "email_header"
-        d.rectangle((0, height - 60, width, height), fill=BLUE)
-        _brand(canvas, part, distributor, compact=True)
-        left = (45, 160, int(width * 0.54), height - 74)
-        title_sizes = (61, 53, 46, 38, 32, 26) if not compact else (44, 38, 32, 27, 22)
-        _fitted(d, title, left, title_sizes, WHITE, 3)
-        _product_panel(canvas, photo, (int(width * .58), 28, width - 24, height - 86))
-        _fitted(d, price, (50, height - 52, width - 50, height - 12),
-                (27, 24, 21, 18), WHITE, 1)
     return _render_png(canvas)
 
 
@@ -942,6 +929,20 @@ def build_campaign(product, genuine_photo, distributor=None, *, use_gemini=True,
         parent_family=parent_style["creative_family"]
         parent_headline=parent.get("headline") or product.get("title")
         parent_proof=parent.get("selling_point") or proof
+        if key in BRANDED_WIDE_FORMATS:
+            try:
+                image_assets[key],format_reports[key]=generate_branded_wide(
+                    key,product,_format_photo(key),distributor=distributor,headline=parent_headline)
+                format_reports[key]["parent_role"]=parent_role
+                format_reports[key]["creative_palette"]="Laser navy and blue"
+                palette_choices[key]="Laser navy and blue"
+                native_family_choices[key]="laser_branded"
+                native_treatment_choices[key]="separate_brand_strip"
+                _emit("ready",key,image_assets[key],format_reports[key])
+            except (ValueError,OSError,RuntimeError) as error:
+                failed_formats.append((key,str(error)[:220]))
+                _emit("failed",key,report={"issues":[failed_formats[-1][1]]})
+            continue
         brief=validate_format_canvas(key,supplied_formats.get(key),len(format_facts))
         # Parent role governs verified source facts, but must not copy the
         # original poster's composition into a different native format.

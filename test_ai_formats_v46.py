@@ -8,7 +8,8 @@ from zipfile import ZipFile
 from PIL import Image,ImageDraw
 
 from format_creative import (
-    FORMATS,FORMAT_ORDER,format_instruction,validate_format_canvas,
+    BRANDED_WIDE_FORMATS,FORMATS,FORMAT_ORDER,format_instruction,validate_format_canvas,
+    render_branded_wide,
     render_format_canvas,generate_format,quality_check_format,
 )
 from poster_quality import capture
@@ -150,6 +151,28 @@ class OriginalFormatCampaignTests(unittest.TestCase):
                 report=quality_check_format(generated,kind,trace,{"passed":True})
                 self.assertTrue(report["passed"],report)
 
+    def test_wide_distributor_logo_and_product_have_separate_laser_colour_zones(self):
+        from campaign_hub import _native_graphic
+        product = {**PRODUCT, "part": "9395",
+                   "title": "Front Wheel Bearing Kit - for Mercedes-Benz Sprinter & VW Crafter"}
+        for kind in sorted(BRANDED_WIDE_FORMATS):
+            with self.subTest(kind=kind), patch("format_creative.inspected_product", side_effect=cutout_stub):
+                with capture() as traced:
+                    png = render_branded_wide(kind, product, image_bytes(), distributor="euro")
+                box = next(area["box"] for area in traced.areas if area["role"] == "distributor_logo")
+                self.assertLess(box[3], traced.products[0]["box"][1])
+                heading = next(line for line in traced.texts if line["role"] == "headline")
+                self.assertEqual(heading["text"], product["title"])
+                self.assertFalse(heading["truncated"])
+                self.assertLess(heading["box"][2], traced.products[0]["box"][0])
+                native = _native_graphic(product, image_bytes(), "euro", kind, "",
+                                         creative_family="toolkit_coverage",
+                                         creative_palette="workshop-teal")
+                self.assertEqual(png, native)
+                with Image.open(io.BytesIO(native)) as output:
+                    self.assertEqual(output.size, FORMATS[kind][:2])
+                    self.assertEqual(output.getpixel((0, 0)), (8, 31, 53))
+
     def test_qa_fails_damaged_photo_low_quality_and_missing_headline(self):
         for kind in FOUR:
             with self.subTest(kind=kind):
@@ -177,7 +200,7 @@ class OriginalFormatCampaignTests(unittest.TestCase):
         self.assertEqual(report["render_engine"],"ai-original-format-canvas")
         self.assertEqual(Image.open(io.BytesIO(payload)).size,(1600,600))
 
-    def test_end_to_end_ai_uses_all_original_formats_and_correct_zip_paths(self):
+    def test_end_to_end_uses_both_layouts_and_correct_zip_paths(self):
         raw_concepts=[
             {"creative_canvas":PRICE,"ai_format_canvases":FOUR},
             {"creative_canvas":SMART},
@@ -201,21 +224,25 @@ class OriginalFormatCampaignTests(unittest.TestCase):
              patch("campaign_hub.choose_best",return_value=(poster,poster_report)),\
              patch("campaign_hub.review_finished_artworks",return_value={
                  "method":"test","reviewed":True,"issues":{},"warning":None}),\
+             patch("campaign_hub.validate_poster_reference_roles"),\
              patch("campaign_hub.check_distinctness",return_value={
                  "passed":True,"issues":[],"pairs":[]}),\
              patch("campaign_hub.generate_format",side_effect=lambda kind,*args,**kwargs:
                  (expected[kind],{
                      "passed":True,"render_engine":"ai-original-format-canvas",
                      "native_dimensions":list(FORMATS[kind][:2])})) as render,\
+             patch("campaign_hub.generate_branded_wide", side_effect=lambda kind,*args,**kwargs:
+                   (expected[kind], {"passed":True,"render_engine":"verified-laser-wide-layout"})) as wide,\
              patch("campaign_hub._native_graphic") as legacy:
             pack=build_campaign(PRODUCT,image_bytes(),use_gemini=True)
-        self.assertEqual(render.call_count,6)
+        self.assertEqual(render.call_count,2)
+        self.assertEqual(wide.call_count,4)
         self.assertEqual(legacy.call_count,0)
-        self.assertEqual(set(pack["manifest"]["ai_format_canvases"]),set(FOUR))
+        self.assertEqual(set(pack["manifest"]["ai_format_canvases"]),set(FOUR)-BRANDED_WIDE_FORMATS)
         self.assertEqual(set(pack["manifest"]["format_artwork_quality"]),set(FOUR))
-        self.assertTrue(all(
-            x["render_engine"]=="ai-original-format-canvas"
-            for x in pack["manifest"]["format_artwork_quality"].values()))
+        for kind, report in pack["manifest"]["format_artwork_quality"].items():
+            self.assertEqual(report["render_engine"], "verified-laser-wide-layout" if kind in
+                             BRANDED_WIDE_FORMATS else "ai-original-format-canvas")
         with ZipFile(io.BytesIO(pack["archive"])) as z:
             for kind in FORMAT_ORDER:
                 self.assertEqual(z.read(FOLDERS[kind]),expected[kind])
@@ -237,19 +264,22 @@ class OriginalFormatCampaignTests(unittest.TestCase):
                  "passed":True,"score":91,"variation":1,"warnings":[]})),\
              patch("campaign_hub.review_finished_artworks",return_value={
                  "method":"test","reviewed":True,"issues":{},"warning":None}),\
+             patch("campaign_hub.validate_poster_reference_roles"),\
              patch("campaign_hub.check_distinctness",return_value={
                  "passed":True,"issues":[],"pairs":[]}),\
              patch("campaign_hub.generate_format",return_value=(png,{
                  "passed":True,"render_engine":"ai-original-format-canvas"})),\
+             patch("campaign_hub.generate_branded_wide", return_value=(png,{
+                 "passed":True,"render_engine":"verified-laser-wide-layout"})),\
              patch("campaign_hub._native_graphic",return_value=png) as old:
             pack=build_campaign(PRODUCT,image_bytes(),use_gemini=True)
-        self.assertEqual(old.call_count,5)
+        self.assertEqual(old.call_count,1)
         self.assertEqual(
             pack["manifest"]["format_artwork_quality"]["social_square"]["render_engine"],
             "ai-original-format-canvas")
         self.assertEqual(
             pack["manifest"]["format_artwork_quality"]["email_header"]["render_engine"],
-            "verified-legacy-layout")
+            "verified-laser-wide-layout")
         self.assertTrue(any("No safe AI original layout" in w
                             for w in pack["manifest"]["warnings"]))
 

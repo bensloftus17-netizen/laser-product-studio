@@ -19,7 +19,7 @@ from creative_families import FAMILIES as CREATIVE_FAMILIES
 from creative_expression import express_background,normalise_expression
 from flexible_canvas import _text
 from poster import font
-from poster_quality import record_text, record_product, capture
+from poster_quality import record_area, record_text, record_product, capture
 from brand_assets import get_brand_image
 from ai_promo_renderer import verified_price
 
@@ -34,6 +34,7 @@ FORMATS = {
     "landscape_ad": (1600, 900, 205, 895),
 }
 FORMAT_ORDER = tuple(FORMATS)
+BRANDED_WIDE_FORMATS = frozenset({"email_header", "website_banner", "linkedin_graphic", "landscape_ad"})
 ROLE_IDS = ("technical_application", "price_promo", "product_selected")
 TEXT_COL = "#FFFFFF"
 
@@ -335,9 +336,9 @@ def draw_family_background(canvas,creative_family,*,zones=None):
     return Image.alpha_composite(canvas.convert("RGBA"),layer)
 
 
-def _hero(canvas,blob,bounds,variant=0):
+def _hero(canvas,blob,bounds,variant=0,*,allow_unisolated=False):
     data=inspected_product(blob)
-    if not data["isolated"]:
+    if not data["isolated"] and not allow_unisolated:
         raise ValueError("Official product photo cannot be isolated without a white background")
     image=data["rgba"].copy()
     x0,y0,x1,y1=bounds
@@ -356,7 +357,80 @@ def _hero(canvas,blob,bounds,variant=0):
     if not visible:raise ValueError("Manufacturer cutout is empty")
     fraction=round((visible[2]-visible[0])*(visible[3]-visible[1])/
                    max(1,canvas.width*canvas.height),4)
-    record_product((x,y,x+image.width,y+image.height),fraction,True)
+    record_product((x,y,x+image.width,y+image.height),fraction,data["isolated"])
+
+
+def render_branded_wide(kind, product, photo, *, distributor=None, headline=None):
+    """Reserve the top brand strip and keep genuine artwork in its own lane."""
+    w, h, *_ = FORMATS[kind]
+    margin = round(w * .038)
+    header = round(h * .21)
+    footer = round(h * .13)
+    divider = round(w * .58)
+    image = Image.new("RGBA", (w, h), "#102D49")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, w, header), fill="#081F35")
+    draw.rectangle((divider, header+2, w, h-footer), fill="#184466")
+    draw.line((0, header, w, header), fill="#147DB6", width=max(2, h//160))
+    draw.rectangle((0, h-footer, w, h), fill="#086BA7")
+
+    brand_size = round(header * .42)
+    brand_face = font(brand_size, "bold")
+    brand_y = round(header * .20)
+    draw.text((margin, brand_y), "LASER", font=brand_face, fill="white")
+    brand_width = draw.textlength("LASER", font=brand_face)
+    draw.text((margin+round(brand_width)+9, brand_y+round(brand_size*.29)),
+              "TOOLS", font=font(round(brand_size*.63), "bold"), fill="#56C7EF")
+    logo = get_brand_image(distributor) if distributor else None
+    if logo is not None:
+        mark = logo.convert("RGBA")
+        padding = max(4, header//13)
+        mark.thumbnail((round(w*.16), header-4*padding), Image.Resampling.LANCZOS)
+        x = w-margin-mark.width-padding
+        y = (header-mark.height)//2
+        draw.rounded_rectangle((x-padding,y-padding,w-margin,y+mark.height+padding),
+                               radius=padding, fill="white")
+        image.alpha_composite(mark, (x,y))
+        record_area("distributor_logo",(x-padding,y-padding,w-margin,y+mark.height+padding))
+
+    body_gap = round(h*.04)
+    part_top = header+body_gap
+    part_height = round(h*.062)
+    _text(draw, "PART "+str(product.get("part") or "")[:18],
+          (margin,part_top,divider-margin,part_top+part_height),
+          base=round(h*.041), minsize=12, maxlines=1, role="part", colour="#BEE7FC")
+    headline_box = (margin,part_top+part_height+body_gap,divider-margin,h-footer-body_gap)
+    title = str(product.get("title") or "Laser Tools product")
+    heading = str(headline or title)
+    try:
+        _text(draw, heading, headline_box, base=round(h*.102), minsize=17,
+              maxlines=5, role="headline")
+    except ValueError:
+        if title == heading:
+            raise
+        _text(draw, title, headline_box, base=round(h*.102), minsize=17,
+              maxlines=5, role="headline")
+
+    _hero(image, photo, (divider+margin,header+body_gap,w-margin,h-footer-body_gap),
+          allow_unisolated=True)
+    price = verified_price(product)
+    label = " ".join(str(price[key]) for key in ("label","amount","vat") if price.get(key))
+    _text(draw, label if price["amount"] else "PRICE ON REQUEST",
+          (margin,h-footer+round(footer*.18),w-margin,h-4),
+          base=round(footer*.54),minsize=14,maxlines=1,role="price")
+    output = io.BytesIO()
+    image.convert("RGB").save(output, "PNG", compress_level=3)
+    return output.getvalue()
+
+
+def generate_branded_wide(kind, product, photo, *, distributor=None, headline=None):
+    source = require_good_asset(photo)
+    output = render_branded_wide(kind, product, photo, distributor=distributor, headline=headline)
+    report = quality_check_safe_native(output,kind,source)
+    if not report["passed"]:
+        raise ValueError("; ".join(report["issues"]))
+    report["render_engine"] = "verified-laser-wide-layout"
+    return output, report
 
 
 def _headline(title,role,product):
