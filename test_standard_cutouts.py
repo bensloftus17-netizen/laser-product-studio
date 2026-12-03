@@ -32,6 +32,22 @@ class StandardPosterCutoutTests(unittest.TestCase):
             "price":"£144.16 excluding VAT"
         }
 
+    def test_diagonal_enclosed_gap_clears_without_erasing_white_component(self):
+        photo = Image.new("RGB", (600, 420), "white")
+        draw = ImageDraw.Draw(photo)
+        draw.rectangle((70, 60, 530, 360), fill="#263747")
+        draw.polygon([(155, 112), (343, 258), (295, 320), (107, 174)], fill="white")
+        draw.ellipse((392, 136, 484, 228), fill="white")
+        data = io.BytesIO()
+        photo.save(data, format="PNG")
+        cutout, worked = manufacturer_cutout(data.getvalue())
+        self.assertTrue(worked)
+        # Find the translation from the original product's top left after trimming.
+        bounds = cutout.getchannel("A").point(lambda alpha: 255 if alpha >= 250 else 0).getbbox()
+        x, y = bounds[:2]
+        self.assertLess(cutout.getpixel((225 - 70 + x, 216 - 60 + y))[3], 10)
+        self.assertGreater(cutout.getpixel((438 - 70 + x, 182 - 60 + y))[3], 245)
+
     def test_v83_disconnected_silver_kit_parts_survive_cutout(self):
         photo=Image.new("RGB",(600,420),"white")
         d=ImageDraw.Draw(photo)

@@ -151,8 +151,7 @@ def _cutout_png(blob: bytes) -> tuple[bytes, bool]:
     candidates=ImageChops.multiply(ImageChops.multiply(neutral,light),matches)
 
     # Starting at multiple border locations removes *only* background
-    # connected to the photographic edge. Internal white plastic, badges,
-    # light-grey steel and enclosed gaps remain original product pixels.
+    # connected to the photographic edge. Check enclosed regions separately.
     seeds = [(0, 0), (w-1, 0), (0, h-1), (w-1, h-1),
              (w//2, 0), (w//2, h-1), (0, h//2), (w-1, h//2)]
     if not any(candidates.getpixel(pt) == 255 for pt in seeds):
@@ -217,7 +216,22 @@ def _cutout_png(blob: bytes) -> tuple[bytes, bool]:
         region_h = region_box[3] - region_box[1]
         elongation = max(region_w, region_h) / max(1, min(region_w, region_h))
         if elongation < 1.37:
-            continue
+            # A diagonal opening can look square in an axis-aligned box.
+            # For these ambiguous regions, require a nearly rectangular
+            # opening after rotation so round pale hardware stays opaque.
+            sample = region.crop(region_box)
+            sample.thumbnail((128, 128), Image.Resampling.NEAREST)
+            for angle in range(3, 90, 3):
+                aligned = sample.rotate(angle, expand=True)
+                aligned_box = aligned.getbbox()
+                if not aligned_box:
+                    continue
+                aw = aligned_box[2] - aligned_box[0]
+                ah = aligned_box[3] - aligned_box[1]
+                if max(aw, ah) >= 1.37 * min(aw, ah) and aligned.histogram()[255] >= .82 * aw * ah:
+                    break
+            else:
+                continue
         # Include even mildly grey/compressed edges if most of the candidate
         # region matches the original paper-white photo background.
         high_confidence = ImageChops.multiply(region,
