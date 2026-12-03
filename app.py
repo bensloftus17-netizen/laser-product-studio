@@ -76,7 +76,6 @@ V7_HOME_PAGE = r'''
    <a href="#salesAssistant">Sales Assistant</a>
    <a href="#repShareWorkspace">Rep Share Pack</a>
    <a href="#quantityQuoteWorkspace">Quantity Quotes</a>
-   <a href="#customerCampaignWorkspace">Customer Campaign</a>
   </details>
   <a href="#savedPromotions"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-saved"></use></svg> Saved Promotions</a>
   <span title="Reports are planned for a future release"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-chart"></use></svg> Reports <small>Soon</small></span>
@@ -93,7 +92,6 @@ V7_HOME_PAGE = r'''
   <a href="#assetWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-image"></use></svg> Asset Library</a><a href="#salesAssistant"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-campaign"></use></svg> Sales Assistant</a>
   
   <a href="#competitorWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-stack"></use></svg> Competitor Finder</a>
-  <a href="#customerCampaignWorkspace"><svg class="hub-icon" aria-hidden="true"><use href="#hub-campaign"></use></svg> Customer Campaign</a>
   <a href="#quantityQuoteWorkspace"><svg class="hub-icon" aria-hidden="true"><use href="#hub-campaign"></use></svg> Quantity Quotes</a>
   <a href="#repShareWorkspace"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-image"></use></svg> Rep Share Pack</a>
   <span class="sidebar-future" title="Reports are a planned feature"><svg class="hub-icon" aria-hidden="true" focusable="false"><use href="#hub-chart"></use></svg> Reports <small>Soon</small></span>
@@ -214,16 +212,8 @@ V7_HOME_PAGE = r'''
   </div>
   <label id="quantityQuoteBrandApproval" hidden><input name="brand_approved" type="checkbox"> I have permission to use this logo.</label>
   <label>Delivery / offer notes <small>(optional)</small><textarea name="notes" maxlength="280" rows="3" placeholder="e.g. Delivery subject to confirmation"></textarea></label>
-  <button class="sales-submit" type="submit">Download offer sheet</button>
-  <p id="quantityQuoteStatus" role="status" aria-live="polite"></p>
- </form>
-</section>
-<section id="customerCampaignWorkspace" class="saved-promotions studio-tool-view" hidden aria-labelledby="customerCampaignTitle">
- <div class="saved-heading"><div><h2 id="customerCampaignTitle">Customer Campaign</h2><p>Build a branded offer poster and a mobile offer customers can scan.</p></div></div>
- <form id="customerCampaignForm" class="quantity-quote-form">
-  <div class="quantity-quote-fields" id="customerCampaignFields"></div>
-  <label id="customerCampaignBrandApproval" hidden><input name="brand_approved" type="checkbox"> I have permission to use this logo.</label>
-  <label>Delivery / offer notes <small>(optional)</small><textarea name="notes" maxlength="280" rows="3"></textarea></label>
+  <label><input name="share_offer" type="checkbox"> Make this a shareable offer</label>
+  <fieldset id="shareOfferFields" hidden disabled style="margin:0;min-width:0;padding:0;border:0">
   <div class="quantity-quote-fields">
    <label>Enquiry email<input name="email" type="email" maxlength="120" required></label>
    <label>Reviewed product demo link <small>(optional)</small><input name="video" type="url" maxlength="300" placeholder="https://youtu.be/…"></label>
@@ -231,8 +221,9 @@ V7_HOME_PAGE = r'''
   <p id="customerCampaignDeal" class="hero-inline-note" aria-live="polite"></p>
   <label><input type="checkbox" name="publish" required> I approve sharing these offer details with anyone who has the link for up to 24 hours.</label>
   <small>Shared links may expire sooner if the server is replaced.</small>
-  <button class="sales-submit" type="submit">Create shareable offer</button>
-  <p id="customerCampaignStatus" role="status" aria-live="polite"></p>
+  </fieldset>
+  <button class="sales-submit" type="submit">Download offer sheet</button>
+  <p id="quantityQuoteStatus" role="status" aria-live="polite"></p>
   <div id="customerCampaignResult" hidden>
    <a id="customerCampaignPage" target="_blank" rel="noopener noreferrer">Open mobile offer</a>
    <button type="button" id="customerCampaignCopy" class="secondary">Copy offer link</button>
@@ -2284,95 +2275,92 @@ quoteBrand.addEventListener('change',()=>{
  quoteApproval.required=branded;
  quoteApproval.checked=false;
 });
-quoteForm.addEventListener('submit',async event=>{
- event.preventDefault();
- const button=event.submitter||quoteForm.querySelector('button[type="submit"]');
- if(button.disabled)return;
- const fields=new FormData(quoteForm);
- const part=fields.get('part').trim().toUpperCase();
- fields.delete('part');
- const body=Object.fromEntries(fields);
- body.brand_approved=quoteApproval.checked;
- const status=$('quantityQuoteStatus');
- button.disabled=true;
- status.textContent='Preparing the product details and quote…';
- try{
-  const response=await fetch('/api/quantity-quote/'+encodeURIComponent(part),{
-   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
-  });
-  if(!response.ok)await readApiJson(response);
-  const url=URL.createObjectURL(await response.blob());
-  const link=document.createElement('a');
-  link.href=url;link.download='LASER_'+part+'_Quantity_Quote.pdf';
-  document.body.appendChild(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-  status.textContent='Offer sheet downloaded. Check the details before sharing it.';
- }catch(error){
-  status.textContent=error.message||'The quote could not be created.';
- }finally{
-  button.disabled=false;
- }
-});
-const customerForm=$('customerCampaignForm');
-$('customerCampaignFields').append(...Array.from(
- quoteForm.querySelector('.quantity-quote-fields').children,label=>label.cloneNode(true)));
-const customerBrand=customerForm.elements.namedItem('brand');
-const customerApproval=customerForm.elements.namedItem('brand_approved');
-customerBrand.addEventListener('change',()=>{
- const branded=customerBrand.value!=='none';
- $('customerCampaignBrandApproval').hidden=!branded;
- customerApproval.required=branded;
- customerApproval.checked=false;
-});
+const shareOffer=quoteForm.elements.namedItem('share_offer');
+const shareFields=$('shareOfferFields');
+const quoteSubmit=quoteForm.querySelector('button[type="submit"]');
+const quoteStatus=$('quantityQuoteStatus');
 const customerResult=$('customerCampaignResult'), customerPdf=$('customerCampaignPdf');
-const customerPage=$('customerCampaignPage'), customerStatus=$('customerCampaignStatus');
-customerForm.addEventListener('input',()=>{
- const fields=new FormData(customerForm);
- const quantity=Number(fields.get('quantity')), unit=Number(fields.get('unit_price'));
+const customerPage=$('customerCampaignPage');
+
+function clearOfferResult(){
+ if(customerPdf.hasAttribute('href'))URL.revokeObjectURL(customerPdf.href);
+ customerPdf.removeAttribute('href');
+ customerPage.removeAttribute('href');
+ customerResult.hidden=true;
+}
+function updateOfferMode(){
+ shareFields.hidden=shareFields.disabled=!shareOffer.checked;
+ quoteSubmit.textContent=shareOffer.checked?'Create shareable offer':'Download offer sheet';
+}
+quoteForm.addEventListener('input',()=>{
+ clearOfferResult();
+ quoteForm.elements.namedItem('publish').checked=false;
+ quoteStatus.textContent='';
+ const quantity=Number(quoteForm.elements.namedItem('quantity').value);
+ const unit=Number(quoteForm.elements.namedItem('unit_price').value);
  $('customerCampaignDeal').textContent=Number.isInteger(quantity)&&quantity>0&&unit>0
   ?quantity.toLocaleString('en-GB')+' × '+unit.toLocaleString('en-GB',{style:'currency',currency:'GBP'})+' per unit ex VAT':'';
- if(!customerResult.hidden)customerStatus.textContent='Offer details changed. Create a new offer to share these terms.';
 });
+shareOffer.addEventListener('change',updateOfferMode);
+// Confirming publication is itself an input event. Keep that confirmation checked.
+quoteForm.elements.namedItem('publish').addEventListener('input',event=>event.stopPropagation());
 $('customerCampaignCopy').addEventListener('click',async()=>{
  try{
   await navigator.clipboard.writeText(customerPage.href);
-  customerStatus.textContent='Offer link copied.';
+  quoteStatus.textContent='Offer link copied.';
  }catch{
-  customerStatus.textContent='Open the mobile offer and copy its URL from the address bar.';
+  quoteStatus.textContent='Open the mobile offer and copy its URL from the address bar.';
  }
 });
-customerForm.addEventListener('submit',async event=>{
+quoteForm.addEventListener('submit',async event=>{
  event.preventDefault();
- const button=event.submitter||customerForm.querySelector('button[type="submit"]');
- if(button.disabled)return;
- const body=Object.fromEntries(new FormData(customerForm));
+ if(quoteSubmit.disabled||!quoteForm.reportValidity())return;
+ const sharing=shareOffer.checked;
+ const body=Object.fromEntries(new FormData(quoteForm));
  const part=body.part.trim().toUpperCase();
  delete body.part;
- body.brand_approved=customerApproval.checked;
- body.publish=customerForm.elements.namedItem('publish').checked;
- customerStatus.textContent='Preparing the offer and QR poster…';
- button.disabled=true;
+ delete body.share_offer;
+ body.brand_approved=quoteApproval.checked;
+ if(sharing)body.publish=quoteForm.elements.namedItem('publish').checked;
+ clearOfferResult();
+ const locked=Array.from(quoteForm.querySelectorAll('input,select,textarea,button'))
+  .filter(control=>!control.disabled);
+ locked.forEach(control=>control.disabled=true);
+ quoteStatus.textContent=sharing?'Preparing the offer and QR poster…':'Preparing the product details and quote…';
  try{
-  const response=await fetch('/api/customer-campaign/'+encodeURIComponent(part),{
+  const endpoint=sharing?'/api/customer-campaign/':'/api/quantity-quote/';
+  const response=await fetch(endpoint+encodeURIComponent(part),{
    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   });
-  const data=await readApiJson(response);
-  if(customerPdf.hasAttribute('href'))URL.revokeObjectURL(customerPdf.href);
-  const bytes=Uint8Array.from(atob(data.pdf),c=>c.charCodeAt(0));
-  customerPdf.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-  customerPdf.download='LASER_'+part+'_Customer_Offer.pdf';
-  customerPage.href=data.url;
-  customerResult.hidden=false;
-  customerStatus.textContent='Offer ready. Scan the poster or open the mobile offer.';
+  if(sharing){
+   const data=await readApiJson(response);
+   const bytes=Uint8Array.from(atob(data.pdf),c=>c.charCodeAt(0));
+   customerPdf.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+   customerPdf.download='LASER_'+part+'_Customer_Offer.pdf';
+   customerPage.href=data.url;
+   customerResult.hidden=false;
+   quoteStatus.textContent='Offer ready. Scan the poster or open the mobile offer.';
+   quoteForm.elements.namedItem('publish').checked=false;
+  }else{
+   if(!response.ok)await readApiJson(response);
+   const url=URL.createObjectURL(await response.blob());
+   const link=document.createElement('a');
+   link.href=url;link.download='LASER_'+part+'_Quantity_Quote.pdf';
+   document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   quoteStatus.textContent='Offer sheet downloaded. Check the details before sharing it.';
+  }
  }catch(error){
-  customerStatus.textContent=error.message||'The offer could not be created.';
+  quoteStatus.textContent=error.message||'The offer could not be created.';
  }finally{
-  button.disabled=false;
+  locked.forEach(control=>control.disabled=false);
  }
 });
-const studioToolViews=['competitorWorkspace','salesAssistant','repShareWorkspace','quantityQuoteWorkspace','customerCampaignWorkspace'];
+updateOfferMode();
+const studioToolViews=['competitorWorkspace','salesAssistant','repShareWorkspace','quantityQuoteWorkspace'];
 function showStudioView(){
- const route=location.hash.slice(1);
+ const hash=location.hash.slice(1);
+ const route=hash==='customerCampaignWorkspace'?'quantityQuoteWorkspace':hash;
  const tool=studioToolViews.includes(route)?route:null;
  $('builder').classList.toggle('studio-tool-open',Boolean(tool));
  for(const id of studioToolViews)$(id).hidden=id!==tool;

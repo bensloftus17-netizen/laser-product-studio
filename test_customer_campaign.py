@@ -65,6 +65,17 @@ class CustomerCampaignTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
         lookup.assert_not_called()
 
-    def test_tab_is_listed_and_routed_separately(self):
-        self.assertIn('href="#customerCampaignWorkspace">Customer Campaign</a>', studio.V7_HOME_PAGE)
-        self.assertIn("'quantityQuoteWorkspace','customerCampaignWorkspace'", studio.V7_HOME_PAGE)
+    def test_quote_form_has_opt_in_sharing_and_routes_old_bookmarks(self):
+        from bs4 import BeautifulSoup
+
+        page = BeautifulSoup(studio.V7_HOME_PAGE, "html.parser")
+        self.assertFalse(page.select('[href="#customerCampaignWorkspace"]'))
+        self.assertTrue(page.select('[href="#quantityQuoteWorkspace"]'))
+        quote, = page.select("#quantityQuoteWorkspace form")
+        self.assertEqual(len(quote.select('[name="part"]')), 1)
+        self.assertFalse(quote.select_one('[name="share_offer"]').has_attr("checked"))
+        fields = quote.select_one("#shareOfferFields")
+        self.assertTrue(fields.has_attr("disabled"))
+        self.assertTrue(fields.has_attr("hidden"))
+        self.assertIsNotNone(fields.select_one('[name="publish"][required]'))
+        self.assertIn("hash==='customerCampaignWorkspace'?'quantityQuoteWorkspace'", studio.V7_HOME_PAGE)
