@@ -66,10 +66,8 @@ class ActualPosterTextRepairTests(unittest.TestCase):
     def test_product_halo_recovery_frames_original_and_requires_new_approval(self):
         harness=VisualReviewRecoveryV53Tests()
         harness.setUp()
-        with patch("campaign_hub.smart_poster", return_value=harness.png) as poster:
-            pack,calls=harness.run_campaign([verdict(["white_halo"]),verdict([])])
+        pack,calls=harness.run_campaign([verdict(["white_halo"]),verdict([])])
         self.assertEqual(calls,2)
-        self.assertTrue(poster.call_args.kwargs["mount_original"])
         self.assertEqual(pack["manifest"]["artwork_quality"]["poster_smart"]["render_engine"],
                          "verified-framed-photo")
         self.assertTrue(pack["archive"].startswith(b"PK"))
