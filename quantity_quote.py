@@ -14,6 +14,12 @@ from reportlab.platypus import Paragraph
 from brand_assets import BRAND_LABELS, get_brand_image
 
 
+def quote_totals(quantity, unit_price, vat_rate):
+    subtotal = quantity * unit_price
+    vat = (subtotal * vat_rate / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return {"subtotal": subtotal, "vat": vat, "total": subtotal + vat}
+
+
 def quote_terms(form):
     quantity = str(form.get("quantity", "")).strip()
     unit = str(form.get("unit_price", "")).strip()
@@ -33,10 +39,9 @@ def quote_terms(form):
     notes = str(form.get("notes", "")).strip()
     if not customer or len(customer) > 100 or len(notes) > 280:
         raise ValueError("Enter a customer name and keep the offer notes within 280 characters.")
-    subtotal = int(quantity) * Decimal(unit)
-    vat = (subtotal * Decimal(vat_rate) / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return {"quantity": int(quantity), "unit": Decimal(unit), "vat_rate": Decimal(vat_rate),
-            "subtotal": subtotal, "vat": vat, "total": subtotal + vat,
+    quantity, unit, vat_rate = int(quantity), Decimal(unit), Decimal(vat_rate)
+    return {"quantity": quantity, "unit": unit, "vat_rate": vat_rate,
+            **quote_totals(quantity, unit, vat_rate),
             "brand": brand, "customer": customer, "notes": notes}
 
 
