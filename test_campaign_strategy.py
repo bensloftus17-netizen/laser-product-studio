@@ -164,7 +164,12 @@ class IntelligentMarketingStrategyTests(unittest.TestCase):
         self.assertEqual(set(parents.values()),{
             "technical_application","price_promo","product_selected"})
         roles={a["role"]:a for a in pack["manifest"]["angles"]}
-        self.assertEqual(len(native.call_args_list),6)
+        self.assertEqual({call.args[3] for call in native.call_args_list},
+                         {"social_square", "social_story"})
+        checks = pack["manifest"]["format_artwork_quality"]
+        for kind in ("website_banner", "email_header", "linkedin_graphic", "landscape_ad"):
+            self.assertEqual(checks[kind]["render_engine"], "verified-laser-wide-layout")
+            self.assertEqual(checks[kind]["parent_role"], parents[kind])
         for call in native.call_args_list:
             kind=call.args[3]
             # A role without a verified feature falls back to the selected
