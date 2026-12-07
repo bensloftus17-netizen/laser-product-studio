@@ -17,7 +17,7 @@ REFERENCES = {
             "brand": "Sealey", "sku": "LED126",
             "title": "Sealey LED126 Rechargeable Penlight and Touchscreen Stylus",
             "url": "https://www.sealey.co.uk/rechargeable-penlight-touchscreen-stylus-4w-cob-led-led126/",
-            "verified_specs": {"Maximum light output": "200 lm", "Charging": "USB-C"},
+            "verified_specs": {"Maximum light output": "200 lm", "Working time": "1–2 hours", "Charging": "USB-C"},
             "relationship": "Rechargeable pocket inspection penlight",
             "source_checked_on": "2026-12-07",
         },
