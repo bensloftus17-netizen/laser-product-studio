@@ -12,6 +12,24 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "inspection penlight": [
+        {
+            "brand": "Sealey", "sku": "LED126",
+            "title": "Sealey LED126 Rechargeable Penlight and Touchscreen Stylus",
+            "url": "https://www.sealey.co.uk/rechargeable-penlight-touchscreen-stylus-4w-cob-led-led126/",
+            "verified_specs": {"Maximum light output": "200 lm", "Charging": "USB-C"},
+            "relationship": "Rechargeable pocket inspection penlight",
+            "source_checked_on": "2026-12-07",
+        },
+        {
+            "brand": "Draper", "sku": "31098",
+            "title": "Draper 31098 USB Rechargeable Pen Light",
+            "url": "https://www.drapertools.com/product/31098/smd-led-usb-rechargeable-pen-light-1w-150-lumens-usb-c-cable-supplied/",
+            "verified_specs": {"Maximum light output": "150 lm", "Charging": "USB-C"},
+            "relationship": "Rechargeable pocket inspection penlight",
+            "source_checked_on": "2026-12-07",
+        },
+    ],
     "work light with fan": [
         {
             "brand": "Sealey", "sku": "SCF8WL",
