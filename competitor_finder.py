@@ -1501,7 +1501,7 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
                and (not catalogue_first or row.get("retailer_search_urls")
                     or row["source_type"] != "manufacturer catalogue reference")
                and row["brand"] != "Manufacturer unverified"
-               and not row.get("price_gbp")][:5]
+               and (not row.get("price_gbp") or not row.get("image_url"))][:5]
     if not targets or deadline - time.monotonic() < 15:
         return
     queries = [f'{row["brand"]} "{row["part_number"]}" UK buy price' for row in targets]
@@ -1525,7 +1525,7 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
                 offer = _get_product_page(url, signature, session)
             except (requests.RequestException, ValueError, OSError):
                 continue
-            if (not offer or not offer.get("price_gbp")
+            if (not offer or not (offer.get("price_gbp") or offer.get("image_url"))
                     or offer["brand"].lower() != row["brand"].lower()
                     or offer["listing_condition"] in ("Used", "Refurbished")):
                 continue
@@ -1536,18 +1536,21 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
             elif not pattern.search(offer["title"]):
                 continue
             offers.append(offer)
-        if offers:
-            offer = offers[0]
+        priced = [offer for offer in offers if offer.get("price_gbp")]
+        if priced and not row.get("price_gbp"):
+            offer = priced[0]
             for field in ("price_gbp", "vat_basis", "seller", "price_source", "listing_condition"):
                 row[field] = offer[field]
             row["price_page_url"] = offer["url"]
             row["retailer_offers"] = [
                 {field: offer[field] for field in ("url", "seller", "price_gbp", "vat_basis")}
-                for offer in offers
+                for offer in priced
             ]
-            if not row.get("image_url") and offer.get("image_url"):
-                row.update(image_url=offer["image_url"], image_source=offer["image_source"],
-                           image_page_url=offer["url"])
+        if not row.get("image_url"):
+            photo = next((offer for offer in offers if offer.get("image_url")), None)
+            if photo:
+                row.update(image_url=photo["image_url"], image_source=photo["image_source"],
+                           image_page_url=photo.get("image_page_url") or photo["url"])
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(lookup, targets))
@@ -1587,6 +1590,10 @@ def _distinct(results):
                 if field=="price_gbp":
                     winner["vat_basis"]=other.get("vat_basis","unknown")
                     winner["listing_condition"]=other.get("listing_condition","Unconfirmed")
+                    winner["price_page_url"]=other.get("price_page_url") or other["url"]
+                    winner["seller"]=other.get("seller")
+                else:
+                    winner["image_page_url"]=other.get("image_page_url") or other["url"]
         # Never copy alleged technical specs from shopping snippets into a
         # page-verified result: the technical evidence must be live JSON-LD.
         by_url[key]=winner
@@ -1600,6 +1607,9 @@ def _distinct(results):
             best[key]=item
             continue
         winner,other=(item,previous) if evidence_rank(item)>evidence_rank(previous) else (previous,item)
+        if winner.get("part_number") and not winner.get("image_url") and other.get("image_url"):
+            winner.update(image_url=other["image_url"], image_source=other.get("image_source"),
+                          image_page_url=other.get("image_page_url") or other["url"])
         if not winner.get("manufacturer_list_prices") and other.get("manufacturer_list_prices"):
             winner["manufacturer_list_prices"]=other["manufacturer_list_prices"]
             winner["manufacturer_list_source"]=other.get("manufacturer_list_source")
