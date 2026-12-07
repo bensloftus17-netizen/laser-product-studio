@@ -323,7 +323,8 @@ def _verified_competitor_rows(report, product, max_rows=4):
         if not brand or not title or brand == "Manufacturer unverified":
             continue
         status = _clean(item.get("match_status"), 170)
-        if "verify" not in status.lower() and "similar" not in status.lower():
+        partial = status.startswith("Lighting-only alternative")
+        if not partial and "verify" not in status.lower() and "similar" not in status.lower():
             status = "Comparable tool category; fitment and equivalence not proven"
         competitor_specs = item.get("verified_specs") or {}
         if not isinstance(competitor_specs, dict):
@@ -377,7 +378,8 @@ def _verified_competitor_rows(report, product, max_rows=4):
                               if source=="manufacturer catalogue reference"
                               else "live checked product page"),
             "source_checked_on": _clean(item.get("source_checked_on"),30) or None,
-            "comparison_relationship": _clean(item.get("comparison_relationship"),100)
+            "comparison_relationship": (_clean(item.get("match_evidence"),155) if partial else
+                                        _clean(item.get("comparison_relationship"),100))
                                        or "Comparable category; technical fit unconfirmed",
             "verified_specifications": len(normalised),
             "published_differences": differences[:2],
@@ -412,6 +414,11 @@ def build_why_choose_laser(product, report):
     rivals = _verified_competitor_rows(report, product)
     laser_rrp = _clean(product.get("price"), 70) or None
     for rival in rivals:
+        if rival["match_status"].startswith("Lighting-only alternative"):
+            rival["retail_price_comparison"] = "Different functions; compare prices in context."
+            rival["reasons_to_choose"] = [rival["comparison_relationship"],
+                                          "A like-for-like advantage is unverified."]
+            continue
         rival["retail_price_comparison"] = _retail_price_comparison(laser_rrp, rival["retailer_price"])
         rival["reasons_to_choose"] = _laser_reasons(laser_rrp, rival["manufacturer_rrp"], strengths,
                                                     rival["published_differences"])
