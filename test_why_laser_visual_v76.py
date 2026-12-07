@@ -37,6 +37,15 @@ class VisualComparisonV76Tests(unittest.TestCase):
             self.assertNotIn("£4,164.18",text)
             self.assertNotIn("Laser is superior",text)
 
+    def test_rrp_source_link_covers_the_printed_price(self):
+        source = "https://www.lasertools.co.uk/product/4832?evidence=rrp"
+        sheet = {**self.sheet, "manufacturer_rrp": "£451.27 inc VAT", "rrp_source": source}
+        with fitz.open(stream=render_why_choose_laser_pdf(sheet), filetype="pdf") as pdf:
+            for page in pdf:
+                price, = page.search_for("£451.27")
+                link, = [link for link in page.get_links() if link.get("uri") == source]
+                self.assertTrue(link["from"].contains(price))
+
     def test_blue_and_red_header_bands_are_visually_distinct(self):
         pdf=render_why_choose_laser_pdf(self.sheet)
         doc=fitz.open(stream=pdf,filetype="pdf")
