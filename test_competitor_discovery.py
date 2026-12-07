@@ -13,6 +13,9 @@ class SourcesOffline:
 
 
 class CompetitorDiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("competitor_finder.find_index_candidates", return_value=[]))
+
     def test_all_five_catalogue_models_are_found_for_matching_bearing_tools(self):
         title = "Front Wheel Bearing Kit - for Mercedes-Benz Sprinter & VW Crafter"
         for part in ("9395", "12345"):

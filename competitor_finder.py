@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from bs4 import BeautifulSoup
 from competitor_catalogue import catalogue_references
+from competitor_product_index import find_index_candidates
 
 SEARCH_HOST = "https://www.bing.com/search"
 SECONDARY_SEARCH_HOST = "https://html.duckduckgo.com/html/"
@@ -721,6 +722,12 @@ def match_status(signature, candidate_title):
                 "Compare the supplied handle and bits; covered fastener profiles may differ.")
     if signature.get("category_source")=="official-title-derived":
         return _dynamic_match(signature,candidate_title)
+    if signature["type"] == "wheel cleaning brush" and re.search(
+            r"\b(?:wire|crimped|twist[ -]knot|abrasive)\b", text):
+        return None
+    if signature["type"] == "ratchet" and re.search(
+            r"\b(?:clamp|screw|brace|strap|strapper|pawl|spare|replacement)\b", text):
+        return None
     groups=TYPE_MATCH_GROUPS.get(signature["type"])
     if groups:
         if not all(any(re.search(pattern,text) for pattern in group)
@@ -1494,7 +1501,17 @@ def keyless_discovery(signature,session=requests):
             relevant_hits.append(url)
         else:
             other_hits.append(row)
-    urls.extend(relevant_hits)
+    local_hits = []
+    if not catalogue_first:
+        local_hits = find_index_candidates(
+            signature["type"], TYPE_SYNONYMS.get(signature["type"], ()),
+            signature.get("search_spec"), lambda title: match_status(signature, title),
+        )
+    # Reserve some room for search-engine results as well as the local index.
+    urls.extend(relevant_hits[:5])
+    urls.extend(row["url"] for row in local_hits)
+    urls.extend(relevant_hits[5:])
+    hits.extend(local_hits)
     urls.extend(row["url"] for row in sorted(
         other_hits, key=lambda row: not bool(match_status(signature, row["title"]))))
     candidates=[]
@@ -1512,6 +1529,7 @@ def keyless_discovery(signature,session=requests):
     # hosting request timeout. Parallelise page fetches, never redirects.
     # Keep product-relevant search order, not unordered set iteration.
     indexed_titles={r["url"]:r for r in hits}
+    local_urls = {row["url"] for row in local_hits}
     def inspect(url):
         try:
             try:
@@ -1577,12 +1595,15 @@ def keyless_discovery(signature,session=requests):
                     lead["source_type"]="unverified search-index title"
                     lead["match_status"]=(
                         "Catalogue lead — verify live product page"
-                        if curated else "Search lead — verify manufacturer page")
+                        if curated or url in local_urls else "Search lead — verify manufacturer page")
                     lead["match_evidence"]=(
                         "Published product link was independently "
                         "researched, but this server could not check today's "
                         "page, photograph, price, stock or exact specifications."
                         if curated else
+                        "Supplier sitemap lists this product URL; title is inferred from the URL, "
+                        "and the product page could not be verified."
+                        if url in local_urls else
                         "Search engine indexed a similarly named product; "
                         "the original product page could not be verified.")
                     return lead

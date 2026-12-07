@@ -79,6 +79,9 @@ class SearchSession:
 
 
 class BorescopeCompetitorsTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("competitor_finder.find_index_candidates", return_value=[]))
+
     def test_source_9195_is_inspection_camera_not_unsupported_type(self):
         sig=cf.tool_signature(LASER_9195)
         self.assertEqual(sig["type"],"inspection camera")

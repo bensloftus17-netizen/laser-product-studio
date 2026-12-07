@@ -105,6 +105,7 @@ class MockSearch:
 
 class CompetitorFinderTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("competitor_finder.find_index_candidates", return_value=[]))
         self.client=studio.app.test_client()
         with studio.COMPETITOR_REPORT_LOCK:
             studio.COMPETITOR_REPORT_CACHE.clear()
