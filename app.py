@@ -144,6 +144,21 @@ V7_HOME_PAGE = r'''
   <button type="submit" id="competitorBtn" class="competitor-launch-button">Find competitors</button>
   <details><summary>Use an official product URL</summary><label for="competitorOfficialUrl">Official product URL</label><input id="competitorOfficialUrl" type="url" maxlength="2048"></details>
  </form>
+{% if competitor_coverage %}
+<details class="competitor-panel">
+ <summary>Catalogue coverage check</summary>
+ <p>{{ competitor_coverage.checked_on }} · {{ competitor_coverage.sample_size }} randomly selected parts from {{ competitor_coverage.sitemap_parts }} distinct Laser part numbers in the official sitemap.</p>
+ <ul>
+  <li>Source-backed competitors: {{ competitor_coverage.supported }} of {{ competitor_coverage.sample_size }} ({{ competitor_coverage.supported_percent }}%)</li>
+  <li>At least one live product listing: {{ competitor_coverage.live }}</li>
+  <li>Dated manufacturer references only: {{ competitor_coverage.reference_only }}</li>
+  <li>At least one competitor with both a photo and a sourced UK price: {{ competitor_coverage.photo_and_price }}</li>
+  <li>Search leads only: {{ competitor_coverage.leads_only }} · No results: {{ competitor_coverage.no_results }} · Laser record unavailable: {{ competitor_coverage.lookup_errors }}</li>
+ </ul>
+ <p>Search ran against public sources with shopping-provider and AI review disabled. Results describe this sample on the date shown. The sitemap may include older products.</p>
+ <a href="/static/competitor-coverage-audit.json" download>Download part-by-part audit</a>
+</details>
+{% endif %}
 <section id="competitorPanel" class="competitor-panel" aria-label="Competitor comparison results" hidden>
  <div class="competitor-panel-heading"><div><span class="sectioncap">SALES RESEARCH / PRODUCT BENCHMARKING</span>
   <h3 id="competitorTitle">Find comparable products</h3>
@@ -3456,7 +3471,16 @@ def require_studio_owner():
 
 @app.get('/')
 def home():
-    return render_template_string(V7_HOME_PAGE)
+    return render_template_string(V7_HOME_PAGE, competitor_coverage=competitor_coverage())
+
+
+@lru_cache(maxsize=1)
+def competitor_coverage():
+    path = Path(__file__).with_name("static") / "competitor-coverage-audit.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["summary"]
+    except (OSError, ValueError, KeyError):
+        return None
 
 @app.after_request
 def no_cache_for_drafts(response):
