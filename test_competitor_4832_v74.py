@@ -96,10 +96,9 @@ class CompetitorBrakeBleederV74Tests(unittest.TestCase):
             x["source_checked_on"]=="2026-11-23" and
             x["price_gbp"] is None and x["image_url"] is None
             for x in report["results"]))
-        self.assertEqual(len(session.urls),4)
-        self.assertTrue(all(
-            url in {r["url"] for r in catalogue_references("brake bleeder")}
-            for url in session.urls))
+        self.assertEqual(session.urls.count(finder.SEARCH_HOST), 3)
+        self.assertEqual({url for url in session.urls if url != finder.SEARCH_HOST},
+                         {r["url"] for r in catalogue_references("brake bleeder")})
         self.assertIn("manufacturer catalogue",str(report["warnings"]).lower())
 
     def test_source_sku_family_not_hardcoded_to_4832(self):
