@@ -2019,14 +2019,14 @@ function displayWhyLaserSheet(sheet){
   const rrpRow='<tr><th>Manufacturer RRP / list price</th><td>'+
    esc(sheet.manufacturer_rrp||'Not verified')+(sheet.manufacturer_rrp&&sheet.rrp_source?' · '+link(sheet.rrp_source,'RRP source'):'')+'</td><td>'+esc(r.manufacturer_rrp||'Not verified')+(r.manufacturer_rrp&&r.rrp_source?' · '+link(r.rrp_source,'List price source'):'')+'</td></tr>';
   const retail=r.retailer_price;
-  const retailRow=retail?.label?'<tr><th>Approx. UK retailer pricing</th><td>See manufacturer list price</td><td><strong>'+
+  const retailRow=retail?.label?'<tr><th>Advertised UK price</th><td>Retail price unverified</td><td><strong>'+
    esc(retail.label)+'</strong>'+ (retail.sources||[]).map(s=>'<br>'+link(s.url,s.seller)+' · '+esc(s.price)+
    (s.checked_on?' · '+esc(s.checked_on):'')).join('')+
-   (r.retail_price_comparison?'<br><strong>'+esc(r.retail_price_comparison)+'</strong>':'')+'</td></tr>':'';
+   (r.retail_price_comparison?'<br><strong>'+esc(r.retail_price_comparison)+'</strong>':'')+'</td></tr>':'<tr><th>Advertised UK price</th><td>Retail price unverified</td><td>No sourced UK price</td></tr>';
   const tableRows=rrpRow+retailRow+(comparisons.length?comparisons.map(x=>
    '<tr><th>'+esc(x.attribute)+'</th><td>'+esc(x.laser)+'</td>'+
    '<td>'+esc(x.competitor)+'</td></tr>').join(''):
-   '<tr><th>Technical comparison</th><td>See official features above</td>'+
+   '<tr><th>Technical comparison</th><td>'+esc(facts[0]?.text||'Published specifications unavailable')+'</td>'+
    '<td>Matching specifications not verified</td></tr>');
   const rivalFacts=[r.comparison_relationship||'Comparable product category',
     ...changes.map(x=>x.attribute+': '+x.competitor),
