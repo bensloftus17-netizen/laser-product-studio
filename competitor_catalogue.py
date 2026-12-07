@@ -12,6 +12,41 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "hose clip tool": [
+        {"brand": "Sealey", "sku": "VS1675", "title": "Sealey Remote Action Hose Clamp Pliers",
+         "url": "https://www.sealey.co.uk/interchangeable-remote-action-hose-clamp-pliers-vs1675/",
+         "verified_specs": {"Design": "Flexible cable and three interchangeable heads"},
+         "relationship": "Same hose clamp removal task; confirm clip type and access",
+         "source_checked_on": "2026-12-07"},
+    ],
+    "breaker bar": [
+        {"brand": "Sealey", "sku": "AK7318", "title": "Sealey Extendable Breaker Bar 3/4 inch Square Drive",
+         "url": "https://www.sealey.co.uk/premier-extendable-breaker-bar-3-4-sq-drive-ak7318/",
+         "verified_specs": {"Drive size": "3/4 inch square", "Length range": "540–800 mm"},
+         "relationship": "Single-drive alternative; check square drive and length",
+         "source_checked_on": "2026-12-07"},
+    ],
+    "wheel cleaning brush": [
+        {"brand": "Wheel Woolies", "sku": "WW-RK3DG2", "title": "Wheel Woolies 3 Piece Wheel Brush Kit",
+         "url": "https://www.cleanyourcar.co.uk/wheel-woolies/wheel-woolies-wheel-brush-set-d-kit",
+         "verified_specs": {"Piece count": "3", "Brush material": "Polypropylene fibre"},
+         "relationship": "Same wheel-cleaning task; brush materials and shapes differ",
+         "source_checked_on": "2026-12-07"},
+    ],
+    "air engraver": [
+        {"brand": "Sealey", "sku": "SA96", "title": "Sealey SA96 Air Engraver",
+         "url": "https://www.sealey.co.uk/air-engraver-sa96/",
+         "verified_specs": {"Tip": "Tungsten carbide"},
+         "relationship": "Pneumatic engraving tool; compare operating requirements",
+         "source_checked_on": "2026-12-07"},
+    ],
+    "metal polishing kit": [
+        {"brand": "Sealey", "sku": "BGPW08", "title": "Sealey BGPW08 Polishing Wheel Set 8pc",
+         "url": "https://www.sealey.co.uk/polishing-wheel-set-8pc-bgpw08/",
+         "verified_specs": {"Piece count": "8", "Shank": "6 mm"},
+         "relationship": "Drill-mounted polishing set; compare wheel shapes and contents",
+         "source_checked_on": "2026-12-07"},
+    ],
     "inspection penlight": [
         {
             "brand": "Sealey", "sku": "LED126",
