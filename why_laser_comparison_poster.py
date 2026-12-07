@@ -249,11 +249,14 @@ def _comparison_rows(rival):
     if price.get("label"):
         sources = price.get("sources") or []
         rows.insert(0, {
-            "name": "Approx. UK retailer pricing",
-            "laser": rival.get("retail_price_comparison") or "See manufacturer list price",
+            "name": "Advertised UK price",
+            "laser": "Retail price unverified",
             "rival": price["label"] + " · " + " / ".join(s["seller"] for s in sources),
             "difference": False,
         })
+    else:
+        rows.insert(0, {"name": "Advertised UK price", "laser": "Retail price unverified",
+                        "rival": "No sourced UK price", "difference": False})
     return [{
         "name":"Manufacturer RRP / list price",
         "laser":rival.get("_laser_rrp") or "Not verified",
@@ -358,7 +361,7 @@ def _table(c,rival):
         if i == 0:
             _link(c, rival.get("_laser_rrp_source"), (x+labelw, by, x+labelw+rest, by+row_height))
             _link(c, rival.get("rrp_source"), (x+labelw+rest, by, x+w, by+row_height))
-        if r["name"] == "Approx. UK retailer pricing":
+        if r["name"] == "Advertised UK price":
             sources = (rival.get("retailer_price") or {}).get("sources") or []
             right = x+labelw+rest
             for n, source in enumerate(sources):
