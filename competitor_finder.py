@@ -471,6 +471,14 @@ def _tokens(raw):
     return re.findall(r"[a-z][a-z0-9-]{1,30}",text)
 
 
+# Materials, finishes and presentation adjectives are useful comparison
+# details but should not prevent discovery of the same tool family.
+_DISCOVERY_DESCRIPTORS = frozenset({
+    "aluminium", "aluminum", "steel", "chrome", "plastic", "compact",
+    "heavy-duty", "professional", "rechargeable", "multi-function",
+})
+
+
 def _derived_type(title):
     """Extract an open-vocabulary phrase instead of rejecting unknown tools.
 
@@ -486,7 +494,7 @@ def _derived_type(title):
     name=re.sub(r"^\s*(?:laser\s+tools?\s*)?(?:[0-9]{3,6}\s*[-–:]\s*)?","",name,flags=re.I)
     raw=_tokens(name)
     words=[term for term in raw
-           if term not in GENERIC_WORDS and not term.isdigit()
+           if term not in GENERIC_WORDS and term not in _DISCOVERY_DESCRIPTORS and not term.isdigit()
            and term not in VEHICLE_TERMS
            and not re.fullmatch(r"\d+[a-z]*",term)]
     # Last meaningful terms tend to identify the object: "multi-function
@@ -498,6 +506,7 @@ def _derived_type(title):
 
 
 _WORK_LIGHT = re.compile(r"\b(?:work[ -]?(?:lights?|lamps?)|inspection[ -]?(?:lights?|lamps?)|floodlights?)\b", re.I)
+_PENLIGHT = re.compile(r"\b(?:pen[ -]?(?:lights?|torches?|torch)|pen[ -](?:type|style) (?:led )?inspection (?:light|lamp))\b", re.I)
 _FAN = re.compile(r"\bfans?\b", re.I)
 
 
@@ -526,6 +535,9 @@ def tool_signature(product):
     title=clean_text(product.get("title"),200)
     fallback=clean_text(product.get("description"),250)
     text=re.sub(r"[^a-z0-9/ -]"," ",title.lower())
+    if _PENLIGHT.search(title):
+        return {"type":"inspection penlight", "type_terms":("penlight",),
+                "fitments":[], "title":title, "category_source":"verified-alias-rule"}
     if _WORK_LIGHT.search(title) and _FAN.search(title):
         return {"type":"work light with fan", "type_terms":("light", "fan"),
                 "fitments":[], "title":title, "category_source":"verified-alias-rule"}
@@ -626,6 +638,14 @@ def match_status(signature, candidate_title):
     """Compare broad tool families, never claim equivalent fitment/contents."""
     text = " " + re.sub(r"[^a-z0-9/ -]", " ",
                         clean_text(candidate_title, 260).lower()) + " "
+    if signature["type"] == "inspection penlight":
+        if not _PENLIGHT.search(text) or re.search(r"\b(?:replacement|spare|charger|case only)\b", text):
+            return None
+        if "rechargeable" in signature["title"].lower() and not re.search(r"\b(?:rechargeable|usb)\b", text):
+            return ("Similar tool — charging method unverified",
+                    "Same inspection form factor. Confirm power source, light output and runtime.")
+        return ("Comparable inspection penlight — verify specifications",
+                "Same inspection form factor. Compare power source, light output and runtime.")
     if signature["type"] == "work light with fan":
         if set(_tokens(text)) & (TOKEN_EXCLUSIONS - {"clip", "battery", "mount"}):
             return None
@@ -815,6 +835,11 @@ def search_queries(signature):
     product_title=re.sub(r"^(?:laser(?: tools)?\s+)?[a-z]*\d{3,}\b[\s:–-]*","",signature["title"],flags=re.I)
     product_title=re.split(r"\s+[-–]\s+",product_title,1)[0]
     product_title=clean_text(product_title,105)
+    if name == "inspection penlight":
+        return ["rechargeable LED pen light inspection UK",
+                "workshop LED pen torch USB UK",
+                "Sealey Draper LED penlight inspection UK",
+                "pocket inspection pen light UK"]
     if name == "work light with fan":
         return [
             "portable rechargeable work light with built in fan UK",
@@ -1014,10 +1039,11 @@ def _parse_search_html(content, selector="li.b_algo h2 a, #b_results h2 a"):
 
 def html_search(signature,session=requests):
     """Second public discovery mechanism where Bing RSS has few listings."""
-    query=search_queries(signature)[0]
+    queries=search_queries(signature)
+    query=queries[0]
     engines=(
         (SEARCH_HOST, {"q":query,"mkt":"en-GB"}, "li.b_algo h2 a, #b_results h2 a"),
-        (SECONDARY_SEARCH_HOST, {"q":query,"kl":"uk-en"}, ".result__a"),
+        (SECONDARY_SEARCH_HOST, {"q":queries[min(1, len(queries)-1)],"kl":"uk-en"}, ".result__a"),
     )
     def fetch(engine):
         host,params,selector=engine
@@ -1661,7 +1687,7 @@ def _distinct(results):
             return 3
         if status.startswith("Likely equivalent"):
             return 0
-        if "application unverified" in status or status.startswith("Lighting-only alternative"):
+        if "application unverified" in status or status.startswith("Lighting-only alternative") or "charging method unverified" in status:
             return 2
         return 1
 
