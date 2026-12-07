@@ -27,6 +27,24 @@ class CompetitorDiscoveryTests(unittest.TestCase):
                 self.assertEqual(fag["price_page_url"], "https://www.autodoc.co.uk/fag/2330781")
                 self.assertIn("2026-12-01", fag["price_source"])
 
+    def test_ball_joint_search_targets_other_makers_and_excludes_replacement_joints(self):
+        signature = finder.tool_signature({"title": "Ball Joint Separator for JLR"})
+        queries = finder.search_queries(signature)
+        for maker in ("Sykes-Pickavant", "BGS Technic", "Hazet"):
+            self.assertTrue(any(maker in query for query in queries))
+        self.assertIsNotNone(finder.match_status(signature, "Hazet ball-joint puller"))
+        self.assertIsNone(finder.match_status(signature, "Front upper ball joint for JLR"))
+
+    def test_brand_metadata_and_result_diversity(self):
+        signature = finder.tool_signature({"title": "Ball Joint Separator"})
+        self.assertEqual(finder.detect_brand("Works with Sealey tools", explicit="Hazet"), "Hazet")
+        rows = [finder._build_result(f"{brand} ball joint separator {sku}",
+                                    f"https://www.toolden.co.uk/tool-{sku}/", signature,
+                                    brand=brand, sku=sku)
+                for brand, sku in (("Draper", "1000"), ("Draper", "1001"), ("Hazet", "1002"))]
+        with patch.object(finder, "MAX_RESULTS", 2):
+            self.assertEqual([row["brand"] for row in finder._distinct(rows)], ["Draper", "Hazet"])
+
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
         html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>

@@ -305,6 +305,8 @@ TYPE_MATCH_GROUPS={
                           (r"lamp|light|inspection",)),
     "open end torque wrench":((r"torque",),(r"wrench|spanner|crowfoot|open.end|open.jaw",)),
     "ratchet set":((r"ratchet",),(r"set|kit|piece|pc|pcs",)),
+    "ball joint separator":((r"\bball[ -]?joint\b",),
+                            (r"\b(?:separator|splitter|puller|extractor)\b",)),
     "split hub spreader":((r"hub|knuckle|strut|suspension",),
                           (r"spreader|splitter|separator",)),
     "hydraulic press":((r"hydraulic",),(r"press",)),
@@ -417,21 +419,20 @@ def _page_main_image(soup,page_url,product_image=None):
 
 
 def detect_brand(title, explicit=None, domain=None):
-    text = " ".join(clean_text(x, 240).lower() for x in
-                    (explicit, title, domain))
-    for brand, aliases in BRANDS:
-        if any(re.search(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])",
-                         text) for alias in aliases):
-            return brand
-    # Broader manufacturer coverage: use explicit brand values from actual
-    # merchant Product schema or Shopping data even when absent from our
-    # small preconfigured list. Never guess manufacturer from product name.
     named=clean_text(explicit,70)
-    if (named and 2<=len(named)<=55
-            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .&+/\-]*",named)
-            and named.lower() not in
-            ("laser","laser tools","unknown","n/a","generic","unbranded")):
-        return named
+    if named.lower() in ("laser", "laser tools", "lasertools", "tool connection"):
+        return "Laser Tools"
+    # An explicit product brand outranks brand names in the title (which
+    # can describe compatibility) and the domain (which can be a retailer).
+    for evidence in (named, clean_text(title,240), clean_text(domain,240)):
+        for brand, aliases in BRANDS:
+            if any(re.search(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])",
+                             evidence.lower()) for alias in aliases):
+                return brand
+        if evidence == named and (2 <= len(named) <= 55
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .&+/\-]*",named)
+                and named.lower() not in ("unknown","n/a","generic","unbranded")):
+            return named
     return None
 
 
@@ -805,6 +806,18 @@ def search_queries(signature):
         ((synonyms[2] if len(synonyms)>2 else broad)+
          " tool UK price comparison").strip(),
     ]
+    brand_queries = {
+        "wheel bearing": ("Gedore Automotive", "Wallmek", "VIGOR"),
+        "ball joint separator": ("Sykes-Pickavant", "BGS Technic", "Hazet"),
+        "split hub spreader": ("Sykes-Pickavant", "BGS Technic", "KS Tools"),
+        "timing kit": ("BGS Technic", "KS Tools", "Sealey"),
+        "ratchet set": ("Teng Tools", "Facom", "Bahco"),
+        "socket set": ("Teng Tools", "Bahco", "Facom"),
+        "insulated key set": ("Wiha", "Wera", "Bahco"),
+    }
+    makers = brand_queries.get(name, ("BGS Technic", "KS Tools"))
+    # Include maker-specific searches near the front of the bounded budget.
+    queries[1:1] = [f"{maker} {broad} {fit} UK".replace("  ", " ") for maker in makers]
     if fitments:
         queries[:0] = [f"{broad} {vehicle} tool UK" for vehicle in fitments[:2]]
     if name == "wheel bearing":
@@ -1295,24 +1308,21 @@ def keyless_discovery(signature,session=requests):
                     for record in snapshots.values() if record.get("retailer_offer")}
     urls.extend(retail_seeds)
     urls.extend(CATEGORY_SEEDS.get(signature["type"],()))
-    if _catalogue_first(signature["type"], len(snapshots)):
-        # First inspect known official product pages. Avoid burning the
-        # worker's memory and 60-second request budget on blocked RSS/HTML
-        # engines when the tool category already has comparable manufacturers.
-        # Google Shopping (when configured) is still searched separately.
+    catalogue_first = _catalogue_first(signature["type"], len(snapshots))
+    try:
+        # Search beyond bundled examples even for catalogue-heavy categories.
+        # These three requests fit in one wave of the existing RSS workers.
+        queries = search_queries(signature) if not catalogue_first else [
+            f"{signature['type']} {' '.join(signature['fitments'][:2])} {maker} UK"
+            for maker in ("BGS Technic", "KS Tools", "Sykes-Pickavant")
+        ]
+        hits,feed_errors=rss_search(signature,session,queries=queries)
+        if feed_errors:
+            warnings.append("Some public search requests failed; results may be incomplete.")
+    except (requests.RequestException,ValueError,RuntimeError):
         hits=[]
-        warnings.append(
-            "Manufacturer catalogue-first discovery used for this tool family. "
-            "Broader live UK Shopping searches require a configured search provider.")
-    else:
-        try:
-            hits,feed_errors=rss_search(signature,session)
-            if feed_errors:
-                warnings.append("Some public search requests failed; results may be incomplete.")
-        except (requests.RequestException,ValueError,RuntimeError):
-            hits=[]
-            warnings.append(
-                "Public RSS feed unavailable; trying normal search results and approved catalogue leads.")
+        warnings.append("Public RSS feed unavailable; using accessible product sources.")
+    if not catalogue_first:
         relevant={row["url"] for row in hits
                   if safe_url(row.get("url")) and match_status(signature,row["title"])}
         relevant_domains = {(urlparse(url).hostname or "").removeprefix("www.")
@@ -1579,11 +1589,36 @@ def _distinct(results):
                 winner[field] = other[field]
             winner["price_page_url"] = other.get("price_page_url") or other["url"]
         best[key]=winner
-    return sorted(best.values(),key=lambda item:(
-        0 if item["match_status"].startswith("Likely equivalent") else 1,
-        0 if item.get("verified_specs") else 1,
-        0 if item["price_gbp"] else 1,
-        item["brand"],item["title"]))[:MAX_RESULTS]
+    def match_tier(item):
+        status = item["match_status"]
+        if status.startswith(("Search lead", "Catalogue lead")):
+            return 3
+        if status.startswith("Likely equivalent"):
+            return 0
+        if "application unverified" in status:
+            return 2
+        return 1
+
+    ranked = sorted(best.values(), key=lambda item: (
+        match_tier(item),
+        item["brand"] == "Manufacturer unverified",
+        not bool(item.get("verified_specs")),
+        not bool(item.get("price_gbp")),
+        not bool(item.get("image_url")),
+        item["brand"], item["title"],
+    ))
+    # Show the strongest candidate from each brand within a match tier
+    # before filling the remaining slots with more models from that brand.
+    by_brand = {}
+    ordered = []
+    for item in ranked:
+        tier = match_tier(item)
+        key = (tier, item["brand"].casefold())
+        position = by_brand.get(key, 0)
+        by_brand[key] = position + 1
+        ordered.append((tier, item["brand"] == "Manufacturer unverified", position, item))
+    ordered.sort(key=lambda entry: entry[:3])
+    return [item for _, _, _, item in ordered[:MAX_RESULTS]]
 
 
 def _ai_review(product, signature, rows, session=requests):
