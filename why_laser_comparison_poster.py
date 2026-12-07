@@ -73,9 +73,11 @@ def draw_text(c,text,x,y,width,height,*,size=10,bold=False,
     nofit=Paragraph("Full specification: see linked manufacturer source",
                     ParagraphStyle("nofit",fontName="Helvetica",fontSize=8,
                                    leading=9.5,textColor=MUTED))
-    nofit.wrap(width,height)
-    nofit.drawOn(c,x,y+height-12)
-    return 12
+    _, actual_h = nofit.wrap(width,height)
+    if actual_h <= height:
+        nofit.drawOn(c,x,y+height-actual_h)
+        return actual_h
+    return 0
 
 
 def rounded(c,x,y,w,h,fill,border=None,r=9):
@@ -353,6 +355,9 @@ def _table(c,rival):
                   size=9.4,min_size=7)
         draw_text(c,r["rival"],x+labelw+rest+10,by+3,rest-20,row_height-6,
                   size=9.4,min_size=7)
+        if i == 0:
+            _link(c, rival.get("_laser_rrp_source"), (x+labelw, by, x+labelw+rest, by+row_height))
+            _link(c, rival.get("rrp_source"), (x+labelw+rest, by, x+w, by+row_height))
         if r["name"] == "Approx. UK retailer pricing":
             sources = (rival.get("retailer_price") or {}).get("sources") or []
             right = x+labelw+rest
@@ -438,12 +443,9 @@ def render_visual_comparison_pdf(sheet,photo_bytes=None):
               rival_photos.get(rival.get("url")),
               rival.get("url"),
               "COMPETITOR PHOTO NOT VERIFIED")
-        with_name={**rival,"_laser_part":sheet.get("part"),"_laser_rrp":sheet.get("manufacturer_rrp")}
+        with_name={**rival,"_laser_part":sheet.get("part"),"_laser_rrp":sheet.get("manufacturer_rrp"),
+                   "_laser_rrp_source":sheet.get("rrp_source")}
         _table(c,with_name)
-        if sheet.get("manufacturer_rrp"):
-            _link(c,sheet.get("rrp_source"),(212,132,515,153))
-        if rival.get("manufacturer_rrp"):
-            _link(c,rival.get("rrp_source"),(516,132,PW-19,153))
         rounded(c,19,422,PW-38,72,PALE,YELLOW,8)
         c.setFillColor(YELLOW)
         c.circle(46,458,18,fill=1,stroke=0)
@@ -465,4 +467,15 @@ def render_visual_comparison_pdf(sheet,photo_bytes=None):
         _link(c,rival.get("url"),(right_x,panel_y,right_x+panel_w,panel_y+223))
         c.showPage()
     c.save()
-    return output.getvalue()
+    pdf = output.getvalue()
+    # Inspect the finished document without rasterising pages or loading images.
+    import fitz
+    with fitz.open(stream=pdf, filetype="pdf") as document:
+        if len(document) != min(len(rivals), 4):
+            raise ValueError("Comparison sheet failed the page count check.")
+        for page in document:
+            content = page.get_text("text")
+            if not all(label in content for label in ("COMPARISON", "Manufacturer RRP / list price",
+                                                       "NOT APPROVED FOR CUSTOMER DISTRIBUTION")):
+                raise ValueError("Comparison sheet failed the required content check.")
+    return pdf
