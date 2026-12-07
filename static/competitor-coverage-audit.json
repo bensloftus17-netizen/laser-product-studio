@@ -1,0 +1,283 @@
+{
+  "source": "https://lasertools.toolconnection.co.uk/sitemap.xml",
+  "method": "Seeded uniform sample of unique product URLs by part number. Public sources only; no shopping key or AI review.",
+  "summary": {
+    "checked_on": "2026-12-07",
+    "sitemap_parts": 5409,
+    "sample_size": 24,
+    "supported": 11,
+    "supported_percent": 46,
+    "live": 11,
+    "reference_only": 0,
+    "photo_and_price": 6,
+    "leads_only": 11,
+    "no_results": 1,
+    "lookup_errors": 1
+  },
+  "sitemap_parts": 5409,
+  "seed": 20261207,
+  "sample": [
+    "4236",
+    "3079",
+    "3895",
+    "3855",
+    "9463",
+    "6585",
+    "6356",
+    "62585",
+    "2681",
+    "0742",
+    "2604",
+    "9141",
+    "9018",
+    "6446",
+    "9421",
+    "3990",
+    "8542",
+    "8540",
+    "9371",
+    "5456",
+    "0295",
+    "5008",
+    "7323",
+    "7627"
+  ],
+  "checked_at": "2026-12-07T13:16:47.100687+00:00",
+  "audited_revision": "251bddc8ff51658133c19ac94587b9e532ab2583",
+  "products": [
+    {
+      "part": "4236",
+      "title": "4236 Oil Filter Wrench 3/8\"D - 86mm x 18 Ribs",
+      "live": 2,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 6
+    },
+    {
+      "part": "3079",
+      "title": "3079 Combination Spanner 32mm",
+      "live": 2,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 5
+    },
+    {
+      "part": "3895",
+      "title": "3895 Hose Clip Remover - for Renault Espace",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 0
+    },
+    {
+      "part": "3855",
+      "title": "3855 T-Bar Universal Joint Extension 13mm",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 2
+    },
+    {
+      "part": "9463",
+      "title": "9463 Twin Head Extendable Breaker Bar - 3/4\"D & 1\" D",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 4
+    },
+    {
+      "part": "6585",
+      "title": "6585 Injector Nozzle Restorer - for Mercedes-Benz",
+      "live": 1,
+      "reference": 0,
+      "photo": 1,
+      "price": 1,
+      "photo_and_price": 1,
+      "search_leads": 7
+    },
+    {
+      "part": "6356",
+      "title": "6356 Wheel Impact Socket 1/2\"D 55mm/30mm - for Ducati",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 3
+    },
+    {
+      "part": "62585",
+      "title": "62585 Universal Lifting Pads for Short Platform Lifts - 200 x 100 x 70mm - 4pc",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 2
+    },
+    {
+      "part": "2681",
+      "title": "2681 Ratchet Combination Spanner 10mm",
+      "live": 3,
+      "reference": 0,
+      "photo": 1,
+      "price": 1,
+      "photo_and_price": 1,
+      "search_leads": 4
+    },
+    {
+      "part": "0742",
+      "error": "LookupErrorPublic"
+    },
+    {
+      "part": "2604",
+      "title": "2604 Brake Spanner 7/16\" OE x 9/16\" OE",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 8
+    },
+    {
+      "part": "9141",
+      "title": "9141 HGV Brake Caliper Wrench - 20mm Bi-Hex",
+      "live": 1,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 4
+    },
+    {
+      "part": "9018",
+      "title": "9018 Mini Portable Smoke Alarm",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 2
+    },
+    {
+      "part": "6446",
+      "title": "6446 Tyre Lever 736mm (29\")",
+      "live": 2,
+      "reference": 0,
+      "photo": 1,
+      "price": 1,
+      "photo_and_price": 1,
+      "search_leads": 2
+    },
+    {
+      "part": "9421",
+      "title": "9421 Air Pencil Engraver - 50th Anniversary",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 1
+    },
+    {
+      "part": "3990",
+      "title": "3990 Pick-up Tool with Needle Jet Tool",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 3
+    },
+    {
+      "part": "8542",
+      "title": "8542 Roof Grab Handle Release Tool \u2013 VW Group",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 3
+    },
+    {
+      "part": "8540",
+      "title": "8540 Trim Clip Pliers - 35 Degree Offset",
+      "live": 2,
+      "reference": 0,
+      "photo": 1,
+      "price": 1,
+      "photo_and_price": 1,
+      "search_leads": 8
+    },
+    {
+      "part": "9371",
+      "title": "9371 Air-Hydraulic Workshop Press 30 Tonne",
+      "live": 2,
+      "reference": 0,
+      "photo": 2,
+      "price": 2,
+      "photo_and_price": 2,
+      "search_leads": 3
+    },
+    {
+      "part": "5456",
+      "title": "5456 Diesel Engine Timing Kit - for MINI Diesel",
+      "live": 3,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 7
+    },
+    {
+      "part": "0295",
+      "title": "0295 Screw Extractor Set 6pc",
+      "live": 2,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 7
+    },
+    {
+      "part": "5008",
+      "title": "5008 Wheel Brush Set 3pc",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 2
+    },
+    {
+      "part": "7323",
+      "title": "7323 Engine Timing Kit - for Ford 2.0 EcoBlue Diesel",
+      "live": 2,
+      "reference": 0,
+      "photo": 1,
+      "price": 1,
+      "photo_and_price": 1,
+      "search_leads": 4
+    },
+    {
+      "part": "7627",
+      "title": "7627 Contour Metal Polishing Set 5pc",
+      "live": 0,
+      "reference": 0,
+      "photo": 0,
+      "price": 0,
+      "photo_and_price": 0,
+      "search_leads": 1
+    }
+  ]
+}
