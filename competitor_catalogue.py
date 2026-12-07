@@ -12,6 +12,34 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "offset drive extension": [
+        {"brand": "Tite-Reach", "sku": "TR38V1",
+         "title": "Tite-Reach 3/8 Professional Extension Wrench",
+         "url": "https://tite-reach.com/products/3-8-professional-tite-reach-extension-wrench",
+         "verified_specs": {"Drive size": "3/8 inch", "Power-tool use": "Manufacturer lists impact-driver compatibility"},
+         "relationship": "Same restricted-access job; check drive, mechanism and torque ratings",
+         "source_checked_on": "2026-12-07"},
+    ],
+    "impact screwdriver bit set": [
+        {"brand": "Draper", "sku": "05724", "title": "Draper Expert Impact Screwdriver Bit Set 32 Piece",
+         "url": "https://www.drapertools.com/product/05724/draper-expert-impact-screwdriver-bit-set-32-piece/",
+         "verified_specs": {"Piece count": "32", "Shank": "1/4 inch hex"},
+         "relationship": "Rated for impact drivers; compare included bit profiles",
+         "source_checked_on": "2026-12-07"},
+    ],
+    "screwdriver bit set": [
+        {"brand": "Wera", "sku": "05056440001", "title": "Wera Bit-Check 30 Universal 1",
+         "url": "https://www.wera.de/en/tools/bit-check-30-universal-1",
+         "verified_specs": {"Piece count": "30"},
+         "relationship": "Mixed bit assortment with a holder; check profiles and lengths",
+         "source_checked_on": "2026-12-07"},
+        {"brand": "Draper", "sku": "82387", "title": "Draper Screwdriver Bit Set 32 Piece",
+         "url": "https://www.drapertools.com/product/82387/screwdriver-bit-set-32-piece/",
+         "verified_specs": {"Piece count": "32", "Shank": "1/4 inch", "Bit length": "50 mm"},
+         "relationship": "Mixed screwdriver bit assortment; check profile coverage",
+         "source_checked_on": "2026-12-07"},
+    ],
+
     "hose clip tool": [
         {"brand": "Sealey", "sku": "VS1675", "title": "Sealey Remote Action Hose Clamp Pliers",
          "url": "https://www.sealey.co.uk/interchangeable-remote-action-hose-clamp-pliers-vs1675/",
