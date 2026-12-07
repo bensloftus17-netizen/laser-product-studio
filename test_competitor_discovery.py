@@ -83,6 +83,26 @@ class CompetitorDiscoveryTests(unittest.TestCase):
         self.assertIn("like-for-like advantage is unverified", " ".join(rival["reasons_to_choose"]))
         self.assertNotIn("lower", " ".join(rival["reasons_to_choose"]))
 
+    def test_penlight_models_are_found_by_family_when_search_is_blocked(self):
+        for part in ("8597", "12345"):
+            report = finder.research_competitors(
+                {"part": part, "title": "Aluminium Rechargeable Penlight"},
+                session=SourcesOffline(), enable_ai=False,
+            )
+            self.assertEqual({row["part_number"] for row in report["results"]},
+                             {"LED126", "31098"})
+        signature = finder.tool_signature({"title": "Rechargeable Penlight"})
+        self.assertIsNotNone(finder.match_status(signature, "USB LED pen torch"))
+        self.assertIsNone(finder.match_status(signature, "Replacement pen light charger"))
+
+    def test_material_and_presentation_do_not_hide_other_tool_families(self):
+        for original, rival in (("Compact Aluminium Magnetic Pickup Tool", "Magnetic Pickup Tool"),
+                                ("Professional Heavy-Duty Oil Filter Pliers", "Oil Filter Pliers")):
+            signature = finder.tool_signature({"title": original})
+            self.assertIsNotNone(finder.match_status(signature, rival))
+            self.assertNotIn("professional", finder.search_queries(signature)[0].lower())
+            self.assertNotIn("aluminium", finder.search_queries(signature)[0].lower())
+
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
         html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>
