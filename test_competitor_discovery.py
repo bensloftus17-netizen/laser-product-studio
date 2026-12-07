@@ -59,6 +59,30 @@ class CompetitorDiscoveryTests(unittest.TestCase):
         self.assertEqual(set(rows), {"SCF8WL", "RZ1290-PM"})
         self.assertTrue(all(row["price_gbp"] is None for row in rows.values()))
 
+    def test_official_specs_supplement_search_and_partial_match_stays_labelled(self):
+        product = {"title": "Cooling System Pressure Tester", "features": ["Up to 30 psi"]}
+        signature = finder.tool_signature(product)
+        self.assertTrue(any("30 psi" in query for query in finder.search_queries(signature)))
+        self.assertTrue(any("UK" in query and "30 psi" not in query
+                            for query in finder.search_queries(signature)))
+        product = {
+            "part": "9197", "title": "Under Bonnet Work Light",
+            "source": "https://www.toolconnection.co.uk/products/9197",
+            "price": "£30.00 including VAT",
+        }
+        signature = finder.tool_signature(product)
+        row = finder._build_result("Sealey LED999 Rechargeable Work Light",
+                                   "https://www.sealey.co.uk/worklight-led999/", signature,
+                                   sku="LED999", price="55.00", vat="inc")
+        self.assertIsNone(finder.match_status(signature, "Sealey Replacement Work Light Charger"))
+        from why_choose_laser import build_why_choose_laser
+        sheet = build_why_choose_laser(product, {"laser": {"part": "9197"},
+                                      "checked_at_utc": "2026-12-07", "results": [row]})
+        rival, = sheet["competitors"]
+        self.assertIn("mounting", rival["comparison_relationship"])
+        self.assertIn("like-for-like advantage is unverified", " ".join(rival["reasons_to_choose"]))
+        self.assertNotIn("lower", " ".join(rival["reasons_to_choose"]))
+
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
         html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>

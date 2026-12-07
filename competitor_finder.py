@@ -501,6 +501,26 @@ _WORK_LIGHT = re.compile(r"\b(?:work[ -]?(?:lights?|lamps?)|inspection[ -]?(?:li
 _FAN = re.compile(r"\bfans?\b", re.I)
 
 
+# Adjacent tools must still do a documented part of the same job.
+_PARTIAL_TOOL_MATCHES = {
+    "under bonnet light": (r"\b(?:magnetic|rechargeable|cordless)\b",
+                           "portable magnetic LED workshop work light",
+                           "Provides task lighting; under-bonnet span and mounting are unverified."),
+    "work light with fan": (r"\b(?:portable|cordless|rechargeable)\b",
+                            "cordless portable LED workshop inspection light",
+                            "Provides task lighting; an integrated fan is unverified."),
+}
+
+
+def _partial_tool_match(signature, text):
+    entry = _PARTIAL_TOOL_MATCHES.get(signature["type"])
+    if not entry or not _WORK_LIGHT.search(text) or not re.search(entry[0], text):
+        return None
+    if set(_tokens(text)) & (TOKEN_EXCLUSIONS - {"mount", "battery", "clip"}):
+        return None
+    return "Lighting-only alternative — verify missing functions", entry[2]
+
+
 def tool_signature(product):
     """Every official part gets a search, with uncertainty made explicit."""
     title=clean_text(product.get("title"),200)
@@ -563,8 +583,15 @@ def tool_signature(product):
     # copy. Titles are official; fitment still requires individual review.
     fits=[v for v in VEHICLE_TERMS if re.search(
         r"(?<![a-z])"+re.escape(v)+r"(?![a-z])",title.lower())]
+    # One optional specification query supplements the broader job searches.
+    # Restrict terms to recognised units rather than copying catalogue prose.
+    feature_text = " ".join([title, *(clean_text(item, 120)
+                            for item in (product.get("features") or [])[:4])])
+    size = re.search(r"\b\d+(?:\.\d+)?\s*(?:mm|nm|psi|bar|lumens?|litres?|volts?|watts?)\b",
+                     feature_text, re.I)
     return {"type":kind,"type_terms":terms,"fitments":fits,
-            "title":title,"category_source":source}
+            "title":title,"category_source":source,
+            "search_spec":size.group() if size else ""}
 
 
 def _dynamic_match(signature, candidate):
@@ -605,10 +632,7 @@ def match_status(signature, candidate_title):
         if _FAN.search(text) and (_WORK_LIGHT.search(text) or re.search(r"\bled light\b", text)):
             return ("Combined light and fan — compare specifications",
                     "The listing describes both lighting and airflow. Compare light output, fan settings, power and mounting.")
-        if _WORK_LIGHT.search(text) and re.search(r"\b(?:portable|cordless|rechargeable)\b", text):
-            return ("Lighting-only alternative — fan not confirmed",
-                    "Comparable portable lighting. This listing does not establish an integrated fan.")
-        return None
+        return _partial_tool_match(signature, text)
     if signature["type"] == "inspection camera":
         if not _is_inspection_camera(text):
             return None
@@ -632,7 +656,7 @@ def match_status(signature, candidate_title):
     if groups:
         if not all(any(re.search(pattern,text) for pattern in group)
                    for group in groups):
-            return None
+            return _partial_tool_match(signature, text)
     elif not all(re.search(r"(?<![a-z])"+re.escape(word)+r"(?![a-z])", text)
                  for word in signature["type_terms"]):
         return None
@@ -811,6 +835,7 @@ def search_queries(signature):
             "Draper 65391 rechargeable under bonnet inspection lamp",
             "magnetic under bonnet work lamp workshop UK",
             "underhood LED engine bay inspection lamp UK",
+            _PARTIAL_TOOL_MATCHES[name][1] + " UK",
         ]
     if name=="inspection camera":
         return [
@@ -867,7 +892,12 @@ def search_queries(signature):
             "site:drapertools.com "+broad+" automotive",
         ])
     # Avoid repeated identical requests on shorter unusual tool names.
-    return list(dict.fromkeys(q[:145] for q in queries))[:9]
+    broad_queries = list(dict.fromkeys(q[:145] for q in queries))
+    if signature.get("search_spec"):
+        spec_query = f"{synonyms[0] if synonyms else broad} {signature['search_spec']} UK"
+        if spec_query not in broad_queries[:8]:
+            return [*broad_queries[:8], spec_query[:145]]
+    return broad_queries[:9]
 
 
 
@@ -1706,7 +1736,8 @@ def _ai_review(product, signature, rows, session=requests):
             if not isinstance(item,dict) or type(item.get("id")) is not int:
                 continue
             index=item["id"]
-            if 0<=index<len(rows):
+            if (0 <= index < len(rows) and
+                    not rows[index]["match_status"].startswith("Lighting-only alternative")):
                 rows[index]["match_status"]="Similar tool — technical verification required"
                 rows[index]["match_evidence"]=(
                     "AI flagged possible incompatibility; manufacturer validation required.")
