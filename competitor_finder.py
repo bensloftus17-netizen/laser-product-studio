@@ -35,7 +35,7 @@ MAX_PAGES = 18
 # Pages are retrieved only from these publicly accessible established brands
 # and UK sellers, never from free-form model text or arbitrary/internal URLs.
 APPROVED_HOSTS = (
-    "sealey.co.uk", "drapertools.com", "drapertools.co.uk",
+    "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
     "acdelco-tools.co.uk",
     "astrotools.com", "beswellpowertools.com",
     "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com", "rs-online.com",
@@ -68,6 +68,7 @@ APPROVED_HOSTS = (
     "facom.co.uk", "draper.co.uk", "brilliant-tools.com", "newenduser.co.uk",
 )
 BRANDS = (
+    ("Wheel Woolies", ("wheel woolies",)),
     ("Durofix", ("durofix",)),
     ("Condor", ("condor", "condorwerkzeug")),
     ("Wallmek", ("wallmek", "wallmektools")),
@@ -101,6 +102,14 @@ BRANDS = (
     ("Laser Tools", ("laser tools", "lasertools", "tool connection")),
 )
 TYPE_RULES = (
+    ("hose clip tool", ("hose", "clip", "remov")),
+    ("hose clip tool", ("hose", "clamp", "plier")),
+    ("breaker bar", ("breaker", "bar")),
+    ("wheel cleaning brush", ("wheel", "brush")),
+    ("air engraver", ("air", "engrav")),
+    ("air engraver", ("pneumatic", "engrav")),
+    ("metal polishing kit", ("metal", "polish", "set")),
+    ("metal polishing kit", ("metal", "polish", "kit")),
     ("pneumatic gasket scraper", ("pneumatic", "scraper")),
     ("open end torque wrench", ("torque", "wrench")),
     ("split hub spreader", ("hub", "spreader")),
@@ -242,6 +251,11 @@ IMAGE_CDN_HOSTS=(
 TYPE_SYNONYMS={
     "insulated key set": ("VDE insulated hex key set","VDE insulated Torx key set","insulated Allen star key set"),
     "hub nut socket set": ("hub nut impact socket set","axle hub socket bit set","drive shaft hub bolt socket set"),
+    "hose clip tool": ("hose clamp pliers", "hose clip removal tool"),
+    "breaker bar": ("flex head breaker bar", "extendable power bar"),
+    "wheel cleaning brush": ("alloy wheel brush kit", "wheel rim cleaning brushes"),
+    "air engraver": ("pneumatic engraving pen", "air scribe engraver"),
+    "metal polishing kit": ("drill metal buffing wheel kit", "metal polishing wheel set"),
     "pneumatic gasket scraper": (
         "air gasket scraper", "air powered gasket scraper",
         "pneumatic air scraper kit", "vibrating gasket scraper"),
@@ -299,6 +313,13 @@ TYPE_MATCH_GROUPS={
         (r"\bhub\b",r"\baxle\b",r"\bdrive[ -]?shaft\b"),
         (r"\bsockets?\b",), (r"\bset\b",r"\bkit\b",r"\d+\s*pcs?\b"),
     ),
+    "hose clip tool": ((r"\bhose\b",), (r"\b(?:clips?|clamps?)\b",),
+                       (r"\b(?:pliers?|removal|remover|tools?)\b",)),
+    "breaker bar": ((r"\b(?:breaker|flex|power)[ -]bars?\b",),),
+    "wheel cleaning brush": ((r"\b(?:wheels?|rims?)\b",), (r"\bbrush(?:es)?\b",)),
+    "air engraver": ((r"\b(?:air|pneumatic)\b",), (r"\bengrav(?:er|ing)\b",)),
+    "metal polishing kit": ((r"\b(?:polishing|buffing)\b",),
+                            (r"\b(?:wheels?|mops?|metal)\b",), (r"\b(?:sets?|kits?)\b",)),
     "pneumatic gasket scraper":((r"pneumatic|air.powered|air.scraper|air.gasket",),
                                  (r"gasket|scraper|scraping",)),
     "inspection camera":((r"borescope|boroscope|endoscope|videoscope|inspection.camera|snake.camera",),),
@@ -692,6 +713,8 @@ def match_status(signature, candidate_title):
     # same generic English tool category. Vehicle fitments are checked below.
     original_words=set(_tokens(signature["title"]))
     accessory=set(_tokens(candidate_title)) & TOKEN_EXCLUSIONS
+    if signature["type"] == "hose clip tool":
+        accessory -= {"clip", "cable"}
     if accessory and not accessory.intersection(original_words):
         return None
     fitments = signature["fitments"]

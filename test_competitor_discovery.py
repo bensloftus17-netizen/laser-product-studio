@@ -129,6 +129,21 @@ class CompetitorDiscoveryTests(unittest.TestCase):
         price_row = _comparison_rows(rival)[1]
         self.assertEqual(price_row["laser"], "Retail price unverified")
 
+    def test_catalogue_reference_families_work_for_other_part_numbers(self):
+        cases = [
+            ("Hose Clip Remover for Renault Espace", "VS1675", "Replacement hose clips"),
+            ("Twin Head Extendable Breaker Bar", "AK7318", "Replacement breaker bar head"),
+            ("Wheel Brush Set 3pc", "WW-RK3DG2", "Windscreen cleaning brush"),
+            ("Air Pencil Engraver - 50th Anniversary", "SA96", "Air engraver replacement tip"),
+            ("Contour Metal Polishing Set 5pc", "BGPW08", "Metal polish compound"),
+        ]
+        for title, model, unrelated in cases:
+            with self.subTest(title=title):
+                product = {"part": "12345", "title": title}
+                self.assertIsNone(finder.match_status(finder.tool_signature(product), unrelated))
+                report = finder.research_competitors(product, session=SourcesOffline(), enable_ai=False)
+                self.assertIn(model, {row["part_number"] for row in report["results"]})
+
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
         html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>
