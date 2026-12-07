@@ -45,6 +45,20 @@ class CompetitorDiscoveryTests(unittest.TestCase):
         with patch.object(finder, "MAX_RESULTS", 2):
             self.assertEqual([row["brand"] for row in finder._distinct(rows)], ["Draper", "Hazet"])
 
+    def test_work_light_with_fan_discovers_combined_products_and_labels_partial_matches(self):
+        title = "Multi-Function Work Lamp with Built-in 3 Speed Fan"
+        signature = finder.tool_signature({"title": title})
+        self.assertEqual(signature["type"], "work light with fan")
+        self.assertIsNone(finder.match_status(signature, "Cordless workshop fan"))
+        partial = finder.match_status(signature, "Rechargeable LED Worklight")
+        self.assertTrue(partial[0].startswith("Lighting-only alternative"))
+        report = finder.research_competitors(
+            {"part": "9476", "title": title}, session=SourcesOffline(), enable_ai=False
+        )
+        rows = {row["part_number"]: row for row in report["results"]}
+        self.assertEqual(set(rows), {"SCF8WL", "RZ1290-PM"})
+        self.assertTrue(all(row["price_gbp"] is None for row in rows.values()))
+
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
         html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>
