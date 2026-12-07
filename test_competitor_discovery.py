@@ -103,6 +103,32 @@ class CompetitorDiscoveryTests(unittest.TestCase):
             self.assertNotIn("professional", finder.search_queries(signature)[0].lower())
             self.assertNotIn("aluminium", finder.search_queries(signature)[0].lower())
 
+    def test_penlight_sheet_explains_runtime_and_confirmed_vat(self):
+        from why_choose_laser import build_why_choose_laser
+        from why_laser_comparison_poster import _comparison_rows
+        product = {
+            "part": "8597", "title": "Aluminium Rechargeable Penlight",
+            "source": "https://www.toolconnection.co.uk/products/8597",
+            "price": "£41.66 including VAT",
+            "features": ["Working time: 2 - 4 hours; charging time: 2.5 - 3 hours."],
+        }
+        signature = finder.tool_signature(product)
+        entry = finder.catalogue_references(signature["type"])[0]
+        row = finder.parse_product_page(
+            "<h1>Sealey LED126 Rechargeable Penlight</h1>"
+            "<p>Now: £13.14 Inc. VAT</p><p>List Price: £17.94 Inc. VAT</p>",
+            entry["url"], signature,
+        )
+        self.assertEqual((row["price_gbp"], row["vat_basis"]), ("13.14", "inc"))
+        row["verified_specs"].update(entry["verified_specs"])
+        sheet = build_why_choose_laser(product, {"laser": {"part": "8597"},
+                                      "checked_at_utc": "2026-12-07", "results": [row]})
+        rival, = sheet["competitors"]
+        self.assertIn("up to 4 hours versus 2 hours", rival["reasons_to_choose"][0])
+        self.assertEqual(rival["retailer_price"]["label"], "£13.14 inc VAT")
+        price_row = _comparison_rows(rival)[1]
+        self.assertEqual(price_row["laser"], "Retail price unverified")
+
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
         html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>
