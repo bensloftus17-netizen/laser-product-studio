@@ -206,6 +206,19 @@ class RichCompetitorCoverageTests(unittest.TestCase):
         self.assertEqual(merged[0]["image_url"],IMAGE)
         self.assertEqual(merged[0]["price_gbp"],"128.95")
 
+    def test_model_merge_keeps_photo_from_another_listing_of_the_exact_model(self):
+        signature = cf.tool_signature({"title": CASES["9395"][0]})
+        primary = cf._build_result(CASES["9395"][1], product_url("9395"), signature,
+                                   brand="BGS Technic", sku="12345",
+                                   verified_specs={"Capacity": "2 tonnes"})
+        alternate_url = "https://www.toolden.co.uk/wheel-bearing-tool-12345/"
+        alternate = {**primary, "url": alternate_url, "verified_specs": {},
+                     "image_url": IMAGE, "image_source": "Product JSON-LD photo"}
+        row, = cf._distinct([primary, alternate])
+        self.assertEqual(row["url"], primary["url"])
+        self.assertEqual(row["image_url"], IMAGE)
+        self.assertEqual(row["image_page_url"], alternate_url)
+
     def test_ui_displays_photos_and_explicit_product_page_link(self):
         page=studio.V7_HOME_PAGE
         self.assertIn("item.image_url",page)
