@@ -36,6 +36,7 @@ MAX_PAGES = 18
 # and UK sellers, never from free-form model text or arbitrary/internal URLs.
 APPROVED_HOSTS = (
     "sealey.co.uk", "drapertools.com", "drapertools.co.uk",
+    "acdelco-tools.co.uk",
     "astrotools.com", "beswellpowertools.com",
     "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com", "rs-online.com",
     "bgs-technic.com", "bgs-technic.de", "gedore.com",
@@ -67,6 +68,7 @@ APPROVED_HOSTS = (
     "facom.co.uk", "draper.co.uk", "brilliant-tools.com", "newenduser.co.uk",
 )
 BRANDS = (
+    ("Durofix", ("durofix",)),
     ("Condor", ("condor", "condorwerkzeug")),
     ("Wallmek", ("wallmek", "wallmektools")),
     ("VIGOR", ("vigor",)),
@@ -495,11 +497,18 @@ def _derived_type(title):
     return " ".join(words[-4:]) or "unclassified product"
 
 
+_WORK_LIGHT = re.compile(r"\b(?:work[ -]?(?:lights?|lamps?)|inspection[ -]?(?:lights?|lamps?)|floodlights?)\b", re.I)
+_FAN = re.compile(r"\bfans?\b", re.I)
+
+
 def tool_signature(product):
     """Every official part gets a search, with uncertainty made explicit."""
     title=clean_text(product.get("title"),200)
     fallback=clean_text(product.get("description"),250)
     text=re.sub(r"[^a-z0-9/ -]"," ",title.lower())
+    if _WORK_LIGHT.search(title) and _FAN.search(title):
+        return {"type":"work light with fan", "type_terms":("light", "fan"),
+                "fitments":[], "title":title, "category_source":"verified-alias-rule"}
     if _is_inspection_camera(title) or _is_inspection_camera(fallback):
         kind="inspection camera"
         source="verified-alias-rule"
@@ -590,6 +599,16 @@ def match_status(signature, candidate_title):
     """Compare broad tool families, never claim equivalent fitment/contents."""
     text = " " + re.sub(r"[^a-z0-9/ -]", " ",
                         clean_text(candidate_title, 260).lower()) + " "
+    if signature["type"] == "work light with fan":
+        if set(_tokens(text)) & (TOKEN_EXCLUSIONS - {"clip", "battery", "mount"}):
+            return None
+        if _FAN.search(text) and (_WORK_LIGHT.search(text) or re.search(r"\bled light\b", text)):
+            return ("Combined light and fan — compare specifications",
+                    "The listing describes both lighting and airflow. Compare light output, fan settings, power and mounting.")
+        if _WORK_LIGHT.search(text) and re.search(r"\b(?:portable|cordless|rechargeable)\b", text):
+            return ("Lighting-only alternative — fan not confirmed",
+                    "Comparable portable lighting. This listing does not establish an integrated fan.")
+        return None
     if signature["type"] == "inspection camera":
         if not _is_inspection_camera(text):
             return None
@@ -772,6 +791,13 @@ def search_queries(signature):
     product_title=re.sub(r"^(?:laser(?: tools)?\s+)?[a-z]*\d{3,}\b[\s:–-]*","",signature["title"],flags=re.I)
     product_title=re.split(r"\s+[-–]\s+",product_title,1)[0]
     product_title=clean_text(product_title,105)
+    if name == "work light with fan":
+        return [
+            "portable rechargeable work light with built in fan UK",
+            "portable clip fan with worklight UK Sealey SCF8WL",
+            "portable workshop fan with LED work light UK Durofix",
+            "cordless portable LED workshop inspection light UK",
+        ]
     if name == "insulated interchangeable screwdriver set":
         return [
             "VDE insulated interchangeable Torx slim bit screwdriver handle set UK",
@@ -1595,7 +1621,7 @@ def _distinct(results):
             return 3
         if status.startswith("Likely equivalent"):
             return 0
-        if "application unverified" in status:
+        if "application unverified" in status or status.startswith("Lighting-only alternative"):
             return 2
         return 1
 

@@ -1,7 +1,6 @@
 """Audited manufacturer catalogue leads for unreliable keyless search (V74).
 
-Every entry was individually researched from an official, public product page
-on 23 Nov 2026. These are bounded, dated discovery snapshots, not live
+Entries use public manufacturer or supplier product pages, with the source check date recorded per entry. These are bounded, dated discovery snapshots, not live
 retailer offers or proof of stock, price, fitment, availability or relative
 superiority. Live product page data overrides a snapshot whenever available.
 
@@ -13,6 +12,25 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "work light with fan": [
+        {
+            "brand": "Sealey", "sku": "SCF8WL",
+            "title": 'Sealey SCF8WL Portable Clip Fan with Worklight',
+            "url": "https://www.sealey.co.uk/4-speed-portable-clip-fan-with-worklight-8-scf8wl/",
+            "verified_specs": {"Functions": "Four-speed fan and worklight",
+                               "Mounting": "Clip and magnetic base"},
+            "relationship": "Combined fan and worklight",
+            "source_checked_on": "2026-12-07",
+        },
+        {
+            "brand": "Durofix", "sku": "RZ1290-PM",
+            "title": "Durofix RZ1290-PM G12 Portable Fan with LED Work Light",
+            "url": "https://acdelco-tools.co.uk/products/durofix-rz1290-pm-g12-fan-with-4ah-battery-and-charger",
+            "verified_specs": {"Lighting": "Integrated LED work light with three brightness settings"},
+            "relationship": "Combined fan and worklight; listed with battery and charger",
+            "source_checked_on": "2026-12-07",
+        },
+    ],
     "wheel bearing": [
         {
             "brand": "Condor", "sku": "5596",
