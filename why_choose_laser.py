@@ -137,6 +137,12 @@ def _official_specs(product):
                 output[_normal_key(label)] = (label, detail)
     features = " ".join(str(x) for x in product.get("features", [])
                         if isinstance(x, str))
+    runtime = re.search(r"\b(?:working|operating|run)\s*time:\s*(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*hours?\b", features, re.I)
+    if runtime:
+        output.setdefault("working time", ("Working time", f"{runtime[1]}–{runtime[2]} hours"))
+    peak = re.search(r"\bBrightness:\s*COB\s*\d+\s*[-–]\s*(\d+)\s*lumens?\b", features, re.I)
+    if peak:
+        output.setdefault("maximum light output", ("Maximum light output", f"{peak[1]} lm (COB)"))
     if re.search(r"\bvde\b.*\bstar\b.*\bscrewdriver\b", _clean(product.get("title"), 180), re.I):
         sizes = re.search(r"\bSizes:\s*([Tt0-9,& ]+)", features)
         if sizes:
@@ -262,6 +268,14 @@ def _laser_reasons(laser_rrp, rival_rrp, strengths, differences=()):
         elif saving < 0:
             higher = f"Laser's manufacturer RRP is £{-saving:,.2f} higher ({laser[2]} VAT)."
     for spec in differences:
+        if spec["attribute"] == "Working time":
+            ranges = [re.fullmatch(r"(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*hours?", spec[side], re.I)
+                      for side in ("laser", "competitor")]
+            laser_range, rival_range = ranges
+            if laser_range and rival_range and Decimal(laser_range[2]) > Decimal(rival_range[2]):
+                reasons.insert(0, f"Choose Laser if longer published runtime matters: up to "
+                               f"{laser_range[2]} hours versus {rival_range[2]} hours. "
+                               "Runtime varies by light setting.")
         if spec["attribute"] == "Included star sizes":
             laser_sizes = set(re.findall(r"\bT\d+\b", spec["laser"]))
             rival_sizes = set(re.findall(r"\bT\d+\b", spec["competitor"]))
