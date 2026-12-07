@@ -1173,6 +1173,7 @@ def _merchant_visible_price(soup, url):
         if amount and price_from_raw(amount[1]):
             return price_from_raw(amount[1]), vat, "Visible UK retailer product price"
     specs=(
+        ("sealey.co.uk", r"\bNow:\s*£\s*([\d,]+\.\d{2})\s*Inc\.\s*VAT\b", "inc"),
         # Workshopping: "Our Price £240.16 (inc VAT) £200.13 (ex VAT)"
         ("workshopping.co.uk",r"\bOur Price\s*£\s*([0-9,.]+)\s*\(inc VAT\)","inc"),
         ("mymotorworld.com",r"\bGuest Price\s*£\s*([0-9,.]+)","unknown"),

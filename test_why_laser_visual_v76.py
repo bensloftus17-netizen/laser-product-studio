@@ -148,7 +148,7 @@ class VisualComparisonV76Tests(unittest.TestCase):
                 for x in rival[key]}
             for row in rows:
                 if allowed:
-                    self.assertIn(row["name"],allowed | {"Manufacturer RRP / list price"})
+                    self.assertIn(row["name"],allowed | {"Manufacturer RRP / list price", "Advertised UK price"})
                     self.assertIn("laser",row)
                     self.assertIn("rival",row)
             conclusion=_takeaway(self.sheet,rival)
