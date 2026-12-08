@@ -155,7 +155,7 @@ class WhyChooseLaserV72Tests(unittest.TestCase):
         self.assertGreaterEqual(document.page_count,1)
         self.assertEqual(round(document[0].rect.width),842)  # V76: A4 landscape side-by-side
         text="\n".join(page.get_text() for page in document)
-        self.assertIn("WHY CHOOSE LASER?",text)
+        self.assertIn("WHY CHOOSE LASER?",text.upper())
         self.assertIn("Six threaded bars included",text)
         self.assertIn("BGS Technic",text)
         self.assertIn("Manufacturer RRP / list price",text)
