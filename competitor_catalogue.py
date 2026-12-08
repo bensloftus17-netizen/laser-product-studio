@@ -12,6 +12,14 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "EV immobiliser plug": [
+        {"brand": "Vimpex", "sku": "DIABLo",
+         "title": "Vimpex DIABLo EV Immobiliser Plug, Type 1 and Type 2",
+         "url": "https://www.vimpex.co.uk/products/detail/p401-diablo-ev-immobilser",
+         "verified_specs": {"Connectors": "Type 1 and Type 2"},
+         "relationship": "Rescue-oriented EV immobilisation device; verify compatibility and intended use",
+         "source_checked_on": "2026-12-08"},
+    ],
     "offset drive extension": [
         {"brand": "Tite-Reach", "sku": "TR38V1",
          "title": "Tite-Reach 3/8 Professional Extension Wrench",
