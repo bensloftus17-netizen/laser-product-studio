@@ -119,7 +119,8 @@ class CompetitorDiscoveryTests(unittest.TestCase):
         entry = finder.catalogue_references(signature["type"])[0]
         row = finder.parse_product_page(
             "<h1>Sealey LED126 Rechargeable Penlight</h1>"
-            "<p>Now: £13.14 Inc. VAT</p><p>List Price: £17.94 Inc. VAT</p>",
+            '<section class="productView-details"><div class="productView-price">'
+            "<p>Now: £13.14 Inc. VAT</p><p>List Price: £17.94 Inc. VAT</p></div></section>",
             entry["url"], signature,
         )
         self.assertEqual((row["price_gbp"], row["vat_basis"]), ("13.14", "inc"))
@@ -177,6 +178,19 @@ class CompetitorDiscoveryTests(unittest.TestCase):
             self.assertIn("DIABLo", {row["part_number"] for row in report["results"]})
         self.assertEqual(finder._derived_type("XYZ 2 - Ceramic Coating Thickness Tester"),
                          "ceramic coating thickness tester")
+
+    def test_sealey_price_ignores_other_product_cards_and_list_only_metadata(self):
+        url = "https://www.sealey.co.uk/aluminium-penlight-0-5w-led-led043/"
+        signature = finder.tool_signature({"title": "Rechargeable Penlight"})
+        html = """<h1>Sealey LED043 Aluminium Penlight</h1>
+        <section class="productView-details"><div class="productView-price">
+        <p>List Price: £11.94 Inc. VAT</p></div></section>
+        <meta property="product:price:currency" content="GBP">
+        <meta property="product:price:amount" content="11.94">
+        <article><p>Now: £191.94 Inc. VAT</p><p>List Price: £200.00 Inc. VAT</p></article>"""
+        row = finder.parse_product_page(html, url, signature)
+        self.assertIsNone(row["price_gbp"])
+        self.assertEqual(row["manufacturer_list_prices"], {"including": "£11.94 including VAT"})
 
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
