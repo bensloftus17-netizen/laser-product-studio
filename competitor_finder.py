@@ -36,7 +36,7 @@ MAX_PAGES = 18
 # Pages are retrieved only from these publicly accessible established brands
 # and UK sellers, never from free-form model text or arbitrary/internal URLs.
 APPROVED_HOSTS = (
-    "tite-reach.com", "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
+    "vimpex.co.uk", "tite-reach.com", "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
     "acdelco-tools.co.uk",
     "astrotools.com", "beswellpowertools.com",
     "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com", "rs-online.com",
@@ -69,6 +69,7 @@ APPROVED_HOSTS = (
     "facom.co.uk", "draper.co.uk", "brilliant-tools.com", "newenduser.co.uk",
 )
 BRANDS = (
+    ("Vimpex", ("vimpex",)),
     ("Tite-Reach", ("tite-reach", "tite reach")),
     ("Wheel Woolies", ("wheel woolies",)),
     ("Durofix", ("durofix",)),
@@ -513,7 +514,10 @@ def _derived_type(title):
                   name,1,flags=re.I)[0]
     # The material after a spaced dash is often a size/teeth/specification,
     # not the tool family itself.
-    name=re.split(r"\s+[-–]\s+",name,1)[0]
+    sections = re.split(r"\s+[-–]\s+", name, maxsplit=1)
+    name = sections[0]
+    if len(sections) == 2 and len(_tokens(name)) < 2 and len(_tokens(sections[1])) >= 2:
+        name = sections[1]
     name=re.sub(r"^\s*(?:laser\s+tools?\s*)?(?:[0-9]{3,6}\s*[-–:]\s*)?","",name,flags=re.I)
     raw=_tokens(name)
     words=[term for term in raw
@@ -559,11 +563,18 @@ _OFFSET_DRIVE = re.compile(
 _BIT_SET = re.compile(r"\b(?:(?:screwdriver |driver )?bits?[ -]+(?:sets?|kits?)|bit[ -]check)\b", re.I)
 
 
+_EV = re.compile(r"\b(?:ev|bev|phev|electric vehicles?|type[ -]2)\b", re.I)
+_EV_LOCKOUT = re.compile(r"\b(?:immobilis\w*|immobiliz\w*|drive[ -]away prevention|drive inhibit|safety lockout)\b", re.I)
+
+
 def tool_signature(product):
     """Every official part gets a search, with uncertainty made explicit."""
     title=clean_text(product.get("title"),200)
     fallback=clean_text(product.get("description"),250)
     text=re.sub(r"[^a-z0-9/ -]"," ",title.lower())
+    if _EV.search(title) and _EV_LOCKOUT.search(title) and re.search(r"\b(?:plug|connector)\b", title, re.I):
+        return {"type": "EV immobiliser plug", "type_terms": ("immobiliser", "plug"),
+                "fitments": [], "title": title, "category_source": "verified-alias-rule"}
     if _OFFSET_DRIVE.search(title) or re.search(r"\bextension ratchet\b", title, re.I) and _OFFSET_DRIVE.search(fallback):
         return {"type": "offset drive extension", "type_terms": ("extension", "drive"),
                 "fitments": [], "title": title, "category_source": "verified-alias-rule"}
@@ -675,6 +686,14 @@ def match_status(signature, candidate_title):
     """Compare broad tool families, never claim equivalent fitment/contents."""
     text = " " + re.sub(r"[^a-z0-9/ -]", " ",
                         clean_text(candidate_title, 260).lower()) + " "
+    if signature["type"] == "EV immobiliser plug":
+        if not (_EV.search(text) and _EV_LOCKOUT.search(text)
+                and re.search(r"\b(?:plug|connector)\b", text)):
+            return None
+        if re.search(r"\b(?:adaptor|adapter|replacement|spare)\b", text):
+            return None
+        return ("Similar EV immobilisation device — verify compatibility",
+                "Confirm connector type, intended use and manufacturer operating instructions.")
     if signature["type"] == "offset drive extension":
         if not _OFFSET_DRIVE.search(text) or re.search(r"\b(?:replacement|spare|adapter only|adaptor only)\b", text):
             return None
@@ -893,6 +912,9 @@ def search_queries(signature):
     product_title=re.sub(r"^(?:laser(?: tools)?\s+)?[a-z]*\d{3,}\b[\s:–-]*","",signature["title"],flags=re.I)
     product_title=re.split(r"\s+[-–]\s+",product_title,1)[0]
     product_title=clean_text(product_title,105)
+    if name == "EV immobiliser plug":
+        return ["Type 2 EV immobiliser plug UK", "electric vehicle drive inhibit connector",
+                "Type 2 EV safety lockout connector emergency response"]
     if name == "offset drive extension":
         drive = re.search(r"\b(?:1/4|3/8|1/2)\b", signature["title"])
         size = drive.group() if drive else ""
@@ -1849,7 +1871,7 @@ def _ai_review(product, signature, rows, session=requests):
                 continue
             index=item["id"]
             if (0 <= index < len(rows) and
-                    not rows[index]["match_status"].startswith("Lighting-only alternative")):
+                    not rows[index]["match_status"].startswith(("Lighting-only alternative", "Similar EV immobilisation"))):
                 rows[index]["match_status"]="Similar tool — technical verification required"
                 rows[index]["match_evidence"]=(
                     "AI flagged possible incompatibility; manufacturer validation required.")
