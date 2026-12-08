@@ -47,7 +47,9 @@ class LampSearch:
             body=(
                 "<html><head><title>"+source["name"]+"</title>"+
                 '<script type="application/ld+json">'+json.dumps(source)+
-                "</script></head><body><h1>"+source["name"]+"</h1></body></html>"
+                "</script></head><body><h1>"+source["name"]+"</h1>"
+                '<section class="productView-details"><div class="productView-price">Now: £44.90 Inc. VAT</div></section>'
+                "</body></html>"
             )
             return Response(body.encode())
         # A blocked manufacturer website should never create fake image or
@@ -127,7 +129,7 @@ class GenuineLamp9197Tests(unittest.TestCase):
         self.assertEqual(row["image_url"],PHOTO)
         self.assertEqual(row["image_source"],"Product JSON-LD photo")
         self.assertEqual(row["price_gbp"],"44.90")
-        self.assertEqual(row["price_source"],"Retailer JSON-LD product offer")
+        self.assertEqual(row["price_source"],"Visible UK retailer product price")
         self.assertEqual(row["source_type"],"retailer/manufacturer page")
         self.assertGreaterEqual(result["verified_product_pages"],1)
         self.assertGreaterEqual(result["images_found"],1)
