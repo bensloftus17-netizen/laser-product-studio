@@ -1239,6 +1239,11 @@ def _schema_price(node):
     return None
 
 
+def _sealey_primary_price_text(soup):
+    price_box = soup.select_one(".productView-details .productView-price")
+    return clean_text(price_box.get_text(" ", strip=True), 2000) if price_box else ""
+
+
 def _merchant_visible_price(soup, url):
     """Very limited, host-specific *visible* live price evidence.
 
@@ -1246,6 +1251,14 @@ def _merchant_visible_price(soup, url):
     merchants must publish GBP JSON-LD Offer data; do not OCR or guess.
     """
     host=(urlparse(url).hostname or "").lower().removeprefix("www.")
+    if host == "sealey.co.uk":
+        # Related product cards also contain "Now:" prices. Only the
+        # primary product panel establishes this model's advertised price.
+        text = _sealey_primary_price_text(soup)
+        match = re.search(r"\bNow:\s*£\s*([\d,]+\.\d{2})\s*Inc\.\s*VAT\b", text, re.I)
+        if match and price_from_raw(match[1]):
+            return price_from_raw(match[1]), "inc", "Visible UK retailer product price"
+        return None, "unknown", None
     price_tag = {
         "primetools.co.uk": 'meta[name="twitter:data1"]',
         "caswellsgroup.com": ".smallprice",
@@ -1266,7 +1279,6 @@ def _merchant_visible_price(soup, url):
         if amount and price_from_raw(amount[1]):
             return price_from_raw(amount[1]), vat, "Visible UK retailer product price"
     specs=(
-        ("sealey.co.uk", r"\bNow:\s*£\s*([\d,]+\.\d{2})\s*Inc\.\s*VAT\b", "inc"),
         # Workshopping: "Our Price £240.16 (inc VAT) £200.13 (ex VAT)"
         ("workshopping.co.uk",r"\bOur Price\s*£\s*([0-9,.]+)\s*\(inc VAT\)","inc"),
         ("mymotorworld.com",r"\bGuest Price\s*£\s*([0-9,.]+)","unknown"),
@@ -1315,7 +1327,7 @@ def _manufacturer_list_price(soup, url):
     # Retailers' list prices and JSON-LD offers never enter this field.
     if urlparse(url).hostname not in {"sealey.co.uk", "www.sealey.co.uk"}:
         return None
-    text = clean_text(soup.get_text(" ", strip=True), 100000)
+    text = _sealey_primary_price_text(soup)
     matches = re.findall(r"\bList Price:\s*£([\d,]+\.\d{2})\s+(Inc|Exc)\. VAT", text, re.I)
     return {basis: f"£{amount} {basis} VAT" for amount, vat in matches
             for basis in ("including" if vat.lower() == "inc" else "excluding",)}
@@ -1331,6 +1343,7 @@ def parse_product_page(content, url, signature):
               for tag in soup.select("h1")[:3]]
     rows=[]
     rrp=_manufacturer_list_price(soup,url)
+    is_sealey = (urlparse(url).hostname or "").removeprefix("www.") == "sealey.co.uk"
     published_specs={}
     if signature["type"]=="split hub spreader" and urlparse(url).hostname in {"sealey.co.uk","www.sealey.co.uk"}:
         description=soup.get_text(" ",strip=True)[:100000]
@@ -1347,7 +1360,7 @@ def parse_product_page(content, url, signature):
             name=clean_text(node.get("name"),220)
             brand=_schema_brand(node)
             sku=node.get("mpn") or node.get("sku")
-            price=_schema_price(node)
+            price=None if is_sealey else _schema_price(node)
             image,image_source=_page_main_image(soup,url,node.get("image"))
             result=_build_result(name,url,signature,
                 brand=brand,sku=sku,price=price,

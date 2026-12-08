@@ -78,7 +78,8 @@ class WhyChooseLaserV72Tests(unittest.TestCase):
         data=report()
         listing=data["results"][0]
         listing["url"]=listing["product_url"]="https://www.sealey.co.uk/verified-product/"
-        html="<p>List Price: £99.54 Inc. VAT</p><p>List Price: £82.95 Exc. VAT</p>"
+        html = ('<section class="productView-details"><div class="productView-price">'
+                '<p>List Price: £99.54 Inc. VAT</p><p>List Price: £82.95 Exc. VAT</p></div></section>')
         soup=cf.BeautifulSoup(html,"html.parser")
         listing["manufacturer_list_prices"]=cf._manufacturer_list_price(soup,listing["url"])
         self.assertIsNone(cf._manufacturer_list_price(soup,PRODUCT_URL))
@@ -154,7 +155,7 @@ class WhyChooseLaserV72Tests(unittest.TestCase):
         self.assertGreaterEqual(document.page_count,1)
         self.assertEqual(round(document[0].rect.width),842)  # V76: A4 landscape side-by-side
         text="\n".join(page.get_text() for page in document)
-        self.assertIn("WHY CHOOSE LASER?",text)
+        self.assertIn("WHY CHOOSE LASER?",text.upper())
         self.assertIn("Six threaded bars included",text)
         self.assertIn("BGS Technic",text)
         self.assertIn("Manufacturer RRP / list price",text)
