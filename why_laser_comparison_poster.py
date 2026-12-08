@@ -201,7 +201,7 @@ def _bullet(c,value,x,y,width,colour,maxheight=34):
     c.setFillColor(colour)
     c.circle(x+4,y+maxheight-8,2.6,stroke=0,fill=1)
     draw_text(c,value,x+13,y,width-13,maxheight,
-              size=9,bold=False,min_size=7.2)
+              size=10,bold=False,min_size=8)
 
 
 def _facts_for_competitor(sheet,rival):
@@ -301,15 +301,15 @@ def _card(c,x,y,w,h,name,title,colour,bullets,photo,source,missing_caption):
     c.rect(x,y+h-34,w,15,stroke=0,fill=1)
     draw_text(c,name,x+11,y+h-29,w-22,25,size=16,bold=True,
               colour=colors.white,min_size=10)
-    photo_x,photo_y,photo_w,photo_h=x+10,y+40,186,144
+    photo_x,photo_y,photo_w,photo_h=x+12,y+40,166,h-86
     image_or_placeholder(c,photo,photo_x,photo_y,photo_w,photo_h,missing_caption)
-    start=x+207
-    draw_text(c,title,start,y+h-78,w-218,34,
-              size=9.5,bold=True,min_size=7.2)
-    yy=y+h-116
+    start=x+190
+    draw_text(c,title,start,y+h-81,w-202,37,
+              size=11,bold=True,min_size=8.5)
+    yy=y+h-85
     for value in bullets[:2]:
-        _bullet(c,value,start,yy-25,w-218,colour,maxheight=29)
-        yy-=34
+        _bullet(c,value,start,yy-36,w-202,colour,maxheight=36)
+        yy-=40
     c.setStrokeColor(BORDER)
     c.line(x+11,y+35,x+w-11,y+35)
     c.setFillColor(colour)
@@ -319,13 +319,13 @@ def _card(c,x,y,w,h,name,title,colour,bullets,photo,source,missing_caption):
 
 
 def _table(c,rival):
-    x,y,w,h=19,56,PW-38,125
+    x,y,w,h=19,50,PW-38,143
     rows=_comparison_rows(rival)
     c.setLineWidth(.7)
     c.setStrokeColor(BORDER)
     c.setFillColor(colors.HexColor("#EDF1F6"))
     c.roundRect(x,y,w,h,6,stroke=1,fill=1)
-    labelw=193
+    labelw=176
     rest=(w-labelw)/2
     header=26
     c.setFillColor(DEEP)
@@ -355,9 +355,9 @@ def _table(c,rival):
         draw_text(c,r["name"],x+11,by+3,labelw-20,row_height-6,
                   size=10,bold=True,min_size=7.5)
         draw_text(c,r["laser"],x+labelw+10,by+3,rest-20,row_height-6,
-                  size=9.4,min_size=7)
+                  size=10.5,min_size=8.5)
         draw_text(c,r["rival"],x+labelw+rest+10,by+3,rest-20,row_height-6,
-                  size=9.4,min_size=7)
+                  size=10.5,min_size=8.5)
         if i == 0:
             _link(c, rival.get("_laser_rrp_source"), (x+labelw, by, x+labelw+rest, by+row_height))
             _link(c, rival.get("rrp_source"), (x+labelw+rest, by, x+w, by+row_height))
@@ -370,6 +370,21 @@ def _table(c,rival):
         if i<len(rows)-1:
             c.setStrokeColor(BORDER)
             c.line(x,by,x+w,by)
+
+
+def _comparison_masthead(c, name, title):
+    c.setFillColor(PAPER)
+    c.rect(0,0,PW,PH,stroke=0,fill=1)
+    c.setFillColor(DEEP)
+    c.rect(0,PH-87,PW,87,stroke=0,fill=1)
+    c.setFillColor(YELLOW)
+    c.rect(0,PH-90,PW,3,stroke=0,fill=1)
+    draw_text(c,"LASER TOOLS  /  PRODUCT COMPARISON",20,PH-22,PW-40,12,
+              size=9,bold=True,colour=YELLOW)
+    draw_text(c,name,20,PH-58,PW-40,34,size=26,bold=True,min_size=16,
+              colour=colors.white)
+    draw_text(c,clean(title,170),20,PH-83,PW-40,22,size=10.5,
+              colour=colors.HexColor("#DDEAF6"),min_size=8.5)
 
 
 def render_visual_comparison_pdf(sheet,photo_bytes=None):
@@ -400,43 +415,38 @@ def render_visual_comparison_pdf(sheet,photo_bytes=None):
         elif "photo_unavailable" not in sheet and candidate.get("image_url"):
             rival_photos[candidate.get("url")] = _genuine_rival_photo(candidate)
     if "photo_unavailable" in sheet and not sheet.get("competitors"):
-        draw_text(c, "Why Choose Laser?  " + clean(sheet.get("part"), 16),
-                  24, PH-75, PW-48, 45, size=26, bold=True)
+        _comparison_masthead(c, "Why Choose Laser?  " + clean(sheet.get("part"), 16),
+                             sheet.get("title"))
+        rounded(c,19,PH-160,PW-38,54,PALE,YELLOW,8)
         draw_text(c, "No competitor comparison with a sourced price or photo is available.",
-                  24, PH-115, PW-48, 29, size=14)
+                  31, PH-150, PW-62, 34, size=13,bold=True)
         for i, lead in enumerate(sheet["photo_unavailable"]):
-            y = PH-160-i*28
+            y = PH-203-i*39
+            rounded(c,19,y,PW-38,30,colors.white,BORDER,6)
             draw_text(c, "View source: " + clean(lead.get("brand"), 50) + " " +
-                      clean(lead.get("part_number"), 30), 24, y, PW-48, 24, bold=True)
-            _link(c, lead.get("url"), (24, y, PW-24, y+24))
+                      clean(lead.get("part_number"), 30), 31, y+5, PW-62, 19,
+                      size=11,bold=True,colour=BLUE)
+            _link(c, lead.get("url"), (19, y, PW-19, y+30))
         draw_text(c, "INTERNAL DRAFT · REVIEW BEFORE USE", 24, 20, PW-48, 15, size=9)
         c.showPage()
         c.save()
         return output.getvalue()
     for idx,rival in enumerate(rivals[:4],1):
-        c.setFillColor(PAPER)
-        c.rect(0,0,PW,PH,stroke=0,fill=1)
         name=("Laser Tools "+clean(sheet.get("part"),16)+
               " vs "+clean(rival.get("brand"),50)+" "+
               clean(rival.get("part_number"),40))
-        draw_text(c,name,20,PH-54,PW-40,40,size=26,bold=True,min_size=16)
-        draw_text(c,clean(sheet.get("title"),170)+" | evidence-based product comparison",
-                  20,PH-80,PW-40,23,size=13,bold=True,colour=MUTED)
-        draw_text(c,"INTERNAL DRAFT · MANUFACTURER SOURCE CHECK REQUIRED",
-                  20,PH-96,530,12,size=8,bold=True,colour=RED)
-        draw_text(c,"WHY CHOOSE LASER?",PW-182,PH-96,161,12,
-                  size=9,bold=True,colour=BLUE)
-        panel_y=190
+        _comparison_masthead(c,name,sheet.get("title"))
+        panel_y=202
         gap=10
         panel_w=(PW-48)/2
         left_x=19
         right_x=left_x+panel_w+gap
-        _card(c,left_x,panel_y,panel_w,223,
+        _card(c,left_x,panel_y,panel_w,207,
               "Laser Tools "+clean(sheet.get("part"),18),
               clean(sheet.get("title"),170),BLUE,
               _features(sheet),photo_bytes,laser_url,
               "OFFICIAL PRODUCT PHOTO UNAVAILABLE")
-        _card(c,right_x,panel_y,panel_w,223,
+        _card(c,right_x,panel_y,panel_w,207,
               clean(rival.get("brand"),60)+" "+clean(rival.get("part_number"),50),
               clean(rival.get("title"),170),RED,
               _facts_for_competitor(sheet,rival),
@@ -449,15 +459,10 @@ def render_visual_comparison_pdf(sheet,photo_bytes=None):
         with_name={**rival,"_laser_part":sheet.get("part"),"_laser_rrp":sheet.get("manufacturer_rrp"),
                    "_laser_rrp_source":sheet.get("rrp_source")}
         _table(c,with_name)
-        rounded(c,19,422,PW-38,72,PALE,YELLOW,8)
-        c.setFillColor(YELLOW)
-        c.circle(46,458,18,fill=1,stroke=0)
-        c.setStrokeColor(DEEP)
-        c.setLineWidth(3)
-        c.line(37,458,43,452)
-        c.line(43,452,55,467)
-        draw_text(c,_takeaway(sheet,rival),
-                  76,430,PW-110,56,size=12,bold=True,min_size=9.2)
+        rounded(c,19,419,PW-38,77,PALE,YELLOW,8)
+        draw_text(c,"Why choose Laser?",31,474,PW-62,15,size=12,bold=True,colour=DEEP)
+        draw_text(c,_takeaway(sheet,rival).removeprefix("Why choose Laser? "),
+                  31,426,PW-62,45,size=11.5,min_size=9.5)
         draw_text(c,"Manufacturer list pricing and product evidence · "+
                   clean(sheet.get("research_checked_at_utc"),40),
                   19,34,PW-38,12,size=8,colour=MUTED)
@@ -466,8 +471,8 @@ def render_visual_comparison_pdf(sheet,photo_bytes=None):
         c.setFillColor(MUTED)
         c.setFont("Helvetica",8)
         c.drawRightString(PW-19,20,str(idx)+" / "+str(min(len(rivals),4)))
-        _link(c,laser_url,(left_x, panel_y,left_x+panel_w,panel_y+223))
-        _link(c,rival.get("url"),(right_x,panel_y,right_x+panel_w,panel_y+223))
+        _link(c,laser_url,(left_x, panel_y,left_x+panel_w,panel_y+207))
+        _link(c,rival.get("url"),(right_x,panel_y,right_x+panel_w,panel_y+207))
         c.showPage()
     c.save()
     pdf = output.getvalue()
