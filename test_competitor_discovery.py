@@ -162,6 +162,22 @@ class CompetitorDiscoveryTests(unittest.TestCase):
                     report = finder.research_competitors(product, session=SourcesOffline(), enable_ai=False)
                     self.assertEqual(models, {row["part_number"] for row in report["results"]})
 
+    def test_ev_immobiliser_is_not_classified_from_charge_socket_description(self):
+        for part in ("9303", "12345"):
+            product = {
+                "part": part, "title": "EVIP 2 - Electric Vehicle Immobiliser Plug for Type 2",
+                "description": "Plugs into the Type 2 charge socket while the ignition is on.",
+            }
+            signature = finder.tool_signature(product)
+            self.assertEqual(signature["type"], "EV immobiliser plug")
+            for unrelated in ("Glow Plug Socket Set", "Socket Set 35 Piece",
+                              "Type 2 EV charging plug", "EV immobiliser plug replacement adapter"):
+                self.assertIsNone(finder.match_status(signature, unrelated))
+            report = finder.research_competitors(product, session=SourcesOffline(), enable_ai=False)
+            self.assertIn("DIABLo", {row["part_number"] for row in report["results"]})
+        self.assertEqual(finder._derived_type("XYZ 2 - Ceramic Coating Thickness Tester"),
+                         "ceramic coating thickness tester")
+
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
         html = """<h1>FAG 400 6199 10 wheel bearing mounting tool set</h1>
