@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from bs4 import BeautifulSoup
 from competitor_catalogue import catalogue_references
+from competitor_product_index import find_index_candidates
 
 SEARCH_HOST = "https://www.bing.com/search"
 SECONDARY_SEARCH_HOST = "https://html.duckduckgo.com/html/"
@@ -35,7 +36,7 @@ MAX_PAGES = 18
 # Pages are retrieved only from these publicly accessible established brands
 # and UK sellers, never from free-form model text or arbitrary/internal URLs.
 APPROVED_HOSTS = (
-    "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
+    "tite-reach.com", "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
     "acdelco-tools.co.uk",
     "astrotools.com", "beswellpowertools.com",
     "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com", "rs-online.com",
@@ -68,6 +69,7 @@ APPROVED_HOSTS = (
     "facom.co.uk", "draper.co.uk", "brilliant-tools.com", "newenduser.co.uk",
 )
 BRANDS = (
+    ("Tite-Reach", ("tite-reach", "tite reach")),
     ("Wheel Woolies", ("wheel woolies",)),
     ("Durofix", ("durofix",)),
     ("Condor", ("condor", "condorwerkzeug")),
@@ -551,11 +553,25 @@ def _partial_tool_match(signature, text):
     return "Lighting-only alternative — verify missing functions", entry[2]
 
 
+_OFFSET_DRIVE = re.compile(
+    r"\b(?:power driver extension ratchet|sideways extension ratchet|(?:offset|chain[ -]driven) extension (?:ratchet|wrench)|"
+    r"tite[ -]reach.{0,45}extension wrench|(?:offset|90[ -]degree|right[ -]angle) power[ -]tool extension)\b", re.I)
+_BIT_SET = re.compile(r"\b(?:(?:screwdriver |driver )?bits?[ -]+(?:sets?|kits?)|bit[ -]check)\b", re.I)
+
+
 def tool_signature(product):
     """Every official part gets a search, with uncertainty made explicit."""
     title=clean_text(product.get("title"),200)
     fallback=clean_text(product.get("description"),250)
     text=re.sub(r"[^a-z0-9/ -]"," ",title.lower())
+    if _OFFSET_DRIVE.search(title) or re.search(r"\bextension ratchet\b", title, re.I) and _OFFSET_DRIVE.search(fallback):
+        return {"type": "offset drive extension", "type_terms": ("extension", "drive"),
+                "fitments": [], "title": title, "category_source": "verified-alias-rule"}
+    if (_BIT_SET.search(title)
+            and not re.search(r"\b(?:drill|socket|vde|insulated|precision|spline|security|torx|star|hexagon|allen|xzn|ribe|pozidriv|phillips)\b", title, re.I)):
+        kind = "impact screwdriver bit set" if re.search(r"\bimpact\b", title, re.I) else "screwdriver bit set"
+        return {"type": kind, "type_terms": ("bit", "set"),
+                "fitments": [], "title": title, "category_source": "verified-alias-rule"}
     if _PENLIGHT.search(title):
         return {"type":"inspection penlight", "type_terms":("penlight",),
                 "fitments":[], "title":title, "category_source":"verified-alias-rule"}
@@ -659,6 +675,19 @@ def match_status(signature, candidate_title):
     """Compare broad tool families, never claim equivalent fitment/contents."""
     text = " " + re.sub(r"[^a-z0-9/ -]", " ",
                         clean_text(candidate_title, 260).lower()) + " "
+    if signature["type"] == "offset drive extension":
+        if not _OFFSET_DRIVE.search(text) or re.search(r"\b(?:replacement|spare|adapter only|adaptor only)\b", text):
+            return None
+        return ("Similar offset drive extension — compare drive and rating",
+                "Both redirect drive for restricted access. Check square-drive size, mechanism and permitted power-tool use.")
+    if signature["type"] in ("screwdriver bit set", "impact screwdriver bit set"):
+        if not _BIT_SET.search(text) or re.search(
+                r"\b(?:drill|socket|precision|vde|insulated|replacement|spare|holder only|adapter only)\b", text):
+            return None
+        if signature["type"] == "impact screwdriver bit set" and not re.search(r"\bimpact\b", text):
+            return None
+        return ("Similar screwdriver bit set — compare profiles",
+                "Compare shank size, bit profiles, lengths and impact rating before choosing.")
     if signature["type"] == "inspection penlight":
         if not _PENLIGHT.search(text) or re.search(r"\b(?:replacement|spare|charger|case only)\b", text):
             return None
@@ -693,6 +722,12 @@ def match_status(signature, candidate_title):
                 "Compare the supplied handle and bits; covered fastener profiles may differ.")
     if signature.get("category_source")=="official-title-derived":
         return _dynamic_match(signature,candidate_title)
+    if signature["type"] == "wheel cleaning brush" and re.search(
+            r"\b(?:wire|crimped|twist[ -]knot|abrasive)\b", text):
+        return None
+    if signature["type"] == "ratchet" and re.search(
+            r"\b(?:clamp|screw|brace|strap|strapper|pawl|spare|replacement)\b", text):
+        return None
     groups=TYPE_MATCH_GROUPS.get(signature["type"])
     if groups:
         if not all(any(re.search(pattern,text) for pattern in group)
@@ -858,6 +893,19 @@ def search_queries(signature):
     product_title=re.sub(r"^(?:laser(?: tools)?\s+)?[a-z]*\d{3,}\b[\s:–-]*","",signature["title"],flags=re.I)
     product_title=re.split(r"\s+[-–]\s+",product_title,1)[0]
     product_title=clean_text(product_title,105)
+    if name == "offset drive extension":
+        drive = re.search(r"\b(?:1/4|3/8|1/2)\b", signature["title"])
+        size = drive.group() if drive else ""
+        return [f"{size} offset extension wrench UK".strip(),
+                f"{size} Tite-Reach extension wrench UK".strip(),
+                f"{size} chain driven sideways extension ratchet".strip(),
+                f"{size} right angle power tool square drive extension".strip()]
+    if name == "impact screwdriver bit set":
+        return ["1/4 hex impact screwdriver bit set UK", "impact driver bit set Draper UK",
+                "impact rated screwdriver bit assortment UK"]
+    if name == "screwdriver bit set":
+        return ["1/4 hex screwdriver bit set UK", "Draper screwdriver bit assortment UK",
+                "Wera Bit-Check screwdriver bit set UK", "Sealey mixed driver bit set UK"]
     if name == "inspection penlight":
         return ["rechargeable LED pen light inspection UK",
                 "workshop LED pen torch USB UK",
@@ -1453,7 +1501,17 @@ def keyless_discovery(signature,session=requests):
             relevant_hits.append(url)
         else:
             other_hits.append(row)
-    urls.extend(relevant_hits)
+    local_hits = []
+    if not catalogue_first:
+        local_hits = find_index_candidates(
+            signature["type"], TYPE_SYNONYMS.get(signature["type"], ()),
+            signature.get("search_spec"), lambda title: match_status(signature, title),
+        )
+    # Reserve some room for search-engine results as well as the local index.
+    urls.extend(relevant_hits[:5])
+    urls.extend(row["url"] for row in local_hits)
+    urls.extend(relevant_hits[5:])
+    hits.extend(local_hits)
     urls.extend(row["url"] for row in sorted(
         other_hits, key=lambda row: not bool(match_status(signature, row["title"]))))
     candidates=[]
@@ -1471,6 +1529,7 @@ def keyless_discovery(signature,session=requests):
     # hosting request timeout. Parallelise page fetches, never redirects.
     # Keep product-relevant search order, not unordered set iteration.
     indexed_titles={r["url"]:r for r in hits}
+    local_urls = {row["url"] for row in local_hits}
     def inspect(url):
         try:
             try:
@@ -1536,12 +1595,15 @@ def keyless_discovery(signature,session=requests):
                     lead["source_type"]="unverified search-index title"
                     lead["match_status"]=(
                         "Catalogue lead — verify live product page"
-                        if curated else "Search lead — verify manufacturer page")
+                        if curated or url in local_urls else "Search lead — verify manufacturer page")
                     lead["match_evidence"]=(
                         "Published product link was independently "
                         "researched, but this server could not check today's "
                         "page, photograph, price, stock or exact specifications."
                         if curated else
+                        "Supplier sitemap lists this product URL; title is inferred from the URL, "
+                        "and the product page could not be verified."
+                        if url in local_urls else
                         "Search engine indexed a similarly named product; "
                         "the original product page could not be verified.")
                     return lead

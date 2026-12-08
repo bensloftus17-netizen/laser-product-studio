@@ -13,6 +13,9 @@ class SourcesOffline:
 
 
 class CompetitorDiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("competitor_finder.find_index_candidates", return_value=[]))
+
     def test_all_five_catalogue_models_are_found_for_matching_bearing_tools(self):
         title = "Front Wheel Bearing Kit - for Mercedes-Benz Sprinter & VW Crafter"
         for part in ("9395", "12345"):
@@ -143,6 +146,21 @@ class CompetitorDiscoveryTests(unittest.TestCase):
                 self.assertIsNone(finder.match_status(finder.tool_signature(product), unrelated))
                 report = finder.research_competitors(product, session=SourcesOffline(), enable_ai=False)
                 self.assertIn(model, {row["part_number"] for row in report["results"]})
+
+    def test_offset_drive_and_bit_family_results_when_public_search_is_blocked(self):
+        cases = [
+            ('Power Driver Extension Ratchet 3/8"D', {"TR38V1"}, "3/8 Drive Extension Bar"),
+            ("90 Degree Power Tool Extension 3/8", {"TR38V1"}, "Cordless Ratchet"),
+            ("Screwdriver Bit Set 32pc", {"82387", "05056440001"}, "Drill Bit Set 32pc"),
+            ("Impact Driver Bit Set 28pc", {"05724"}, "Standard Screwdriver Bit Set"),
+        ]
+        for title, models, unrelated in cases:
+            for part in ("9478", "12345"):
+                with self.subTest(title=title, part=part):
+                    product = {"part": part, "title": title}
+                    self.assertIsNone(finder.match_status(finder.tool_signature(product), unrelated))
+                    report = finder.research_competitors(product, session=SourcesOffline(), enable_ai=False)
+                    self.assertEqual(models, {row["part_number"] for row in report["results"]})
 
     def test_exact_autodoc_offer_uses_our_price_instead_of_rrp(self):
         signature = finder.tool_signature({"title": "Front Wheel Bearing Tool"})
