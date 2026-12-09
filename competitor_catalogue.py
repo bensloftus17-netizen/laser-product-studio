@@ -12,6 +12,15 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "impact socket set": [
+        {"brand": "Sealey", "sku": "AK5625M",
+         "title": 'Sealey Premier Impact Socket Set 16pc 1/2" Sq Drive Metric',
+         "url": "https://www.sealey.co.uk/premier-impact-socket-set-1-2-sq-drive-16pc-ak5625m/",
+         "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/products/120303/images/119964/AK5625M_DFC1261012__53993.1749470469.386.513.png?c=1",
+         "verified_specs": {"Drive": "1/2 inch", "Size range": "10–32 mm", "Piece count": "16"},
+         "relationship": "Comparable metric impact socket set; check individual sizes and socket depth",
+         "source_checked_on": "2026-12-09"},
+    ],
     "flare nut torque adaptor": [
         {"brand": "Mac Tools", "sku": "SCHBM10H",
          "title": 'Mac Tools 3/8" Drive Metric Flare Nut Crowfoot Wrench Set, 10pc',
