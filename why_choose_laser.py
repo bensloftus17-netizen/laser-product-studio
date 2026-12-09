@@ -188,7 +188,7 @@ def _rival_list_price(item, laser_rrp):
     if not isinstance(prices, dict):
         return None
     preferred = "excluding" if "excluding VAT" in (laser_rrp or "") else "including"
-    return _clean(prices.get(preferred) or prices.get("including") or prices.get("excluding"),70) or None
+    return _clean(prices.get(preferred) or prices.get("including") or prices.get("excluding") or prices.get("unknown"),70) or None
 
 
 def _capacity_advantage(differences):
