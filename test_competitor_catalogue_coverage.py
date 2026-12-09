@@ -1,0 +1,152 @@
+"""Representative official-title and catalogue evidence regression fixtures."""
+import unittest
+from unittest.mock import patch
+
+import fitz
+import requests
+
+import competitor_finder as finder
+from why_choose_laser import build_why_choose_laser, render_why_choose_laser_pdf
+
+
+# Product titles and specifications recorded from public Laser catalogues.
+SAMPLES = [
+    ("2905", "Bit Set 100pc", "screwdriver bit set",
+     "Multi-profile kit with tri-wing, torq set and tamperproof star bits.", "72055"),
+    ("2552", "Multi-Purpose Bit Set 49pc", "screwdriver bit set",
+     "25 mm bits including standard and tamperproof profiles.", "82387"),
+    ("9303", "EVIP 2 - Electric Vehicle Immobiliser Plug for Type 2",
+     "EV immobiliser plug", "Uses the vehicle Type 2 charge port.", "DIABLo"),
+    ("9395", "Front Wheel Bearing Kit - for Mercedes-Benz Sprinter & VW Crafter",
+     "wheel bearing", "Gen 2 bearing removal and installation using a workshop press.", "02-00015"),
+    ("9502", "Interchangeable VDE Star SlimBit Screwdriver - 6 bits",
+     "insulated interchangeable screwdriver set", "Star sizes T8, T9, T10, T15, T20 and T25.", "38611"),
+    ("9517", "Multi-Blade Pneumatic Scraper Kit", "pneumatic gasket scraper",
+     "Pneumatic scraper for removing old gasket material.", "1750K"),
+]
+
+
+class OfflineSources:
+    def get(self, url, **kwargs):
+        raise requests.Timeout("Deterministic catalogue fallback test")
+
+
+def sample_product(sample):
+    part, title, _, specs, _ = sample
+    return {
+        "part": part, "title": title,
+        "source": f"https://www.lasertools.co.uk/product/{part}",
+        "features": [specs],
+    }
+
+
+def research(sample):
+    return finder.research_competitors(
+        sample_product(sample), session=OfflineSources(), enable_ai=False)
+
+
+class CatalogueCoverage(unittest.TestCase):
+    def test_known_models_across_catalogue_families(self):
+        for sample in SAMPLES:
+            part, _, category, _, model = sample
+            with self.subTest(part=part):
+                report = research(sample)
+                self.assertEqual(report["laser"]["tool_type"], category)
+                rival = next(row for row in report["results"] if row["part_number"] == model)
+                self.assertEqual(rival["source_type"], "manufacturer catalogue reference")
+                self.assertTrue(finder.safe_url(rival["product_url"]))
+                self.assertTrue(rival["verified_specs"])
+
+    def test_bit_profiles_and_piece_count_prioritise_a_close_match(self):
+        signature = finder.tool_signature(sample_product(SAMPLES[0]))
+        self.assertIn("100 piece security", finder.search_queries(signature)[0])
+        results = research(SAMPLES[0])["results"]
+        self.assertEqual({row["part_number"] for row in results[:2]}, {"72055", "S0473"})
+        draper = next(row for row in results if row["part_number"] == "72055")
+        self.assertIn("tri-wing", draper["verified_specs"]["Bit profiles"])
+        self.assertEqual((draper["price_gbp"], draper["vat_basis"]), ("10.81", "inc"))
+        self.assertIn("raygrahams.com", draper["price_page_url"])
+        self.assertIn("2026-12-09", draper["price_source"])
+        self.assertEqual(finder.safe_image_url(draper["image_url"], draper["url"]), draper["image_url"])
+        self.assertIsNone(finder.match_status(signature, "100pc Metal Drill Bit Set"))
+        self.assertIsNone(finder.match_status(signature, "100pc Socket Bit Set"))
+        self.assertIsNone(finder.match_status(signature, "100pc Screwdriver Bit Holder Only"))
+
+    def test_9303_rejects_conflicting_connectors_and_unrelated_jobs(self):
+        signature = finder.tool_signature(sample_product(SAMPLES[2]))
+        for name in ["EV immobiliser plug Type 1", "Type 2 EV charging adapter", "Glow Plug Socket Set"]:
+            with self.subTest(name=name):
+                self.assertIsNone(finder.match_status(signature, name))
+        diablo = next(row for row in research(SAMPLES[2])["results"] if row["part_number"] == "DIABLo")
+        self.assertIsNone(diablo["price_gbp"])
+        self.assertIn("rescue", diablo["comparison_relationship"].lower())
+        self.assertEqual(diablo["verified_specs"]["Connectors"], "Type 1 and Type 2")
+
+    def test_9395_rejects_rear_service_and_discloses_press_method(self):
+        signature = finder.tool_signature(sample_product(SAMPLES[3]))
+        self.assertIsNone(finder.match_status(signature, "Rear Wheel Bearing Kit VW Crafter"))
+        self.assertIsNotNone(finder.match_status(
+            signature, "Wheel Bearing Tool for rear wheel drive Mercedes Sprinter VW Crafter"))
+        self.assertIn("service method", finder.match_status(
+            signature, "Front Wheel Bearing Tool Mercedes Sprinter VW Crafter")[0])
+        wallmek = next(row for row in research(SAMPLES[3])["results"] if row["part_number"] == "02-00015")
+        self.assertIn("2006–2016", wallmek["verified_specs"]["Published applications"])
+        self.assertIn("hydraulic", wallmek["verified_specs"]["Service method"])
+        self.assertIsNone(wallmek["price_gbp"])
+
+    def test_live_page_with_different_model_cannot_override_catalogue_identity(self):
+        url = "https://www.drapertools.com/product/72055/screwdriver-bit-set-100-piece/"
+        signature = finder.tool_signature(sample_product(SAMPLES[0]))
+        wrong = finder._build_result("Draper Screwdriver Bit Set 100 Piece", url, signature,
+                                     sku="72056", price="99.99", brand="Draper")
+        with patch.object(finder, "_get_product_page", side_effect=lambda source, *_:
+                          wrong if source == url else None):
+            rows = research(SAMPLES[0])["results"]
+        draper = next(row for row in rows if row["part_number"] == "72055")
+        self.assertEqual(draper["price_gbp"], "10.81")
+        self.assertEqual(draper["source_type"], "manufacturer catalogue reference")
+
+    def test_shopping_price_and_photo_require_product_source_evidence(self):
+        signature = finder.tool_signature(sample_product(SAMPLES[0]))
+        item = finder._build_result("Draper Screwdriver Bit Set 100 Piece",
+                                    "https://www.ebay.co.uk/itm/72055", signature, sku="72055",
+                                    price="0.01", price_origin="Google Shopping listing",
+                                    image_url="https://encrypted-tbn0.gstatic.com/unchecked.jpg")
+        with patch.object(finder, "shopping_search", return_value=([item], None)):
+            result = research(SAMPLES[0])
+        self.assertTrue(all(row["price_gbp"] != "0.01" for row in result["results"]))
+        self.assertTrue(all(row["image_url"] != "https://encrypted-tbn0.gstatic.com/unchecked.jpg"
+                            for row in result["results"]))
+
+    def test_pdf_keeps_price_and_clickable_sources_on_the_comparison_page(self):
+        sheet = build_why_choose_laser(sample_product(SAMPLES[0]), research(SAMPLES[0]))
+        with patch("why_laser_comparison_poster._genuine_rival_photo", return_value=None):
+            pdf = render_why_choose_laser_pdf(sheet)
+        with fitz.open(stream=pdf, filetype="pdf") as document:
+            page = document[0]
+            self.assertEqual(round(page.rect.width), 842)
+            self.assertIn("72055", page.get_text())
+            self.assertIn("£9.00–£10.81", page.get_text())
+            self.assertIn("Piece count", page.get_text())
+            self.assertTrue(any("raygrahams.com" in link.get("uri", "") for link in page.get_links()))
+            self.assertTrue(any("drapertools.com" in link.get("uri", "") for link in page.get_links()))
+            self.assertTrue(all(page.rect.contains(fitz.Rect(word[:4])) for word in page.get_text("words")))
+
+    def test_api_returns_the_same_dated_range_as_the_pdf(self):
+        import app as studio
+
+        sample = SAMPLES[0]
+        self.addCleanup(studio.COMPETITOR_REPORT_CACHE.pop, sample[0], None)
+        with patch.object(studio, "lookup", return_value=(sample_product(sample), None)), \
+             patch.object(studio, "can_start_heavy", return_value=True), \
+             patch.object(studio, "research_competitors", side_effect=lambda _: research(sample)), \
+             patch("why_laser_comparison_poster._genuine_rival_photo", return_value=None):
+            reply = studio.app.test_client().get("/api/competitors/2905?refresh=1")
+        self.assertEqual(reply.status_code, 200)
+        data = reply.get_json()
+        draper = next(row for row in data["results"] if row["part_number"] == "72055")
+        price_range = draper["retailer_price_range"]
+        self.assertEqual(price_range["label"], "£9.00–£10.81 inc VAT")
+        self.assertEqual({offer["seller"] for offer in price_range["sources"]},
+                         {"White Rose Tools", "Ray Grahams"})
+        self.assertIsNotNone(data["why_laser_pack"]["pdf_base64"])
