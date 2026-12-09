@@ -1846,7 +1846,7 @@ function renderCompetitorReport(result){
  if(rows.length){
   container.innerHTML='<div class="competitor-table-scroll"><table class="competitor-table">'+
    '<thead><tr><th>Photo</th><th>Competitor</th><th>Product listing / match</th>'+
-   '<th>UK advertised price</th><th>Evidence</th></tr></thead><tbody>'+
+   '<th>Manufacturer UK RRP</th><th>UK advertised price</th><th>Evidence</th></tr></thead><tbody>'+
    rows.map(item=>{
     const url=String(item.product_url||item.url||'');
     const trusted=url.startsWith('https://');
@@ -1865,6 +1865,13 @@ function renderCompetitorReport(result){
       :'<span class="competitor-no-photo">Photo not available from source</span>';
     const vat=item.vat_basis==='inc'?'inc VAT':item.vat_basis==='ex'?'ex VAT':'VAT unconfirmed';
     const range=item.retailer_price_range;
+    const rrp=item.manufacturer_list_prices||{};
+    const rrpSource=String(item.manufacturer_list_source||'');
+    const rrpCell='<td><strong>'+esc(rrp.including||rrp.excluding||rrp.unknown||'No verified UK RRP')+'</strong>'+
+      (rrp.including&&rrp.excluding?'<small>'+esc(rrp.excluding)+'</small>':'')+
+      (rrpSource.startsWith('https://')?
+       '<small><a href="'+esc(rrpSource)+'" target="_blank" rel="noopener noreferrer">Manufacturer source ↗</a>'+
+       (item.manufacturer_list_checked_on?' · '+esc(item.manufacturer_list_checked_on):'')+'</small>':'')+'</td>';
     const priceLinks=range ? range.sources.map(offer=>
       '<small><a href="'+esc(offer.url)+'" target="_blank" rel="noopener noreferrer">'+
        esc(offer.seller+' '+offer.price)+' ↗</a>'+
@@ -1879,7 +1886,7 @@ function renderCompetitorReport(result){
        ' — NOT live price or stock</b></small>':'')+
       (item.comparison_relationship?'<small>'+esc(item.comparison_relationship)+'</small>':'')+
       '<div class="competitor-product-action">'+productLink+'</div></td>'+
-     '<td><strong>'+esc(competitorPriceLabel(item))+'</strong>'+
+     rrpCell+'<td><strong>'+esc(competitorPriceLabel(item))+'</strong>'+
       (range?'':'<small>'+esc(item.price_gbp?vat:'No verified GBP quote')+'</small>'+
       '<small>'+esc(item.listing_condition==='Used'?'USED / PRE-OWNED PRICE':
         item.listing_condition==='New'?'New listing':
