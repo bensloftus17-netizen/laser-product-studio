@@ -41,7 +41,7 @@ from disk_campaign_store import store_campaign, StoredCampaign, _atomic_file, re
 from copy_rewriter import rewrite_copy, SUPPORTED_MODES, AUDIENCES
 from competitor_finder import research_competitors, report_csv
 from why_choose_laser import (
-    build_why_choose_laser, compact_photo, render_why_choose_laser_pdf,
+    build_why_choose_laser, compact_photo, render_why_choose_laser_pdf, retailer_price_evidence,
 )
 from why_laser_comparison_poster import prepare_photo_comparison
 from quantity_quote import quote_terms, quote_pdf, quote_totals
@@ -1808,9 +1808,9 @@ function showWhyLaserEvidencePack(pack,part){
  $('whyLaserStatus').textContent='Verified comparison ready for review. PDF export unavailable for this search; refresh competitor research to retry.';
  return true;
 }
-const competitorPriceLabel = item => item.price_gbp
+const competitorPriceLabel = item => item.retailer_price_range?.label || (item.price_gbp
  ? '£'+Number(item.price_gbp).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})
- : item.brand==='Snap-on'?'UK price not publicly verified':'Price not verified';
+ : item.brand==='Snap-on'?'UK price not publicly verified':'Price not verified');
 function renderCompetitorReport(result){
  clearWhyLaserBrowserPack();
  // Preserve a source-checked snapshot with the visible results, not in the
@@ -1864,6 +1864,13 @@ function renderCompetitorReport(result){
        '</a><small>'+esc(item.image_source||'Product photo from source')+'</small>'
       :'<span class="competitor-no-photo">Photo not available from source</span>';
     const vat=item.vat_basis==='inc'?'inc VAT':item.vat_basis==='ex'?'ex VAT':'VAT unconfirmed';
+    const range=item.retailer_price_range;
+    const priceLinks=range ? range.sources.map(offer=>
+      '<small><a href="'+esc(offer.url)+'" target="_blank" rel="noopener noreferrer">'+
+       esc(offer.seller+' '+offer.price)+' ↗</a>'+
+       (offer.checked_on?' · '+esc(offer.checked_on):'')+'</small>').join('') :
+      (String(item.price_page_url||'').startsWith('https://')?
+       '<small><a href="'+esc(item.price_page_url)+'" target="_blank" rel="noopener noreferrer">UK retailer price ↗</a></small>':'');
     return '<tr><td class="competitor-photo-cell">'+photo+'</td><td><strong>'+esc(item.brand)+'</strong><small>'+
       esc(item.part_number?'Part '+item.part_number:'Part number unconfirmed')+'</small></td>'+
      '<td><b>'+esc(item.title)+'</b><span class="competitor-match">'+
@@ -1872,16 +1879,14 @@ function renderCompetitorReport(result){
        ' — NOT live price or stock</b></small>':'')+
       (item.comparison_relationship?'<small>'+esc(item.comparison_relationship)+'</small>':'')+
       '<div class="competitor-product-action">'+productLink+'</div></td>'+
-     '<td><strong>'+esc(competitorPriceLabel(item))+'</strong><small>'+
-      esc(item.price_gbp?vat:'No verified GBP quote')+'</small>'+
+     '<td><strong>'+esc(competitorPriceLabel(item))+'</strong>'+
+      (range?'':'<small>'+esc(item.price_gbp?vat:'No verified GBP quote')+'</small>'+
       '<small>'+esc(item.listing_condition==='Used'?'USED / PRE-OWNED PRICE':
         item.listing_condition==='New'?'New listing':
         item.listing_condition==='Refurbished'?'Refurbished':'Condition not verified')+'</small>'+
-      '<small>'+esc(item.seller||'')+'</small></td>'+
+      '<small>'+esc(item.seller||'')+'</small>')+'</td>'+
      '<td>'+(trusted?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">View source ↗</a>':'No verified link')+
-      (String(item.price_page_url||'').startsWith('https://')?
-       '<small><a href="'+esc(item.price_page_url)+'" target="_blank" rel="noopener noreferrer">UK retailer price ↗</a></small>':'')+
-      '<small>'+esc(item.price_source||'Price unavailable from source')+'</small></td></tr>';
+      priceLinks+(range?'':'<small>'+esc(item.price_source||'Price unavailable from source')+'</small>')+'</td></tr>';
    }).join('')+'</tbody></table></div>';
  }else{
   container.innerHTML='<p class="competitor-empty">No matches found in the sources we could reach. Try Refresh results.</p>';
@@ -3545,6 +3550,11 @@ def find_competitor_products(part):
             product, cached_photo = lookup(
                 part, uk_url=request.args.get('uk_url') or None, text_only=True)
             report=research_competitors(product)
+            for rival in report.get("results", []):
+                if len(rival.get("retailer_offers") or []) >= 2:
+                    priced = retailer_price_evidence(rival, rival.get("product_url"))
+                    if priced and priced["low"] != priced["high"]:
+                        rival["retailer_price_range"] = priced
             # Retain only a bounded, official-source snapshot and compact
             # authentic product preview. The PDF is built from the exact same
             # time-stamped competitor report the user just reviewed.
