@@ -26,7 +26,7 @@ from reportlab.platypus import (
     KeepTogether, HRFlowable,
 )
 
-from competitor_finder import safe_url, safe_image_url
+from competitor_finder import safe_url, safe_image_url, tool_signature
 
 INK = colors.HexColor("#0B2745")
 BLUE = colors.HexColor("#006EB9")
@@ -135,6 +135,9 @@ def _official_specs(product):
             if (label and detail and not detail.startswith(("http://","https://"))
                 and not re.search(r"packaged|barcode|ean|shipping|carton",label,re.I)):
                 output[_normal_key(label)] = (label, detail)
+    count = tool_signature(product).get("bit_count")
+    if count:
+        output.setdefault("piece count", ("Piece count", str(count)))
     features = " ".join(str(x) for x in product.get("features", [])
                         if isinstance(x, str))
     runtime = re.search(r"\b(?:working|operating|run)\s*time:\s*(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*hours?\b", features, re.I)
@@ -201,7 +204,7 @@ def _capacity_advantage(differences):
     return None
 
 
-def _retailer_price_evidence(item, source_url):
+def retailer_price_evidence(item, source_url):
     """Show a range only when multiple exact-product offers share a VAT basis."""
     if item.get("listing_condition") in ("Used", "Refurbished") and not item.get("retailer_offers"):
         return None
@@ -322,7 +325,7 @@ def _verified_competitor_rows(report, product, max_rows=4):
     unique_products = set()
     items = [item for item in report.get("results") or [] if isinstance(item, dict)]
     for item in sorted(items, key=lambda row: (
-            not bool(_retailer_price_evidence(row, row.get("price_page_url") or row.get("url"))),
+            not bool(retailer_price_evidence(row, row.get("price_page_url") or row.get("url"))),
             not bool(safe_image_url(row.get("image_url"),
                                    row.get("image_page_url") or row.get("product_url") or row.get("url"))))):
         # Search-index text, unrelated product classes, and unsupported URLs
@@ -382,7 +385,7 @@ def _verified_competitor_rows(report, product, max_rows=4):
         rows.append({
             "brand": brand, "title": title,
             "manufacturer_rrp": _rival_list_price(item, product.get("price")),
-            "retailer_price": _retailer_price_evidence(item, url),
+            "retailer_price": retailer_price_evidence(item, url),
             "rrp_source": item.get("manufacturer_list_source") if safe_url(item.get("manufacturer_list_source")) else None,
             "part_number": _clean(item.get("part_number"), 60) or None,
             "url": url, "match_status": status,
