@@ -120,7 +120,7 @@ class CompetitorFinderTests(unittest.TestCase):
         self.assertIn("sprinter",signature["fitments"])
         self.assertIn("crafter",signature["fitments"])
         likely=cf.match_status(signature,TITLE)
-        self.assertIn("Likely equivalent",likely[0])
+        self.assertIn("Overlapping applications",likely[0])
         self.assertIn("verify",likely[0].lower())
         partial=cf.match_status(signature,"Sealey Wheel Bearing Puller for Mercedes Sprinter")
         self.assertIn("coverage differs",partial[0])
