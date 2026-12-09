@@ -49,7 +49,7 @@ from customer_campaign import demo_video, publish_offer, read_offer
 
 V7_HOME_PAGE = r'''
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laser Product Studio | Official product data to marketing assets</title>
-<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes">
+<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes-competitor-packshot">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" class="hub-icon-sprite" aria-hidden="true" focusable="false">
  <symbol id="hub-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
@@ -1837,12 +1837,21 @@ function renderCompetitorReport(result){
   ' · '+priced+' with advertised UK prices'+
   ' · checked '+new Date(result.checked_at_utc).toLocaleString('en-GB')+
   (result.cached?' · cached research':' · fresh research');
- stats.textContent='Research category: '+String(result.laser.tool_type||'tool')+
+ const laser=result.laser;
+ const officialLink=String(laser.source||'');
+ const rrpLink=String(laser.price_source||'');
+ const laserPhoto=inline?.photo_base64;
+ stats.innerHTML='<div class="competitor-laser-product">'+
+  (laserPhoto?'<img src="data:image/jpeg;base64,'+esc(laserPhoto)+'" alt="Official Laser product photo">':
+   '<span>Official photo unavailable</span>')+
+  '<div><strong>Laser '+esc(laser.part)+' · '+esc(laser.title||'')+'</strong>'+
+  '<div>Manufacturer UK RRP · '+esc(laser.price||'No verified UK RRP')+'</div>'+
+  (officialLink.startsWith('https://')?'<a href="'+esc(officialLink)+'" target="_blank" rel="noopener noreferrer">Official product ↗</a>':'')+
+  (laser.price&&rrpLink.startsWith('https://')?' · <a href="'+esc(rrpLink)+'" target="_blank" rel="noopener noreferrer">RRP source ↗</a>':'')+
+  '</div></div><small>'+esc('Research category: '+String(result.laser.tool_type||'tool')+
   (result.laser.category_source==='official-title-derived'?
    ' (derived from official title; function not yet verified)':'')+
-  ' · Laser '+String(result.laser.title||'')+
-  ' · Official Laser UK RRP: '+String(result.laser.price||'Not verified')+
-  ' · '+String(result.ai_matching||'Technical review required');
+  ' · '+String(result.ai_matching||'Technical review required'))+'</small>';
  if(rows.length){
   container.innerHTML='<div class="competitor-table-scroll"><table class="competitor-table">'+
    '<thead><tr><th>Photo</th><th>Competitor</th><th>Product listing / match</th>'+
@@ -1852,6 +1861,7 @@ function renderCompetitorReport(result){
     const trusted=url.startsWith('https://');
     const imageUrl=String(item.image_url||'');
     const photoTrusted=imageUrl.startsWith('https://');
+    const photoPage=String(item.image_page_url||'').startsWith('https://')?item.image_page_url:url;
     const lead=item.source_type==='unverified search-index title';
     const catalogueRef=item.source_type==='manufacturer catalogue reference';
     const productLink=trusted
@@ -1859,7 +1869,7 @@ function renderCompetitorReport(result){
         (lead?'Open search lead ↗':'View competitor product ↗')+'</a>'
       :'Product page unavailable';
     const photo=photoTrusted
-      ?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="View '+esc(item.title)+' on source website">'+
+      ?'<a href="'+esc(photoPage)+'" target="_blank" rel="noopener noreferrer" aria-label="View '+esc(item.title)+' on source website">'+
        '<img src="'+esc(imageUrl)+'" loading="lazy" decoding="async" alt="'+esc(item.brand)+' '+esc(item.title)+' genuine listing photograph">'+
        '</a><small>'+esc(item.image_source||'Product photo from source')+'</small>'
       :'<span class="competitor-no-photo">Photo not available from source</span>';
@@ -3513,6 +3523,40 @@ COMPETITOR_REPORT_BUSY=threading.BoundedSemaphore(value=1)
 COMPETITOR_REPORT_TTL=20*60
 
 
+def _competitor_laser_photo(product, cached_photo, session=requests):
+    """Load a small official packshot without invoking the campaign gallery."""
+    preview = compact_photo(cached_photo)
+    if preview:
+        return preview, product.get("photo_source") or product.get("source")
+    deadline = time.monotonic() + 5
+    for url in (product.get("image_candidates") or [])[:3]:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        if not authorized_url(url):
+            continue
+        try:
+            with session.get(url, headers=HEADERS, stream=True, allow_redirects=False,
+                             timeout=min(2, remaining)) as response:
+                if response.status_code != 200:
+                    continue
+                blob = bytearray()
+                for chunk in response.iter_content(32768):
+                    blob.extend(chunk)
+                    if len(blob) > 1_500_000 or time.monotonic() >= deadline:
+                        break
+                else:
+                    with Image.open(io.BytesIO(blob)) as image:
+                        if image.width * image.height > 4_000_000:
+                            continue
+                    preview = compact_photo(blob)
+                    if preview:
+                        return preview, url
+        except (requests.RequestException, OSError, ValueError):
+            continue
+    return None, None
+
+
 @app.get('/api/competitors/<part>')
 def find_competitor_products(part):
     """Source-linked UK alternatives, not a promise of interchangeability."""
@@ -3552,8 +3596,8 @@ def find_competitor_products(part):
             # lookup() independently verifies official UK source facts and
             # manufacturer authenticity. No price or feature can be invented
             # from a scraped competitor search result.
-            # Price research needs official text. Only reuse artwork already
-            # held by the product cache for the optional comparison image.
+            # Keep the official lookup text-only. The report uses a separately
+            # bounded packshot fetch instead of the campaign image pipeline.
             product, cached_photo = lookup(
                 part, uk_url=request.args.get('uk_url') or None, text_only=True)
             report=research_competitors(product)
@@ -3573,7 +3617,10 @@ def find_competitor_products(part):
                 "specs":dict(list((product.get("specs") or {}).items())[:40])
                     if isinstance(product.get("specs"),dict) else {},
             }
-            tiny_photo=compact_photo(cached_photo)
+            tiny_photo, photo_source = _competitor_laser_photo(product, cached_photo)
+            laser_photo_base64 = base64.b64encode(tiny_photo).decode("ascii") if tiny_photo else None
+            report["laser"].update(price_source=source_snapshot["price_source"],
+                                   photo_source=photo_source)
             # Render Free suspends and restarts its worker, destroying this
             # process-local report cache. Prepare the actual source-linked
             # sales sheet and its small, genuine-photo PDF DURING the verified
@@ -3584,9 +3631,7 @@ def find_competitor_products(part):
                 report['why_laser_pack']={
                     'sheet':verified_sheet,
                     'pdf_base64':None,
-                    'photo_base64':(
-                        base64.b64encode(tiny_photo).decode('ascii')
-                        if tiny_photo else None),
+                    'photo_base64': laser_photo_base64,
                     'prepared_from':'same-source-checked-competitor-research',
                     'review_required':True,
                 }
@@ -3608,6 +3653,7 @@ def find_competitor_products(part):
                 report['why_laser_pack']={
                     'sheet':None, 'pdf_base64':None,
                     'error':'Sales evidence not prepared; refresh competitor research.',
+                    'photo_base64': laser_photo_base64,
                 }
             with COMPETITOR_REPORT_LOCK:
                 now=time.time()
