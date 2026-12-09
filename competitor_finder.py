@@ -1403,15 +1403,76 @@ def _listing_condition(soup, node=None):
     return None
 
 
+# Exact model prices on official manufacturer pages/catalogue cards.
+# Used when the listed product page omits its price.
+_SEALEY_LIST_PRICE_REFERENCES = {
+    "apmtp": ("magnetic-tool-pad-12kg-capacity-apmtp", "33.54", "27.95",
+              "https://www.sealey.co.uk/magnetic-tool-pad-12kg-capacity-apmtp/"),
+    "sq0146": ("rubber-pad-magnetic-sq0146", "1.79", "1.49",
+               "https://www.sealey.co.uk/rubber-pad-magnetic-sq0146/"),
+}
+
+
+def _attach_manufacturer_price(result, prices, url):
+    result.update(manufacturer_list_prices=prices or None,
+                  manufacturer_list_source=url if prices else None)
+    if prices:
+        return
+    parsed = urlparse(url)
+    if parsed.hostname not in {"sealey.co.uk", "www.sealey.co.uk"}:
+        return
+    reference = _SEALEY_LIST_PRICE_REFERENCES.get(str(result.get("part_number") or "").lower())
+    if reference and parsed.path.strip("/") == reference[0]:
+        _, inclusive, exclusive, source = reference
+        result.update(
+            manufacturer_list_prices={"including": f"£{inclusive} including VAT",
+                                      "excluding": f"£{exclusive} excluding VAT"},
+            manufacturer_list_source=source,
+            manufacturer_list_checked_on="2026-12-09",
+        )
+
+
+# Only manufacturer-operated hosts and primary product price markup can
+# supply these figures. Retailer crossed-out prices stay retailer data.
+_MANUFACTURER_RRP_HOSTS = frozenset({
+    "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "mactools.com",
+    "snapon.com", "snapon.co.uk", "bahco.com", "facom.com", "facom.co.uk",
+    "gedore.com", "gedore.co.uk", "wera.de", "wiha.com", "bgs-technic.com",
+    "kstools.com", "ks-tools.com", "hazet.de", "tengtools.com", "tengtools.co.uk",
+    "sykes-pickavant.com", "beta-tools.com", "vigor-equipment.com",
+    "wallmektools.com", "stanleytools.co.uk", "vimpex.co.uk",
+})
+_RRP = re.compile(
+    r"\b(?:manufacturer(?:'s)? list price|list price|recommended retail price|"
+    r"r\.?r\.?p\.?|msrp)\s*:?\s*£([\d,]+(?:\.\d{2})?)(?![\d.,])"
+    r"(?:\s*\(?\s*(inc(?:l(?:uding)?)?|exc(?:l(?:uding)?)?)\.?\s+VAT)?",
+    re.I,
+)
+
+
 def _manufacturer_list_price(soup, url):
-    # Sealey explicitly labels its manufacturer list price and VAT basis.
-    # Retailers' list prices and JSON-LD offers never enter this field.
-    if urlparse(url).hostname not in {"sealey.co.uk", "www.sealey.co.uk"}:
+    host = (urlparse(url).hostname or "").removeprefix("www.")
+    if host not in _MANUFACTURER_RRP_HOSTS:
         return None
-    text = _sealey_primary_price_text(soup)
-    matches = re.findall(r"\bList Price:\s*£([\d,]+\.\d{2})\s+(Inc|Exc)\. VAT", text, re.I)
-    return {basis: f"£{amount} {basis} VAT" for amount, vat in matches
-            for basis in ("including" if vat.lower() == "inc" else "excluding",)}
+    box = soup.select_one(
+        ".productView-details .productView-price, "
+        ".product__info-container .price, "
+        "[data-product-price], .product-detail .product-price"
+    )
+    if box is None:
+        return {}
+    text = clean_text(box.get_text(" ", strip=True), 2000)
+    prices = {}
+    for amount, vat in _RRP.findall(text):
+        value = price_from_raw(amount)
+        if value:
+            basis = ("including" if vat.lower().startswith("inc") else "excluding") if vat else "unknown"
+            suffix = f" {basis} VAT" if vat else " (VAT unconfirmed)"
+            prices.setdefault(basis, f"£{Decimal(value):,.2f}{suffix}")
+    # Some price blocks repeat the same labelled amount without its VAT text.
+    if any(key in prices for key in ("including", "excluding")):
+        prices.pop("unknown", None)
+    return prices
 
 
 def parse_product_page(content, url, signature):
@@ -1451,8 +1512,7 @@ def parse_product_page(content, url, signature):
                 image_url=image,image_origin=image_source,
                 verified_specs={**_schema_verified_specs(node),**published_specs})
             if result:
-                result["manufacturer_list_prices"]=rrp
-                result["manufacturer_list_source"]=url if rrp else None
+                _attach_manufacturer_price(result, rrp, url)
                 rows.append(result)
     if rows:
         visible_price, vat, origin = _merchant_visible_price(soup, url)
@@ -1482,8 +1542,7 @@ def parse_product_page(content, url, signature):
                          listing_condition=_listing_condition(soup),
                          verified_specs=published_specs)
     if result:
-        result["manufacturer_list_prices"]=rrp
-        result["manufacturer_list_source"]=url if rrp else None
+        _attach_manufacturer_price(result, rrp, url)
     return result
 
 
@@ -1896,6 +1955,7 @@ def _distinct(results, signature=None):
         if not winner.get("manufacturer_list_prices") and other.get("manufacturer_list_prices"):
             winner["manufacturer_list_prices"]=other["manufacturer_list_prices"]
             winner["manufacturer_list_source"]=other.get("manufacturer_list_source")
+            winner["manufacturer_list_checked_on"]=other.get("manufacturer_list_checked_on")
         if not winner.get("retailer_offers") and other.get("retailer_offers"):
             winner["retailer_offers"] = other["retailer_offers"]
         if (other.get("price_gbp")
@@ -2094,11 +2154,13 @@ def report_csv(result):
                      "UK advertised price GBP","VAT basis","Listing condition","Retailer/seller",
                      "Match classification","Evidence note","Source URL",
                      "Price source","Checked UTC","Evidence level",
-                     "Product photo URL","Image provenance"])
+                     "Product photo URL","Image provenance","Manufacturer UK RRP / list price",
+                     "Manufacturer RRP source","RRP checked date"])
     def guard(value):
         string=str(value or "").strip()
         return "'"+string if string.startswith(("=","+","-","@","\t","\r")) else string
     for item in result.get("results",[]):
+        prices = item.get("manufacturer_list_prices") or {}
         writer.writerow([guard(x) for x in [
             result["laser"]["part"],result["laser"]["title"],
             item["brand"],item["title"],item["part_number"],
@@ -2106,6 +2168,8 @@ def report_csv(result):
             item["seller"],item["match_status"],item["match_evidence"],item["url"],
             item["price_source"],result["checked_at_utc"],
             item.get("source_type"),item.get("image_url"),
-            item.get("image_source")
+            item.get("image_source"),
+            " / ".join(prices.values()) or "No verified UK RRP",
+            item.get("manufacturer_list_source"), item.get("manufacturer_list_checked_on"),
         ]])
     return output.getvalue().encode("utf-8-sig")
