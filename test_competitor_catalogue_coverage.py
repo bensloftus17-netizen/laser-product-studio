@@ -199,3 +199,60 @@ class CatalogueCoverage(unittest.TestCase):
         self.assertEqual(signature["category_source"], "official-title-derived")
         self.assertIsNone(finder.match_status(signature, "Coolant Hose Adaptor"))
         self.assertIsNotNone(finder.match_status(signature, "Coolant Vacuum Filling Adapter"))
+
+    def test_9519_manufacturer_list_price_from_exact_sealey_catalogue_entry(self):
+        signature = finder.tool_signature({"title": "Foldable Magnetic Pad - 50th Anniversary"})
+        content = b"""<h1>Magnetic Tool Pad 12kg Capacity [APMTP]</h1>
+        <script type="application/ld+json">
+        {"@type":"Product","name":"Magnetic Tool Pad 12kg Capacity [APMTP]","sku":"APMTP"}
+        </script>"""
+        source = "https://www.sealey.co.uk/magnetic-tool-pad-12kg-capacity-apmtp/"
+        row = finder.parse_product_page(content, source, signature)
+        self.assertEqual(row["manufacturer_list_prices"],
+                         {"including": "£33.54 including VAT", "excluding": "£27.95 excluding VAT"})
+        self.assertEqual(row["manufacturer_list_source"], source)
+        self.assertEqual(row["manufacturer_list_checked_on"], "2026-12-09")
+        self.assertIsNone(row["price_gbp"])
+        wrong = finder.parse_product_page(content.replace(b'"sku":"APMTP"', b'"sku":"OTHER"'),
+                                          source, signature)
+        self.assertIsNone(wrong["manufacturer_list_prices"])
+        report = {"results": [row, wrong],
+                  "laser": {"part": "9519", "title": "Foldable Magnetic Pad"},
+                  "checked_at_utc": "2026-12-09"}
+        export = finder.report_csv(report).decode("utf-8-sig")
+        self.assertIn("£33.54 including VAT", export)
+        self.assertIn("No verified UK RRP", export)
+
+    def test_competitor_table_includes_a_dedicated_rrp_column(self):
+        from pathlib import Path
+
+        source = Path(__file__).with_name("app.py").read_text()
+        self.assertIn("<th>Manufacturer UK RRP</th><th>UK advertised price</th>", source)
+        self.assertIn("rrp.including||rrp.excluding||rrp.unknown||'No verified UK RRP'", source)
+
+    def test_manufacturer_rrp_detection_is_not_tied_to_a_brand_or_a_tool_family(self):
+        from bs4 import BeautifulSoup
+
+        scenarios = [
+            ("https://www.drapertools.com/product/72055/",
+             '<div class="productView-details"><div class="productView-price">'
+             'Recommended retail price £20.00 including VAT</div></div>',
+             {"including": "£20.00 including VAT"}),
+            ("https://www.mactools.com/products/schbm10h",
+             '<div class="product__info-container"><div class="price">RRP £150.00</div></div>',
+             {"unknown": "£150.00 (VAT unconfirmed)"}),
+            ("https://www.mactools.com/products/schbm10h",
+             '<div class="product__info-container"><div class="price">MSRP $314.99</div></div>',
+             {}),
+            ("https://www.drapertools.com/product/72055/",
+             '<div class="productView-details"><div class="productView-price">'
+             'Our price £12 inc VAT</div></div><aside>RRP £40 inc VAT</aside>',
+             {}),
+            ("https://www.toolden.co.uk/example",
+             '<div data-product-price>RRP £20.00 inc VAT</div>',
+             None),
+        ]
+        for url, html, expected in scenarios:
+            with self.subTest(url=url, expected=expected):
+                self.assertEqual(finder._manufacturer_list_price(
+                    BeautifulSoup(html, "html.parser"), url), expected)
