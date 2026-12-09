@@ -150,3 +150,52 @@ class CatalogueCoverage(unittest.TestCase):
         self.assertEqual({offer["seller"] for offer in price_range["sources"]},
                          {"White Rose Tools", "Ray Grahams"})
         self.assertIsNotNone(data["why_laser_pack"]["pdf_base64"])
+
+    def test_8977_only_returns_tools_for_flare_nuts(self):
+        product = {
+            "part": "8977",
+            "title": 'Flare Nut Torque Adaptor Set 3/8"D 10pc',
+            "features": ['3/8"D x Bi-Hex (12pt) profile; length range: 68–76mm.',
+                         "Sizes: 10mm through 19mm."],
+        }
+        signature = finder.tool_signature(product)
+        self.assertEqual(signature["type"], "flare nut torque adaptor")
+        self.assertEqual(signature["drive"], "3/8")
+        self.assertTrue(any("crowfoot" in query for query in finder.search_queries(signature)))
+        false_matches = [
+            ('1/4" BSP Male Nut PCL Euro Coupling Adaptor (Sold Loose)',
+             "https://www.drapertools.com/product/54415/"),
+            ('1/8" BSP Male Nut PCL Euro Coupling Adaptor (Sold Loose)',
+             "https://www.drapertools.com/product/54414/"),
+            ("Adaptor nut [SMIG180V3.14L]", "https://www.sealey.co.uk/adapter-nut/"),
+            ("Rivet Nut Adaptor Drill Powered [DRA02]", "https://www.sealey.co.uk/drill-rivet-nut/"),
+        ]
+        for title, url in false_matches:
+            with self.subTest(title=title):
+                self.assertIsNone(finder.match_status(signature, title))
+                self.assertIsNone(finder.parse_product_page(
+                    f"<html><h1>{title}</h1></html>".encode(), url, signature))
+        for title in ['1/2" Drive Metric Flare Nut Crowfoot Set',
+                      '3/8" Drive SAE Flare Nut Crowfoot Set',
+                      '3/8" Drive Metric Flare Nut Crowfoot Wrench',
+                      "Metric Flare Nut Spanner Set"]:
+            self.assertIsNone(finder.match_status(signature, title), title)
+        leads = [{"title": title, "url": url} for title, url in false_matches]
+        with patch.object(finder, "rss_search", return_value=(leads, [])):
+            report = finder.research_competitors(product, session=OfflineSources(), enable_ai=False)
+        self.assertTrue(report["results"])
+        self.assertEqual([row["part_number"] for row in report["results"]
+                          if row["source_type"] == "manufacturer catalogue reference"],
+                         ["SCHBM10H"])
+        mac = next(row for row in report["results"] if row["part_number"] == "SCHBM10H")
+        self.assertTrue(mac["image_url"])
+        self.assertIsNone(mac["price_gbp"])
+        self.assertIn("shorter geometry", mac["comparison_relationship"])
+        self.assertFalse({row["url"] for row in report["results"]} &
+                         {url for _, url in false_matches})
+
+    def test_derived_adaptor_matches_need_the_functional_qualifiers(self):
+        signature = finder.tool_signature({"title": "Coolant Vacuum Filling Adaptor"})
+        self.assertEqual(signature["category_source"], "official-title-derived")
+        self.assertIsNone(finder.match_status(signature, "Coolant Hose Adaptor"))
+        self.assertIsNotNone(finder.match_status(signature, "Coolant Vacuum Filling Adapter"))
