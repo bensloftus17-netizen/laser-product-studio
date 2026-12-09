@@ -40,7 +40,7 @@ from campaign_hub import build_campaign
 from disk_campaign_store import store_campaign, StoredCampaign, _atomic_file, reopen_campaign
 from copy_rewriter import rewrite_copy, SUPPORTED_MODES, AUDIENCES
 from competitor_finder import research_competitors, report_csv
-from launch_watch import launch_feed
+from launch_watch import launch_feed, snapshot_feed
 from why_choose_laser import (
     build_why_choose_laser, compact_photo, render_why_choose_laser_pdf, retailer_price_evidence,
 )
@@ -50,7 +50,7 @@ from customer_campaign import demo_video, publish_offer, read_offer
 
 V7_HOME_PAGE = r'''
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laser Product Studio | Official product data to marketing assets</title>
-<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes-competitor-packshot-launch-watch">
+<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes-competitor-packshot-launch-watch-v2">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" class="hub-icon-sprite" aria-hidden="true" focusable="false">
  <symbol id="hub-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
@@ -143,8 +143,9 @@ V7_HOME_PAGE = r'''
 <section id="launchWatch" class="saved-promotions studio-tool-view" hidden aria-labelledby="launchWatchTitle">
  <div class="saved-heading">
   <div><h2 id="launchWatchTitle">Competitor Launch Watch</h2><p>New tools announced or listed by public manufacturer sources.</p></div>
-  <button id="launchScan" type="button">Scan public catalogues</button>
+  <button id="launchScan" type="button" class="secondary">Scan public catalogues</button>
  </div>
+ <script id="launchSnapshot" type="application/json">{{ launch_snapshot | tojson }}</script>
  <div class="launch-filters">
   <label>Brand <select id="launchBrand"><option value="">All brands</option><option>Sealey</option><option>Draper</option><option>Snap-on</option></select></label>
   <label>Status <select id="launchStatusFilter"><option value="open">Needs review</option><option value="all">All listings</option><option value="reviewed">Reviewed</option></select></label>
@@ -2427,7 +2428,7 @@ $('studioMobileWorkspace').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',showStudioView);
 showStudioView();
-</script><script src="/static/launch_watch.js"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
+</script><script src="/static/launch_watch.js?v=2"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
 
 '''
 
@@ -3493,7 +3494,7 @@ def require_studio_owner():
 
 @app.get('/')
 def home():
-    return render_template_string(V7_HOME_PAGE)
+    return render_template_string(V7_HOME_PAGE, launch_snapshot=snapshot_feed())
 
 @app.after_request
 def no_cache_for_drafts(response):
