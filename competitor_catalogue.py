@@ -12,6 +12,15 @@ from copy import deepcopy
 
 CHECKED_DATE = "2026-11-23"
 REFERENCES = {
+    "flare nut torque adaptor": [
+        {"brand": "Mac Tools", "sku": "SCHBM10H",
+         "title": 'Mac Tools 3/8" Drive Metric Flare Nut Crowfoot Wrench Set, 10pc',
+         "url": "https://www.mactools.com/products/schbm10h",
+         "image_url": "https://www.mactools.com/cdn/shop/files/36b7385d2d5503ebd9c4535626914e61f3cad5e0.jpg?v=1776186857",
+         "verified_specs": {"Drive": "3/8 inch", "Size range": "9–18 mm", "Piece count": "10"},
+         "relationship": "Related flare-nut crowfoot set; shorter geometry and 9–18 mm coverage differ from Laser's 10–19 mm extensions",
+         "source_checked_on": "2026-12-09"},
+    ],
     "EV immobiliser plug": [
         {"brand": "Vimpex", "sku": "DIABLo",
          "title": "Vimpex DIABLo EV Immobiliser Plug, Type 1 and Type 2",
