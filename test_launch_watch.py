@@ -31,8 +31,11 @@ class LaunchWatchTests(unittest.TestCase):
     def test_source_failure_keeps_dated_announcements_and_exposes_warning(self):
         with patch("launch_watch._download_catalogue", side_effect=ValueError):
             report = scan_launches()
-        self.assertEqual({row["brand"] for row in report["results"]}, {"Snap-on"})
-        self.assertEqual(report["results"][0]["date"], "2026-10-19")
+        self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on"})
+        dated = next(row for row in report["results"] if row["brand"] == "Snap-on")
+        self.assertEqual(dated["date"], "2026-10-19")
+        self.assertTrue(any("2026-12-09" in row["evidence"] for row in report["results"]
+                            if row["brand"] == "Draper"))
         self.assertEqual(len(report["warnings"]), 2)
 
     def test_api_returns_launch_report(self):
@@ -42,3 +45,15 @@ class LaunchWatchTests(unittest.TestCase):
             response = studio.app.test_client().get("/api/launch-watch")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"results": [], "warnings": []})
+
+
+    def test_home_contains_source_linked_sealey_and_draper_before_live_scan(self):
+        import app as studio
+        from bs4 import BeautifulSoup
+        import json
+
+        response = studio.app.test_client().get("/")
+        page = BeautifulSoup(response.data, "html.parser")
+        snapshot = json.loads(page.select_one("#launchSnapshot").string)
+        self.assertIn("Draper", {row["brand"] for row in snapshot["results"]})
+        self.assertIn("Sealey", {row["brand"] for row in snapshot["results"]})
