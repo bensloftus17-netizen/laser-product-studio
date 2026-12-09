@@ -1769,3 +1769,8 @@ body{background:#eef4fb;color:#102744;min-width:320px}
 #launchDetail img{display:block;width:160px;height:120px;object-fit:contain}
 #launchDetail a{margin-right:12px}
 @media(max-width:680px){.launch-grid{grid-template-columns:1fr}}
+
+#launchWatch .launch-filters,#launchStatus,#launchWatch .launch-grid{margin-left:18px;margin-right:18px}
+#launchWatch .launch-grid{margin-bottom:18px}
+#launchWatch .launch-filters label{display:flex;align-items:center;gap:6px;font-weight:600}
+#launchWatch select{padding:6px 8px;border:1px solid #a3b8c9;border-radius:6px;background:#fff;color:#163956}
