@@ -256,3 +256,76 @@ class CatalogueCoverage(unittest.TestCase):
             with self.subTest(url=url, expected=expected):
                 self.assertEqual(finder._manufacturer_list_price(
                     BeautifulSoup(html, "html.parser"), url), expected)
+
+    def test_6648_keeps_impact_sockets_and_finds_sealey_list_price(self):
+        product = {"part": "6648", "title": 'Impact Socket Set 1/2"D 18pc',
+                   "features": ["Metric sockets from 10mm to 32mm"]}
+        signature = finder.tool_signature(product)
+        self.assertEqual(signature["type"], "impact socket set")
+        for wrong in ("Glow Plug Socket Set 3pc [SX4033]",
+                      "Draper Glow Plug Socket Set (3 Piece)",
+                      "Window Socket Set 6pc [SX0412]",
+                      "Sealey Impact Socket Set 3/8 Sq Drive 32 Pieces",
+                      '1/2" Drive Impact Socket Set SAE'):
+            self.assertIsNone(finder.match_status(signature, wrong), wrong)
+        self.assertIsNotNone(finder.match_status(
+            signature, 'Draper HI-TORQ Impact Socket Set, 3/8" & 1/2" Sq. Dr. (32 Piece)'))
+        report = finder.research_competitors(product, session=OfflineSources(), enable_ai=False)
+        sealey = next(row for row in report["results"] if row["part_number"] == "AK5625M")
+        self.assertEqual(sealey["manufacturer_list_prices"]["including"], "£94.74 including VAT")
+        self.assertEqual(sealey["manufacturer_list_source"], sealey["product_url"])
+        self.assertIsNone(sealey["price_gbp"])
+
+    def test_laser_photo_and_rrp_are_returned_with_competitor_report(self):
+        import base64
+        import io
+        from unittest.mock import MagicMock
+        from PIL import Image
+        import app as studio
+
+        image_url = "https://www.lasertools.co.uk/items/large/2905.jpg"
+        stream = io.BytesIO()
+        Image.new("RGB", (120, 120), "blue").save(stream, "JPEG")
+        download = MagicMock(status_code=200)
+        download.__enter__.return_value = download
+        download.iter_content.return_value = iter([stream.getvalue()])
+        product = sample_product(SAMPLES[0])
+        product.update(price="£25.00 including VAT", price_source=product["source"],
+                       image_candidates=[image_url])
+        report = research(SAMPLES[0])
+        self.addCleanup(studio.COMPETITOR_REPORT_CACHE.pop, product["part"], None)
+        with patch.object(studio, "lookup", return_value=(product, None)), \
+             patch.object(studio, "can_start_heavy", return_value=True), \
+             patch.object(studio, "research_competitors", return_value=report), \
+             patch.object(studio.requests, "get", return_value=download) as fetch, \
+             patch("why_laser_comparison_poster._genuine_rival_photo", return_value=None):
+            response = studio.app.test_client().get("/api/competitors/2905?refresh=1")
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["laser"]["price_source"], product["source"])
+        self.assertEqual(data["laser"]["photo_source"], image_url)
+        self.assertTrue(base64.b64decode(data["why_laser_pack"]["photo_base64"]).startswith(b"\xff\xd8"))
+        fetch.assert_called_once()
+        self.assertTrue(fetch.call_args.kwargs["stream"])
+
+    def test_exact_model_enrichment_can_find_rrp_when_photo_and_retail_price_exist(self):
+        product = sample_product(SAMPLES[0])
+        signature = finder.tool_signature(product)
+        official = "https://www.drapertools.com/product/72055/screwdriver-bit-set-100-piece/"
+        url = "https://www.toolden.co.uk/p/draper-72055/"
+        retailer = finder._build_result("Draper Screwdriver Bit Set 100 Piece", url,
+                                        signature, sku="72055", price="15.00",
+                                        image_url="https://www.toolden.co.uk/72055.jpg")
+        manufacturer = finder._build_result("Draper Screwdriver Bit Set 100 Piece", official,
+                                            signature, sku="72055")
+        manufacturer.update(manufacturer_list_prices={"including": "£20.00 including VAT"},
+                            manufacturer_list_source=official)
+        import time
+        with patch.object(finder, "rss_search",
+                          return_value=([{"title": "Draper 72055", "url": official}], [])), \
+             patch.object(finder, "_get_product_page", return_value=manufacturer):
+            finder._enrich_retail_prices(signature, [retailer], OfflineSources(),
+                                         deadline=time.monotonic() + 20)
+        self.assertEqual(retailer["manufacturer_list_source"], official)
+        self.assertEqual(retailer["manufacturer_list_prices"]["including"], "£20.00 including VAT")
+        self.assertEqual(retailer["price_gbp"], "15.00")
