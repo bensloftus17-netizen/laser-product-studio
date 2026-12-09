@@ -36,7 +36,7 @@ MAX_PAGES = 18
 # Pages are retrieved only from these publicly accessible established brands
 # and UK sellers, never from free-form model text or arbitrary/internal URLs.
 APPROVED_HOSTS = (
-    "vimpex.co.uk", "raygrahams.com", "tite-reach.com", "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
+    "mactools.com", "vimpex.co.uk", "raygrahams.com", "tite-reach.com", "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
     "acdelco-tools.co.uk",
     "astrotools.com", "beswellpowertools.com",
     "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com", "rs-online.com",
@@ -69,6 +69,7 @@ APPROVED_HOSTS = (
     "facom.co.uk", "draper.co.uk", "brilliant-tools.com", "newenduser.co.uk",
 )
 BRANDS = (
+    ("Mac Tools", ("mac tools", "mactools")),
     ("Vimpex", ("vimpex",)),
     ("Tite-Reach", ("tite-reach", "tite reach")),
     ("Wheel Woolies", ("wheel woolies",)),
@@ -565,6 +566,12 @@ _BIT_SET = re.compile(r"\b(?:(?:screwdriver |driver )?bits?[ -]+(?:sets?|kits?|a
 
 _BIT_SET_COUNT = re.compile(r"\b(\d{1,3})\s*[- ]?\s*(?:pc(?:s)?|pieces?)\b", re.I)
 _SECURITY_BITS = re.compile(r"\b(?:security|tamper[ -]?proof|tri[ -]?wing|spanner bits|torq[ -]?set)\b", re.I)
+_FLARE_NUT = re.compile(r"\bflare[ -]+nuts?\b", re.I)
+_CROWFOOT = re.compile(r"\bcrow(?:s|['’]s)?[ -]*foot\b", re.I)
+_TORQUE_ADAPTOR = re.compile(r"\btorque (?:extension )?adapt[eo]rs?\b", re.I)
+_SQUARE_DRIVE = re.compile(r"""\b(1/4|3/8|1/2|3/4)\s*["”]?\s*(?:sq(?:uare)?[ .-]*)?(?:drive|d)\b""", re.I)
+
+
 _EV_CONNECTOR = re.compile(r"\btype\s*[- ]?\s*([12])\b", re.I)
 
 
@@ -579,6 +586,13 @@ def tool_signature(product):
     text=re.sub(r"[^a-z0-9/ -]"," ",title.lower())
     facts = " ".join((title, fallback, *(clean_text(item, 230)
                         for item in (product.get("features") or [])[:12])))
+    if _FLARE_NUT.search(title) and _TORQUE_ADAPTOR.search(title):
+        drive = _SQUARE_DRIVE.search(title)
+        return {"type": "flare nut torque adaptor", "type_terms": ("flare", "nut", "torque"),
+                "fitments": [], "title": title, "drive": drive[1] if drive else None,
+                "requires_set": bool(re.search(r"\bset\b", title, re.I)),
+                "metric": bool(re.search(r"\b(?:metric|\d+\s*mm)\b", facts, re.I)),
+                "category_source": "verified-alias-rule"}
     if _EV.search(title) and _EV_LOCKOUT.search(title) and re.search(r"\b(?:plug|connector)\b", title, re.I):
         return {"type": "EV immobiliser plug", "type_terms": ("immobiliser", "plug"),
                 "fitments": [], "title": title, "connector_types": set(_EV_CONNECTOR.findall(title)),
@@ -668,7 +682,8 @@ def tool_signature(product):
 def _dynamic_match(signature, candidate):
     def stem(w):
         # Safe plural-only normalisation for English tool title keywords.
-        return w[:-1] if w.endswith("s") and len(w)>4 and not w.endswith("ss") else w
+        singular = w[:-1] if w.endswith("s") and len(w)>4 and not w.endswith("ss") else w
+        return "adaptor" if singular == "adapter" else singular
     original=_tokens(signature["type"])
     candidate_words={stem(w) for w in _tokens(candidate)}
     anchors=[stem(w) for w in original if w not in GENERIC_WORDS
@@ -676,14 +691,19 @@ def _dynamic_match(signature, candidate):
     overlap=[w for w in anchors if w in candidate_words]
     if not anchors or anchors[-1] not in candidate_words:
         return None
+    # Generic adaptors and connectors can share a head noun and a component
+    # name with unrelated tools. Require their full functional title phrase.
+    if anchors[-1] in {"adaptor", "adapter", "connector", "attachment", "fitting"}:
+        if len(anchors) < 2 or len(overlap) != len(anchors):
+            return None
     if len(anchors)>=2 and len(overlap)<2:
         return None
     if len(anchors)==1 and (len(anchors[0])<5 or not overlap):
         return None
     # Accessory and replacement listings are not interchangeable with the
     # complete primary tool unless that is what the official Laser item is.
-    original_words=set(_tokens(signature["title"]))
-    accessory=set(_tokens(candidate)) & TOKEN_EXCLUSIONS
+    original_words={stem(word) for word in _tokens(signature["title"])}
+    accessory={stem(word) for word in set(_tokens(candidate)) & TOKEN_EXCLUSIONS}
     if accessory and not accessory.intersection(original_words):
         return None
     # Brand and vehicle terms aren't enough: a shared generic adjective or
@@ -697,6 +717,23 @@ def match_status(signature, candidate_title):
     """Compare broad tool families, never claim equivalent fitment/contents."""
     text = " " + re.sub(r"[^a-z0-9/ -]", " ",
                         clean_text(candidate_title, 260).lower()) + " "
+    if signature["type"] == "flare nut torque adaptor":
+        if not _FLARE_NUT.search(text) or re.search(r"\b(?:replacement|spare|holder only)\b", text):
+            return None
+        if signature["requires_set"] and not re.search(r"\b(?:set|kit)\b", text):
+            return None
+        if signature["metric"] and re.search(r"\b(?:sae|imperial)\b", text) and "metric" not in text:
+            return None
+        drive = _SQUARE_DRIVE.search(clean_text(candidate_title, 260))
+        if drive and signature["drive"] and drive[1] != signature["drive"]:
+            return None
+        if _TORQUE_ADAPTOR.search(text):
+            return ("Similar flare nut torque adaptor — compare specifications",
+                    "Confirm drive, sizes, profile and effective extension length.")
+        if _CROWFOOT.search(text):
+            return ("Flare-nut crowfoot alternative — compare geometry",
+                    "Same fastener family. Check drive, sizes, profile and access before choosing.")
+        return None
     if signature["type"] == "EV immobiliser plug":
         if not (_EV.search(text) and _EV_LOCKOUT.search(text)
                 and re.search(r"\b(?:plug|connector)\b", text)):
@@ -946,6 +983,11 @@ def search_queries(signature):
     product_title=re.sub(r"^(?:laser(?: tools)?\s+)?[a-z]*\d{3,}\b[\s:–-]*","",signature["title"],flags=re.I)
     product_title=re.split(r"\s+[-–]\s+",product_title,1)[0]
     product_title=clean_text(product_title,105)
+    if name == "flare nut torque adaptor":
+        drive = signature["drive"] or ""
+        return [f'{drive} drive flare nut torque adaptor set UK'.strip(),
+                f'{drive} drive metric flare nut crowfoot wrench set UK'.strip(),
+                'open bi-hex flare nut torque extension adaptor set']
     if name == "EV immobiliser plug":
         return ["Type 2 EV immobiliser plug UK", "electric vehicle drive inhibit connector",
                 "Type 2 EV safety lockout connector emergency response"]
@@ -1959,7 +2001,7 @@ def _ai_review(product, signature, rows, session=requests):
                 continue
             index=item["id"]
             if (0 <= index < len(rows) and
-                    not rows[index]["match_status"].startswith(("Lighting-only alternative", "Similar EV immobilisation"))):
+                    not rows[index]["match_status"].startswith(("Lighting-only alternative", "Similar EV immobilisation", "Flare-nut crowfoot alternative"))):
                 rows[index]["match_status"]="Similar tool — technical verification required"
                 rows[index]["match_evidence"]=(
                     "AI flagged possible incompatibility; manufacturer validation required.")
