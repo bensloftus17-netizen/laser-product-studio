@@ -1756,3 +1756,7 @@ body{background:#eef4fb;color:#102744;min-width:320px}
 .quantity-quote-form button{justify-self:start;min-height:44px}
 .quantity-quote-form p:empty{display:none}
 @media(max-width:600px){.quantity-quote-fields{grid-template-columns:1fr}}
+
+.competitor-laser-product{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.competitor-laser-product img{width:84px;height:70px;object-fit:contain;background:#fff;border-radius:6px}
+.competitor-laser-product strong{color:#15384f;font-size:14px}
