@@ -1760,3 +1760,12 @@ body{background:#eef4fb;color:#102744;min-width:320px}
 .competitor-laser-product{display:flex;gap:14px;align-items:center;margin-bottom:6px}
 .competitor-laser-product img{width:84px;height:70px;object-fit:contain;background:#fff;border-radius:6px}
 .competitor-laser-product strong{color:#15384f;font-size:14px}
+
+.launch-filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.launch-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:18px}
+.launch-row{display:grid;gap:4px;width:100%;text-align:left;margin:0 0 5px}
+.launch-row[aria-pressed=true]{border-color:#1f6092;background:#e5f2fc}
+#launchDetail article{padding:16px;border:1px solid #c9d9e5;border-radius:10px}
+#launchDetail img{display:block;width:160px;height:120px;object-fit:contain}
+#launchDetail a{margin-right:12px}
+@media(max-width:680px){.launch-grid{grid-template-columns:1fr}}
