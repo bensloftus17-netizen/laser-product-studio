@@ -1,6 +1,8 @@
 """Public manufacturer launch evidence for the Studio review feed."""
 
 from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
 import re
 from threading import Lock
 from time import monotonic
@@ -38,10 +40,13 @@ _CACHE = None
 _LOCK = Lock()
 MAX_BYTES = 2_500_000
 MAX_PRODUCTS_PER_BRAND = 18
+_SNAPSHOT_DATE = "2026-12-09"
+_SNAPSHOT = json.loads(Path(__file__).with_name("launch_watch_snapshot.json").read_text(encoding="utf-8"))
 
 
 def _download_catalogue(url, session):
-    with session.get(url, timeout=(3, 5), stream=True, allow_redirects=False) as response:
+    with session.get(url, timeout=(3, 5), stream=True, allow_redirects=False,
+                     headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"}) as response:
         if response.status_code != 200 or "html" not in response.headers.get("Content-Type", ""):
             raise ValueError("Manufacturer catalogue unavailable")
         data = bytearray()
@@ -105,18 +110,27 @@ def scan_launches(session=requests):
         try:
             return catalogue_launches(brand, _download_catalogue(source, session)), None
         except (requests.RequestException, ValueError):
-            return [], f"{brand} New Products could not be checked on this scan."
+            return [], f"{brand} live scan unavailable. Showing last checked listings."
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         outputs = list(pool.map(scan, CATALOGUES.items()))
     rows = [row for products, _ in outputs for row in products]
+    warnings = [warning for _, warning in outputs if warning]
+    live_brands = {row["brand"] for row in rows}
+    rows.extend(row for row in snapshot_feed()["results"] if row["brand"] not in live_brands)
+    return {"results": rows, "warnings": warnings}
+
+
+def snapshot_feed():
+    rows = [{**row, "evidence": f"Listed as new by manufacturer when checked on {_SNAPSHOT_DATE}"}
+            for row in _SNAPSHOT]
     for model, title, date, filename in SNAP_ON_RELEASES:
         rows.append({
             "id": f"Snap-on:{model}", "brand": "Snap-on", "model": model,
             "title": title, "date": date, "evidence": "Dated US manufacturer announcement",
             "source": SNAP_ON_BASE + filename,
         })
-    return {"results": rows, "warnings": [warning for _, warning in outputs if warning]}
+    return {"results": rows, "warnings": [f"Showing catalogue listings checked on {_SNAPSHOT_DATE}."]}
 
 
 def launch_feed():
