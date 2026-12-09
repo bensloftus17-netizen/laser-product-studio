@@ -36,7 +36,7 @@ MAX_PAGES = 18
 # Pages are retrieved only from these publicly accessible established brands
 # and UK sellers, never from free-form model text or arbitrary/internal URLs.
 APPROVED_HOSTS = (
-    "vimpex.co.uk", "tite-reach.com", "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
+    "vimpex.co.uk", "raygrahams.com", "tite-reach.com", "sealey.co.uk", "drapertools.com", "drapertools.co.uk", "cleanyourcar.co.uk",
     "acdelco-tools.co.uk",
     "astrotools.com", "beswellpowertools.com",
     "hilka.co.uk", "wiha.com", "wera.de", "caswellsgroup.com", "rs-online.com",
@@ -248,7 +248,7 @@ IMAGE_CDN_HOSTS=(
     "cdn.shopify.com","cdn11.bigcommerce.com","cdn12.bigcommerce.com",
     "encrypted-tbn0.gstatic.com","encrypted-tbn1.gstatic.com",
     "media.screwfix.com","media.toolstation.com","images.ctfassets.net",
-    "cdn.media.amplience.net","images.bigcommerce.com",
+    "cdn.media.amplience.net","images.bigcommerce.com","images.wallmek.se",
 )
 # Search synonyms improve discovery, NEVER certify interchangeability.
 TYPE_SYNONYMS={
@@ -560,7 +560,12 @@ def _partial_tool_match(signature, text):
 _OFFSET_DRIVE = re.compile(
     r"\b(?:power driver extension ratchet|sideways extension ratchet|(?:offset|chain[ -]driven) extension (?:ratchet|wrench)|"
     r"tite[ -]reach.{0,45}extension wrench|(?:offset|90[ -]degree|right[ -]angle) power[ -]tool extension)\b", re.I)
-_BIT_SET = re.compile(r"\b(?:(?:screwdriver |driver )?bits?[ -]+(?:sets?|kits?)|bit[ -]check)\b", re.I)
+_BIT_SET = re.compile(r"\b(?:(?:screwdriver |driver )?bits?[ -]+(?:sets?|kits?|assortments?)|bit[ -]check)\b", re.I)
+
+
+_BIT_SET_COUNT = re.compile(r"\b(\d{1,3})\s*[- ]?\s*(?:pc(?:s)?|pieces?)\b", re.I)
+_SECURITY_BITS = re.compile(r"\b(?:security|tamper[ -]?proof|tri[ -]?wing|spanner bits|torq[ -]?set)\b", re.I)
+_EV_CONNECTOR = re.compile(r"\btype\s*[- ]?\s*([12])\b", re.I)
 
 
 _EV = re.compile(r"\b(?:ev|bev|phev|electric vehicles?|type[ -]2)\b", re.I)
@@ -572,17 +577,23 @@ def tool_signature(product):
     title=clean_text(product.get("title"),200)
     fallback=clean_text(product.get("description"),250)
     text=re.sub(r"[^a-z0-9/ -]"," ",title.lower())
+    facts = " ".join((title, fallback, *(clean_text(item, 230)
+                        for item in (product.get("features") or [])[:12])))
     if _EV.search(title) and _EV_LOCKOUT.search(title) and re.search(r"\b(?:plug|connector)\b", title, re.I):
         return {"type": "EV immobiliser plug", "type_terms": ("immobiliser", "plug"),
-                "fitments": [], "title": title, "category_source": "verified-alias-rule"}
+                "fitments": [], "title": title, "connector_types": set(_EV_CONNECTOR.findall(title)),
+                "category_source": "verified-alias-rule"}
     if _OFFSET_DRIVE.search(title) or re.search(r"\bextension ratchet\b", title, re.I) and _OFFSET_DRIVE.search(fallback):
         return {"type": "offset drive extension", "type_terms": ("extension", "drive"),
                 "fitments": [], "title": title, "category_source": "verified-alias-rule"}
     if (_BIT_SET.search(title)
-            and not re.search(r"\b(?:drill|socket|vde|insulated|precision|spline|security|torx|star|hexagon|allen|xzn|ribe|pozidriv|phillips)\b", title, re.I)):
+            and not re.search(r"\b(?:drill|socket|vde|insulated|precision|spline|torx|star|hexagon|allen|xzn|ribe|pozidriv|phillips)\b", title, re.I)):
         kind = "impact screwdriver bit set" if re.search(r"\bimpact\b", title, re.I) else "screwdriver bit set"
-        return {"type": kind, "type_terms": ("bit", "set"),
-                "fitments": [], "title": title, "category_source": "verified-alias-rule"}
+        count = _BIT_SET_COUNT.search(title)
+        return {"type": kind, "type_terms": ("bit", "set"), "fitments": [],
+                "title": title, "category_source": "verified-alias-rule",
+                "bit_count": int(count[1]) if count else None,
+                "security_bits": bool(_SECURITY_BITS.search(facts))}
     if _PENLIGHT.search(title):
         return {"type":"inspection penlight", "type_terms":("penlight",),
                 "fitments":[], "title":title, "category_source":"verified-alias-rule"}
@@ -690,6 +701,10 @@ def match_status(signature, candidate_title):
         if not (_EV.search(text) and _EV_LOCKOUT.search(text)
                 and re.search(r"\b(?:plug|connector)\b", text)):
             return None
+        connectors = set(_EV_CONNECTOR.findall(text))
+        required = signature.get("connector_types")
+        if required and connectors and required.isdisjoint(connectors):
+            return None
         if re.search(r"\b(?:adaptor|adapter|replacement|spare)\b", text):
             return None
         return ("Similar EV immobilisation device — verify compatibility",
@@ -705,6 +720,12 @@ def match_status(signature, candidate_title):
             return None
         if signature["type"] == "impact screwdriver bit set" and not re.search(r"\bimpact\b", text):
             return None
+        count = _BIT_SET_COUNT.search(text)
+        laser_count = signature.get("bit_count")
+        if laser_count and count and int(count[1]) == laser_count and (
+                not signature.get("security_bits") or _SECURITY_BITS.search(text)):
+            return ("Comparable bit assortment — compare individual sizes",
+                    "The advertised piece count and tool family agree. Confirm the supplied profiles and accessories.")
         return ("Similar screwdriver bit set — compare profiles",
                 "Compare shank size, bit profiles, lengths and impact rating before choosing.")
     if signature["type"] == "inspection penlight":
@@ -741,6 +762,16 @@ def match_status(signature, candidate_title):
                 "Compare the supplied handle and bits; covered fastener profiles may differ.")
     if signature.get("category_source")=="official-title-derived":
         return _dynamic_match(signature,candidate_title)
+    if signature["type"] == "wheel bearing":
+        # Axle position and explicitly named bearing generations are fitment
+        # constraints. Generic titles can still be surfaced for manual review.
+        original = signature["title"].lower()
+        for pattern in (r"\b(front|rear)[ -](?:axle|(?:wheel[ -])?bearings?)\b",
+                        r"\bgen(?:eration)?[ -]*([123])\b"):
+            required = set(re.findall(pattern, original))
+            published = set(re.findall(pattern, text))
+            if required and published and required.isdisjoint(published):
+                return None
     if signature["type"] == "wheel cleaning brush" and re.search(
             r"\b(?:wire|crimped|twist[ -]knot|abrasive)\b", text):
         return None
@@ -778,6 +809,9 @@ def match_status(signature, candidate_title):
         return ("Similar tool — application unverified",
                 "Tool type matches; matching vehicle applications were not confirmed.")
     if fitments and set(matched) >= set(fitments):
+        if signature["type"] == "wheel bearing":
+            return ("Overlapping applications — verify bearing and service method",
+                    "Vehicle names agree. Confirm the axle, bearing generation, drivetrain and required press equipment.")
         return ("Likely equivalent — verify technical details",
                 "Advertised tool type and named applications overlap; check the full kit specification.")
     if matched:
@@ -926,8 +960,13 @@ def search_queries(signature):
         return ["1/4 hex impact screwdriver bit set UK", "impact driver bit set Draper UK",
                 "impact rated screwdriver bit assortment UK"]
     if name == "screwdriver bit set":
-        return ["1/4 hex screwdriver bit set UK", "Draper screwdriver bit assortment UK",
-                "Wera Bit-Check screwdriver bit set UK", "Sealey mixed driver bit set UK"]
+        count = signature.get("bit_count")
+        assortment = f"{count} piece " if count else ""
+        security = "security " if signature.get("security_bits") else ""
+        return [f"{assortment}{security}screwdriver bit set UK",
+                f"Draper {assortment}{security}driver bit assortment UK",
+                f"Sealey {assortment}{security}driver bit set UK",
+                "1/4 hex screwdriver bit set UK"]
     if name == "inspection penlight":
         return ["rechargeable LED pen light inspection UK",
                 "workshop LED pen torch USB UK",
@@ -1418,6 +1457,16 @@ def _get_product_page(url, signature,session=requests):
     return parse_product_page(response.content,url,signature)
 
 
+def _attach_catalogue_image(result, entry):
+    if result.get("image_url"):
+        return
+    url = entry["url"]
+    image = safe_image_url(entry.get("image_url"), url)
+    if image:
+        result.update(image_url=image, image_page_url=url,
+                      image_source="Manufacturer catalogue product photo")
+
+
 def _attach_catalogue_offer(result, entry):
     """Attach a separately sourced exact-SKU UK offer checked on a known date."""
     offer = entry.get("retailer_offer") or {}
@@ -1442,8 +1491,8 @@ def _catalogue_snapshot_result(entry,signature):
     """A dated independently checked manufacturer reference, never live stock.
 
     Results still have a genuine source URL and explicit published facts;
-    today's price, stock and image remain unavailable until a live fetch.
-    Only internally curated, exact manufacturer sources are allowed.
+    Only independently checked product photos and dated exact-model offers
+    can supplement the manufacturer reference.
     """
     url=entry.get("url")
     if not safe_url(url) or not match_status(signature,entry.get("title","")):
@@ -1465,12 +1514,24 @@ def _catalogue_snapshot_result(entry,signature):
         comparison_relationship=entry.get("relationship","Related tool — verify use"),
         price_gbp=None,price_source=None,vat_basis="unknown",
         image_url=None,image_source=None)
+    _attach_catalogue_image(result, entry)
     return _attach_catalogue_offer(result, entry)
 
 
 def _catalogue_first(tool_type, reference_count):
     return (tool_type == "pneumatic gasket scraper" or
-            (tool_type != "wheel bearing" and reference_count >= 3))
+            (tool_type not in {"wheel bearing", "screwdriver bit set"} and reference_count >= 3))
+
+
+def _catalogue_applicable(signature, record):
+    applications = record.get("applications")
+    if applications and not set(applications).intersection(signature["fitments"]):
+        return False
+    count = signature.get("bit_count")
+    published = str((record.get("verified_specs") or {}).get("Piece count", ""))
+    # Keep neighbouring assortment sizes as alternatives while leaving the
+    # bounded page budget for closer sets.
+    return not (count and published.isdecimal()) or count / 2 <= int(published) <= count * 2
 
 
 def keyless_discovery(signature,session=requests):
@@ -1486,9 +1547,7 @@ def keyless_discovery(signature,session=requests):
     snapshots={
         record["url"]:record for record in
         catalogue_references(signature["type"])
-        if safe_url(record.get("url")) and (
-            not record.get("applications") or
-            set(record["applications"]).intersection(signature["fitments"]))
+        if safe_url(record.get("url")) and _catalogue_applicable(signature, record)
     }
     if signature["type"]=="inspection camera":
         urls.extend(INSPECTION_CAMERA_SEEDS)
@@ -1593,6 +1652,10 @@ def keyless_discovery(signature,session=requests):
                     # The live source URL is the exact manufacturer product
                     # permalink; its independently checked SKU may not be
                     # repeated in a page h1 or JSON-LD.
+                    if verified["brand"] != reference["brand"] or (
+                            verified.get("part_number") and
+                            _model_key(verified["part_number"]) != _model_key(reference["sku"])):
+                        return _catalogue_snapshot_result(reference, signature)
                     verified["part_number"] = reference["sku"]
                     verified["comparison_relationship"]=reference.get("relationship")
                     verified["retailer_search_urls"]=reference.get("retailer_search_urls", [])
@@ -1607,6 +1670,7 @@ def keyless_discovery(signature,session=requests):
                         "Manufacturer catalogue specifications reviewed "+
                         reference["source_checked_on"]+
                         "; verify against linked product documents.")
+                    _attach_catalogue_image(verified, reference)
                     _attach_catalogue_offer(verified, reference)
                 return verified
             # When a free search provider or manufacturer blocks requests,
@@ -1733,7 +1797,7 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
         list(pool.map(lookup, targets))
 
 
-def _distinct(results):
+def _distinct(results, signature=None):
     """Merge genuine sources without losing page-verified specifications.
 
     Source-linked product pages outrank shopping snippets with the same URL.
@@ -1808,6 +1872,17 @@ def _distinct(results):
             return 3
         if status.startswith("Likely equivalent"):
             return 0
+        if signature and signature.get("bit_count") and item.get("part_number"):
+            count = _BIT_SET_COUNT.search(item["title"])
+            specs = item.get("verified_specs") or {}
+            published = str(specs.get("Piece count", ""))
+            size = int(published) if re.fullmatch(r"\d{1,3}", published) else int(count[1]) if count else None
+            if size == signature["bit_count"] and (
+                    not signature.get("security_bits") or
+                    _SECURITY_BITS.search(item["title"] + " " + str(specs.get("Bit profiles", "")))):
+                return 0
+            if size and size != signature["bit_count"]:
+                return 2
         if "application unverified" in status or status.startswith("Lighting-only alternative") or "charging method unverified" in status:
             return 2
         return 1
@@ -1906,6 +1981,11 @@ def research_competitors(product, *, session=requests,
         items,notice=shopping_search(signature,session,shopping_key)
         if items:
             providers.append("Google Shopping UK")
+            for item in items:
+                # Shopping snippets are discovery leads. Keep prices and
+                # photographs tied to product pages or checked catalogue records.
+                item.update(price_gbp=None, price_source=None, vat_basis="unknown",
+                            image_url=None, image_source=None)
             found.extend(items)
         if notice:
             warnings.append(notice)
@@ -1920,7 +2000,7 @@ def research_competitors(product, *, session=requests,
             warnings.append(notice)
     except (requests.RequestException,ValueError,RuntimeError) as exc:
         warnings.append("Public product-page search unavailable: "+type(exc).__name__)
-    rows=_distinct(found)
+    rows=_distinct(found, signature)
     _enrich_retail_prices(signature, rows, session, deadline=deadline)
     for row in rows:
         row.pop("retailer_search_urls", None)
