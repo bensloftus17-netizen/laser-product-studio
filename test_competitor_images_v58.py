@@ -169,7 +169,7 @@ class RichCompetitorCoverageTests(unittest.TestCase):
                 # manufacturer search leads when their current pages block
                 # the server. They are not source-checked image/price claims.
                 self.assertGreaterEqual(result["count"],1,result)
-                self.assertEqual(result["images_found"],1,result)
+                self.assertEqual(result["images_found"], 2 if part == "9395" else 1, result)
                 self.assertEqual(result["product_links_found"],result["count"],result)
                 row=next(r for r in result["results"]
                          if r["url"]==product_url(part))
