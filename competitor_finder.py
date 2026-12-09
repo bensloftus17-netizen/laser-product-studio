@@ -572,6 +572,13 @@ _TORQUE_ADAPTOR = re.compile(r"\btorque (?:extension )?adapt[eo]rs?\b", re.I)
 _SQUARE_DRIVE = re.compile(r"""\b(1/4|3/8|1/2|3/4)\s*["”]?\s*(?:sq(?:uare)?[ .-]*)?(?:drive|d)\b""", re.I)
 
 
+_SPECIALIST_SOCKET = re.compile(
+    r"\b(?:glow[ -]plug|spark[ -]plug|window|wheel nut|hub nut|injector|oxygen sensor|"
+    r"lambda sensor|oil filter|damaged|extractor|twist|locking wheel|non[ -]sparking|bit)\b",
+    re.I,
+)
+
+
 _EV_CONNECTOR = re.compile(r"\btype\s*[- ]?\s*([12])\b", re.I)
 
 
@@ -586,6 +593,12 @@ def tool_signature(product):
     text=re.sub(r"[^a-z0-9/ -]"," ",title.lower())
     facts = " ".join((title, fallback, *(clean_text(item, 230)
                         for item in (product.get("features") or [])[:12])))
+    if re.search(r"\bimpact sockets? sets?\b", title, re.I) and not _SPECIALIST_SOCKET.search(title):
+        drive = _SQUARE_DRIVE.search(title.replace("½", "1/2").replace("⅜", "3/8"))
+        return {"type": "impact socket set", "type_terms": ("impact", "socket"),
+                "fitments": [], "title": title, "drive": drive[1] if drive else None,
+                "metric": bool(re.search(r"\b(?:metric|\d+\s*mm)\b", facts, re.I)),
+                "category_source": "verified-alias-rule"}
     if _FLARE_NUT.search(title) and _TORQUE_ADAPTOR.search(title):
         drive = _SQUARE_DRIVE.search(title)
         return {"type": "flare nut torque adaptor", "type_terms": ("flare", "nut", "torque"),
@@ -717,6 +730,20 @@ def match_status(signature, candidate_title):
     """Compare broad tool families, never claim equivalent fitment/contents."""
     text = " " + re.sub(r"[^a-z0-9/ -]", " ",
                         clean_text(candidate_title, 260).lower()) + " "
+    if signature["type"] == "impact socket set":
+        if not all(re.search(pattern, text) for pattern in
+                   (r"\bimpact\b", r"\bsockets?\b", r"\b(?:set|kit)\b")):
+            return None
+        if _SPECIALIST_SOCKET.search(text) or re.search(r"\b(?:replacement|spare|case only)\b", text):
+            return None
+        if signature["metric"] and re.search(r"\b(?:sae|imperial)\b", text) and "metric" not in text:
+            return None
+        title = clean_text(candidate_title, 260).replace("½", "1/2").replace("⅜", "3/8")
+        drives = set(_SQUARE_DRIVE.findall(title.replace("Sq. Dr.", "Sq Drive")))
+        if drives and signature["drive"] and signature["drive"] not in drives:
+            return None
+        return ("Comparable impact socket set — verify contents",
+                "Compare square drive, metric sizes, socket depth and included accessories.")
     if signature["type"] == "flare nut torque adaptor":
         if not _FLARE_NUT.search(text) or re.search(r"\b(?:replacement|spare|holder only)\b", text):
             return None
@@ -983,6 +1010,11 @@ def search_queries(signature):
     product_title=re.sub(r"^(?:laser(?: tools)?\s+)?[a-z]*\d{3,}\b[\s:–-]*","",signature["title"],flags=re.I)
     product_title=re.split(r"\s+[-–]\s+",product_title,1)[0]
     product_title=clean_text(product_title,105)
+    if name == "impact socket set":
+        drive = signature["drive"] or ""
+        standard = "metric " if signature["metric"] else ""
+        return [f"{drive} drive {standard}impact socket set {maker} UK".strip()
+                for maker in ("Sealey", "Draper", "Teng Tools", "")]
     if name == "flare nut torque adaptor":
         drive = signature["drive"] or ""
         return [f'{drive} drive flare nut torque adaptor set UK'.strip(),
@@ -1406,6 +1438,8 @@ def _listing_condition(soup, node=None):
 # Exact model prices on official manufacturer pages/catalogue cards.
 # Used when the listed product page omits its price.
 _SEALEY_LIST_PRICE_REFERENCES = {
+    "ak5625m": ("premier-impact-socket-set-1-2-sq-drive-16pc-ak5625m", "94.74", "78.95",
+                "https://www.sealey.co.uk/premier-impact-socket-set-1-2-sq-drive-16pc-ak5625m/"),
     "apmtp": ("magnetic-tool-pad-12kg-capacity-apmtp", "33.54", "27.95",
               "https://www.sealey.co.uk/magnetic-tool-pad-12kg-capacity-apmtp/"),
     "sq0146": ("rubber-pad-magnetic-sq0146", "1.79", "1.49",
@@ -1616,6 +1650,7 @@ def _catalogue_snapshot_result(entry,signature):
         price_gbp=None,price_source=None,vat_basis="unknown",
         image_url=None,image_source=None)
     _attach_catalogue_image(result, entry)
+    _attach_manufacturer_price(result, None, url)
     return _attach_catalogue_offer(result, entry)
 
 
@@ -1843,10 +1878,11 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
                and (not catalogue_first or row.get("retailer_search_urls")
                     or row["source_type"] != "manufacturer catalogue reference")
                and row["brand"] != "Manufacturer unverified"
-               and (not row.get("price_gbp") or not row.get("image_url"))][:5]
+               and (not row.get("price_gbp") or not row.get("image_url")
+                    or not row.get("manufacturer_list_prices"))][:5]
     if not targets or deadline - time.monotonic() < 15:
         return
-    queries = [f'{row["brand"]} "{row["part_number"]}" UK buy price' for row in targets]
+    queries = [f'{row["brand"]} "{row["part_number"]}" UK price RRP' for row in targets]
     try:
         hits, _ = rss_search(signature, session, queries=queries)
     except (requests.RequestException, ValueError, RuntimeError):
@@ -1867,7 +1903,8 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
                 offer = _get_product_page(url, signature, session)
             except (requests.RequestException, ValueError, OSError):
                 continue
-            if (not offer or not (offer.get("price_gbp") or offer.get("image_url"))
+            if (not offer or not (offer.get("price_gbp") or offer.get("image_url")
+                                      or offer.get("manufacturer_list_prices"))
                     or offer["brand"].lower() != row["brand"].lower()
                     or offer["listing_condition"] in ("Used", "Refurbished")):
                 continue
@@ -1878,6 +1915,13 @@ def _enrich_retail_prices(signature, rows, session, *, deadline):
             elif not pattern.search(offer["title"]):
                 continue
             offers.append(offer)
+        if not row.get("manufacturer_list_prices"):
+            listed = next((offer for offer in offers if offer.get("manufacturer_list_prices")
+                           and safe_url(offer.get("manufacturer_list_source"))), None)
+            if listed:
+                for field in ("manufacturer_list_prices", "manufacturer_list_source",
+                              "manufacturer_list_checked_on"):
+                    row[field] = listed.get(field)
         priced = [offer for offer in offers if offer.get("price_gbp")]
         if priced and not row.get("price_gbp"):
             offer = priced[0]
