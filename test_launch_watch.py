@@ -1,0 +1,44 @@
+import unittest
+from unittest.mock import patch
+
+from launch_watch import catalogue_launches, scan_launches
+
+
+class LaunchWatchTests(unittest.TestCase):
+    def test_catalogue_requires_the_new_product_page_and_exact_product_link(self):
+        cards = b"""
+        <h1>New Products</h1>
+        <article><p class="card-title"><a href="/tool-pad-apmtp/">Magnetic Tool Pad
+        <span class="model-info">[APMTP]</span></a></p></article>
+        <article><p class="card-title"><a href="https://example.com/tool-pad-apmxx/">Other
+        <span class="model-info">[APMXX]</span></a></p></article>
+        <article><p class="card-title"><a href="/other-tool-not-apmtp/">Other
+        <span class="model-info">[WRONG]</span></a></p></article>
+        """
+        rows = catalogue_launches("Sealey", cards)
+        self.assertEqual([row["model"] for row in rows], ["APMTP"])
+        self.assertEqual(rows[0]["comparison"]["part"], "9519")
+        self.assertIsNone(rows[0]["date"])
+        with self.assertRaises(ValueError):
+            catalogue_launches("Sealey", cards.replace(b"New Products", b"Clearance"))
+
+    def test_draper_cards_are_deduplicated(self):
+        card = b"""<article><h3 class="card-title"><a href="/product/31856/fan/">Floor Fan</a></h3>
+        <p class="listItem-sku">(31856)</p></article>"""
+        rows = catalogue_launches("Draper", b"<title>New Products</title>" + card * 2)
+        self.assertEqual([row["id"] for row in rows], ["Draper:31856"])
+
+    def test_source_failure_keeps_dated_announcements_and_exposes_warning(self):
+        with patch("launch_watch._download_catalogue", side_effect=ValueError):
+            report = scan_launches()
+        self.assertEqual({row["brand"] for row in report["results"]}, {"Snap-on"})
+        self.assertEqual(report["results"][0]["date"], "2026-10-19")
+        self.assertEqual(len(report["warnings"]), 2)
+
+    def test_api_returns_launch_report(self):
+        import app as studio
+
+        with patch.object(studio, "launch_feed", return_value={"results": [], "warnings": []}):
+            response = studio.app.test_client().get("/api/launch-watch")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"results": [], "warnings": []})
