@@ -2,7 +2,10 @@
  const el = id => document.getElementById(id);
  const scan = el('launchScan');
  if (!scan) return;
- let rows = [], active = null, reviewed = new Set();
+ const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ const snapshot = JSON.parse(el('launchSnapshot')?.textContent || '{"results":[],"warnings":[]}');
+ let rows = snapshot.results, active = null, reviewed = new Set();
  try {
   reviewed = new Set(JSON.parse(localStorage.getItem('studio-launch-reviewed') || '[]'));
  } catch {}
@@ -47,16 +50,23 @@
   render();
  });
  ['launchBrand', 'launchStatusFilter'].forEach(id => el(id).addEventListener('change', render));
+ render();
+ el('launchStatus').textContent = snapshot.warnings.join(' ');
  scan.addEventListener('click', async () => {
   scan.disabled = true;
   el('launchStatus').textContent = 'Checking public manufacturer sources…';
   try {
-   const report = await readApiJson(await fetch('/api/launch-watch', {cache:'no-store'}));
+   const response = await fetch('/api/launch-watch', {cache:'no-store', credentials:'same-origin'});
+   if (!response.ok) throw new Error('Launch scan HTTP ' + response.status);
+   const report = await response.json();
+   if (!Array.isArray(report.results) || !Array.isArray(report.warnings)) {
+    throw new Error('Unexpected launch scan response');
+   }
    rows = report.results;
    el('launchStatus').textContent = rows.length + ' source-linked listings. ' + report.warnings.join(' ');
    render();
   } catch {
-   el('launchStatus').textContent = 'Could not check manufacturer sources. Try again.';
+   el('launchStatus').textContent = 'Live scan unavailable. The previously loaded listings are still shown.';
   } finally { scan.disabled = false; }
  });
 })();
