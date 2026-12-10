@@ -45,7 +45,7 @@
   const visible = rows.filter(row => (!brand || row.brand === brand) &&
    (status === 'all' || reviewed.has(row.id) === (status === 'reviewed')) &&
    (!flag || (flag === 'new' ? newlySpotted(row) :
-     (row.signals || []).some(signal => signal.kind === flag))))
+     (row.signals || []).some(signal => flag === 'flagged' || signal.kind === flag))))
    .sort((a, b) => Number(isGap(b)) - Number(isGap(a)) ||
     Number(newlySpotted(b)) - Number(newlySpotted(a)));
   const gaps = rows.filter(row => isGap(row) && !reviewed.has(row.id)).length;
@@ -64,6 +64,10 @@
    '<p>No listings in this view.</p>';
   const row = visible.find(entry => entry.id === active);
   const compare = row?.comparison;
+  const related = row?.related_laser || [];
+  const laserLinks = related.length ? '<h4>Related Laser parts</h4><ul>' + related.map(item =>
+   '<li>' + link(item.source, 'Laser ' + item.part) + ' <small>' +
+   esc(item.relationship) + '</small></li>').join('') + '</ul>' : '';
   const spotted = row && seen[row.brand]?.[row.id];
   const evidence = (row?.signals || []).map(signal =>
    '<section class="launch-signal" data-kind="' + esc(signal.kind) + '"><h4>' +
@@ -76,9 +80,9 @@
    (String(row.image_url || '').startsWith('https://') ?
     '<img src="' + esc(row.image_url) + '" alt="' + esc(row.title) + '" loading="lazy">' : '') +
    '<p>' + link(row.source, 'Launch evidence') + ' ' + link(row.product_url, 'Product listing') + '</p>' +
-   evidence + (compare ? '<h4>Related Laser product · ' + esc(compare.part) + '</h4><p>' +
+   evidence + laserLinks + (!related.length && compare ? '<h4>Related Laser product · ' + esc(compare.part) + '</h4><p>' +
     link(compare.source, compare.title) + '</p><p>' + esc(compare.note) + '</p>'
-    : (evidence ? '' : '<p>Comparison pending review.</p>')) +
+    : (evidence || related.length ? '' : '<p>Comparison pending review.</p>')) +
    '<button type="button" class="secondary" id="launchReview">' +
    (reviewed.has(row.id) ? 'Move back to review' : 'Mark reviewed') + '</button></article>';
  }
