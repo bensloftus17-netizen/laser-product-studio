@@ -21,9 +21,13 @@
   if (!visible.some(row => row.id === active)) active = visible[0]?.id;
   el('launchResults').innerHTML = visible.map(row =>
    '<button type="button" class="secondary launch-row" data-launch="' + esc(row.id) +
-   '" aria-pressed="' + (row.id === active) + '"><small>' + esc(row.brand + ' · ' + row.model) +
+   '" aria-pressed="' + (row.id === active) + '"><span class="launch-thumb">' +
+   (String(row.image_url || '').startsWith('https://')
+    ? '<img src="' + esc(row.image_url) + '" alt="" loading="lazy" decoding="async"><small hidden>Photo unavailable</small>'
+    : '<small>Photo unavailable</small>') +
+   '</span><span class="launch-row-copy"><small>' + esc(row.brand + ' · ' + row.model) +
    '</small><strong>' + esc(row.title) + '</strong><small>' +
-   esc(row.date || 'Launch date not published') + '</small></button>').join('') ||
+   esc(row.date || 'Launch date not published') + '</small></span></button>').join('') ||
    '<p>No listings in this view.</p>';
   const row = visible.find(entry => entry.id === active);
   const compare = row?.comparison;
@@ -38,6 +42,12 @@
    '<button type="button" class="secondary" id="launchReview">' +
    (reviewed.has(row.id) ? 'Move back to review' : 'Mark reviewed') + '</button></article>';
  }
+ el('launchResults').addEventListener('error', event => {
+  const thumb = event.target.closest('.launch-thumb');
+  if (!thumb || event.target.tagName !== 'IMG') return;
+  event.target.hidden = true;
+  thumb.querySelector('small').hidden = false;
+ }, true);
  el('launchResults').addEventListener('click', event => {
   const item = event.target.closest('[data-launch]');
   if (item) { active = item.dataset.launch; render(); }
