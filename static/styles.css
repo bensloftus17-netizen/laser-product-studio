@@ -1779,3 +1779,12 @@ body{background:#eef4fb;color:#102744;min-width:320px}
 .launch-thumb img{width:100%;height:100%;object-fit:contain}
 .launch-thumb [hidden]{display:none}
 .launch-row-copy{display:grid;gap:3px;overflow-wrap:anywhere}
+
+#launchGapSummary{margin:12px 18px;color:#15384f;font-weight:700}
+.launch-badges{display:flex;flex-wrap:wrap;gap:4px}
+.launch-badges:empty{display:none}
+.launch-signal-badge{display:inline-block;background:#e5edf6;color:#173c5b;border-radius:4px;padding:1px 5px;font-size:10px}
+.launch-signal-badge[data-kind=gap]{background:#fff0bf;color:#654500}
+#launchDetail .launch-signal{padding:10px 12px;margin:10px 0;border-left:3px solid #48769f;background:#f1f6fb}
+#launchDetail .launch-signal[data-kind=gap]{border-color:#c29319;background:#fff8e1}
+#launchDetail .launch-signal h4{margin:0}
