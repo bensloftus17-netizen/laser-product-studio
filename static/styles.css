@@ -1817,3 +1817,10 @@ body{background:#eef4fb;color:#102744;min-width:320px}
 .launch-priority[data-priority=green]{background:#d9f2e3;color:#145437}
 .launch-priority[data-priority=amber]{background:#fff0bf;color:#664900}
 .launch-priority[data-priority=red]{background:#fbe1e1;color:#802628}
+
+.launch-supplier-coverage { margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid #bfcee0; border-radius: .65rem; }
+.launch-supplier-coverage summary { cursor: pointer; font-weight: 700; }
+.launch-supplier-coverage summary span, .launch-supplier-coverage small { font-weight: 400; }
+.launch-supplier-coverage ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: .55rem; list-style: none; padding: 0; }
+.launch-supplier-coverage li { display: grid; gap: .2rem; min-width: 0; padding: .55rem; border: 1px solid #bfcee0; border-radius: .4rem; }
+.launch-supplier-coverage li a { font-size: .83rem; }

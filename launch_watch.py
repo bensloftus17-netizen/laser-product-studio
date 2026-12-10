@@ -1,6 +1,7 @@
 """Public manufacturer launch evidence for the Studio review feed."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -12,11 +13,13 @@ from bs4 import BeautifulSoup
 import requests
 
 from competitor_finder import clean_text, safe_image_url
+from launch_supplier_sources import EXTRA_CATALOGUES, manufacturer_image, parse_extra_catalogue
 
 CATALOGUES = {
     "Sealey": "https://www.sealey.co.uk/new-products/",
     "Draper": "https://www.drapertools.com/new-products/",
     "Lisle": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=24&sortBy=newest&view=list",
+    **EXTRA_CATALOGUES,
 }
 SNAP_ON_RELEASES = (
     ("ZEUS+ Grab N’ Go", "ZEUS+ Grab N’ Go Workstation", "2026-10-19",
@@ -205,7 +208,8 @@ _SNAPSHOT = json.loads(Path(__file__).with_name("launch_watch_snapshot.json").re
 
 
 def _download_catalogue(url, session):
-    with session.get(url, timeout=(6, 6), stream=True, allow_redirects=False,
+    timeout = (10, 10) if urlparse(url).hostname == "www.wera.de" else (6, 6)
+    with session.get(url, timeout=timeout, stream=True, allow_redirects=False,
                      headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"}) as response:
         if response.status_code != 200 or "html" not in response.headers.get("Content-Type", ""):
             raise ValueError("Manufacturer catalogue unavailable")
@@ -219,6 +223,8 @@ def _download_catalogue(url, session):
 
 
 def catalogue_launches(brand, content):
+    if brand in EXTRA_CATALOGUES:
+        return parse_extra_catalogue(brand, content, 48 if brand == "Wera" else MAX_PRODUCTS_PER_BRAND)
     source = CATALOGUES[brand]
     root = BeautifulSoup(content, "html.parser")
     if not any(re.search(r"\bnew products\b", heading.get_text(" ", strip=True), re.I)
@@ -309,7 +315,7 @@ def _lisle_catalogue_launches(root, source):
     return list(products.values())
 
 
-def scan_launches(session=requests):
+def scan_launches(session=requests, *, enrich_images=False):
     """Scan official new-product pages and include checked dated press releases."""
     def scan(entry):
         brand, source = entry
@@ -335,10 +341,49 @@ def scan_launches(session=requests):
                 if old.get(field):
                     row[field] = old[field]
     current_ids = {row["id"] for row in rows}
+    if enrich_images:
+        # At most eight detail pages, only while building the saved feed.
+        # A manual in-app scan fetches indexes only.
+        missing = [row for brand in ("Wera", "GEDORE")
+                   for row in [entry for entry in rows if entry["brand"] == brand
+                               and not entry.get("image_url")][:4]]
+        def enrich(row):
+            try:
+                page = row["product_url"]
+                image = manufacturer_image(row["brand"], page, _download_catalogue(page, session))
+                if image:
+                    row["image_url"] = image
+            except (requests.RequestException, ValueError):
+                pass
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(enrich, missing))
     rows.extend(row for row in saved if row["id"] not in current_ids
                 and (row["brand"] not in live_brands or row["id"] in _LAUNCH_SIGNALS))
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return {"results": [_with_signals(row) for row in rows], "warnings": warnings,
-            "live_brands": sorted(live_brands)}
+            "live_brands": sorted(live_brands), "live_ids": sorted(current_ids), "checked_at": now,
+            "sources": _source_statuses(rows, live_brands, now, attempted=True)}
+
+
+_CURATED_SOURCES = {
+    "Snap-on": "https://www.snapon.co.uk/news/",
+    "Knipex": "https://www.knipex.com/en-uk/products/new-products",
+    "Beta": _BETA_MORPHOS_NEW,
+}
+
+
+def _source_statuses(rows, live_brands=(), now=None, *, attempted=False):
+    report = []
+    for brand, source in {**CATALOGUES, **_CURATED_SOURCES}.items():
+        source_rows = [row for row in rows if row["brand"] == brand]
+        last_saved = max(((row.get("source_checked_at") or "") for row in source_rows), default="")
+        live = brand in live_brands
+        status = ("live" if live else "curated" if brand not in CATALOGUES else
+                  "saved" if source_rows else "unavailable" if attempted else "not_checked")
+        report.append({"brand": brand, "source": source, "status": status,
+                       "listing_count": len(source_rows), "scan_failed": attempted and brand in CATALOGUES and not live,
+                       "checked_at": now if live else last_saved or None})
+    return report
 
 
 def snapshot_feed():
@@ -365,6 +410,19 @@ def snapshot_feed():
         "product_url": "https://www.beta-tools.com/uk/prodotti/screwdrivers-male-end-wrenches-and-bits/morphos-screwdrivers.html",
         "image_url": None,
     })
+    baseline = json.loads(Path(__file__).with_name("data").joinpath("launch_watch_supplier_baseline.json")
+                          .read_text(encoding="utf-8"))
+    existing = {row["id"]: row for row in rows}
+    for product in baseline:
+        prior = existing.get(product["id"])
+        if prior:
+            for field in ("variants", "source_checked_at"):
+                if field in product:
+                    prior[field] = product[field]
+            if not prior.get("image_url"):
+                prior["image_url"] = product.get("image_url")
+        else:
+            rows.append(product)
     scheduled = _scheduled_rows()
     # A partial scheduled feed never supersedes editorial cards or the
     # bundled baseline for a source that has not scanned successfully.
@@ -376,7 +434,8 @@ def snapshot_feed():
                 or row["id"] in _LAUNCH_SIGNALS)]
     rows.extend(row for row in scheduled if row["id"] not in baseline_ids)
     return {"results": [_with_signals(row) for row in rows],
-            "warnings": ["Scheduled sources: Sealey, Draper and Lisle. Other brands use curated manufacturer listings."
+            "sources": _source_statuses(rows),
+            "warnings": ["Showing saved listings. Select Scan public catalogues to check again."
                          if scheduled else f"Showing the bundled catalogue baseline checked on {_SNAPSHOT_DATE}."]}
 
 

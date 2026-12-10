@@ -5,7 +5,7 @@
  const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  const snapshot = JSON.parse(el('launchSnapshot')?.textContent || '{"results":[],"warnings":[]}');
- let rows = snapshot.results, active = null, reviewed = new Set(), shortlisted = new Set();
+ let rows = snapshot.results, sources = snapshot.sources || [], active = null, reviewed = new Set(), shortlisted = new Set();
  const checked = new Map();
  const scanKey = 'studio-launch-seen-v1';
  let seen = {};
@@ -22,10 +22,11 @@
   const today = new Intl.DateTimeFormat('en-GB', {
    year:'numeric', month:'short', day:'numeric', timeZone:'Europe/London'
   }).format(new Date());
+  const ids = new Set(report.live_ids || []);
   for (const brand of liveBrands) {
    const previous = seen[brand];
    const next = {...previous};
-   for (const row of report.results.filter(item => item.brand === brand)) {
+   for (const row of report.results.filter(item => item.brand === brand && ids.has(item.id))) {
     if (Object.hasOwn(next, row.id)) continue;
     next[row.id] = {date:today, new:Boolean(previous)};
    }
@@ -85,6 +86,27 @@
   select.value = brands.includes(current) ? current : '';
  }
 
+ function renderCoverage() {
+  const box = el('launchCoverage');
+  if (!box) return;
+  const names = {live:'Checked live',saved:'Saved listings',curated:'Curated only',
+                 unavailable:'Unavailable',not_checked:'Not checked yet'};
+  const live = sources.filter(source => source.status === 'live').length;
+  const configured = sources.filter(source => source.status !== 'curated').length;
+  el('launchCoverageSummary').textContent = live
+   ? '· ' + live + ' of ' + configured + ' sources checked live'
+   : '· ' + configured + ' configured for live scans';
+  const stamp = new Intl.DateTimeFormat('en-GB', {dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'});
+  box.innerHTML = sources.map(source => {
+   const when = source.checked_at ? new Date(source.checked_at) : null;
+   return '<li><strong>' + esc(source.brand) + '</strong><span>' +
+    esc(names[source.status] || 'Not checked') + (source.scan_failed && source.status === 'saved' ? ' · live check failed' : '') +
+    '</span><small>' + esc(source.listing_count) + ' shown' +
+    (when && !Number.isNaN(when.valueOf()) ? ' · ' + (source.status === 'live' ? 'Checked ' : 'Last saved check ') + esc(stamp.format(when)) : '') +
+    '</small>' + link(source.source, 'Official source') + '</li>';
+  }).join('');
+ }
+
  function render() {
   const brand = el('launchBrand').value;
   const priority = el('launchPriority').value;
@@ -92,6 +114,7 @@
   const flag = el('launchFlag').value;
   const query = el('launchSearch').value.trim().toLowerCase();
   const visible = rows.filter(row => (!query || [row.title, row.model, row.brand, row.description,
+    ...(row.variants || []).map(item => item.title),
     ...(row.related_laser || []).flatMap(item => [item.part, item.title])].join(' ').toLowerCase().includes(query)) &&
    (!brand || row.brand === brand) && (!priority || (row.idea?.priority || 'amber') === priority) &&
    (status === 'all' || reviewed.has(row.id) === (status === 'reviewed')) &&
@@ -112,7 +135,7 @@
    (String(row.image_url || '').startsWith('https://')
     ? '<img src="' + esc(row.image_url) + '" alt="" loading="lazy" decoding="async"><small hidden>Photo unavailable</small>'
     : '<small>Photo unavailable</small>') +
-   '</span><span class="launch-row-copy"><small>' + esc(row.brand + ' · ' + row.model) +
+   '</span><span class="launch-row-copy"><small>' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
    '</small><strong>' + esc(row.title) + '</strong><small>' +
    esc(row.date || 'Launch date not published') + '</small><small class="launch-alternative-label">' +
    esc(laserAssessment(row).label) + '</small><span class="launch-badges">' + priorityBadge(row) + badges(row) + '</span></span></button>').join('') ||
@@ -150,8 +173,10 @@
    (String(row.image_url || '').startsWith('https://') ?
     '<img src="' + esc(row.image_url) + '" alt="' + esc(row.title) + '" decoding="async"><small hidden>Photo unavailable</small>' :
     '<small>Photo unavailable</small>') +
-   '</div><div><small class="launch-product-model">' + esc(row.brand + ' · ' + row.model) +
+   '</div><div><small class="launch-product-model">' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
    '</small><h3>' + esc(row.title) + '</h3><p>' + esc(row.evidence) + '</p>' +
+   (row.variants?.length > 1 ? '<details><summary>View ' + row.variants.length + ' official variants</summary><ul>' +
+    row.variants.map(variant => '<li>' + link(variant.url, variant.title) + '</li>').join('') + '</ul></details>' : '') +
    (row.first_detected ? '<p>First found by the scheduled scan on ' + esc(row.first_detected) + '</p>' :
     spotted ? '<p>First spotted in this browser on ' + esc(spotted.date) + '</p>' : '') +
    '<div class="launch-source-links">' + link(row.product_url, 'Product listing') +
@@ -234,6 +259,7 @@
  el('launchSearch').addEventListener('input', render);
  ['launchBrand', 'launchPriority', 'launchStatusFilter', 'launchFlag'].forEach(id => el(id).addEventListener('change', render));
  updateBrands();
+ renderCoverage();
  render();
  el('launchStatus').textContent = snapshot.warnings.join(' ');
  scan.addEventListener('click', async () => {
@@ -248,10 +274,16 @@
    }
    recordSuccessfulScan(report);
    rows = report.results;
+   sources = report.sources || sources;
    updateBrands();
+   renderCoverage();
    el('launchStatus').textContent = rows.length + ' source-linked listings. ' + report.warnings.join(' ');
    render();
   } catch {
+   sources = sources.map(source => source.status === 'curated' ? source : {
+    ...source, status: source.listing_count ? 'saved' : 'unavailable', scan_failed:true
+   });
+   renderCoverage();
    el('launchStatus').textContent = 'Live scan unavailable. The previously loaded listings are still shown.';
   } finally { scan.disabled = false; }
  });

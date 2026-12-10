@@ -57,12 +57,12 @@ class LaunchWatchTests(unittest.TestCase):
     def test_source_failure_keeps_dated_announcements_and_exposes_warning(self):
         with patch("launch_watch._download_catalogue", side_effect=ValueError):
             report = scan_launches()
-        self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on", "Wera", "Knipex", "Lisle", "Beta"})
+        self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on", "Wera", "Knipex", "Lisle", "Beta", "GEDORE", "Milwaukee"})
         dated = next(row for row in report["results"] if row["brand"] == "Snap-on")
         self.assertEqual(dated["date"], "2026-10-19")
         self.assertTrue(any(row["brand"] == "Draper" for row in report["results"]))
         self.assertIn("Draper live scan unavailable. Showing last checked listings.", report["warnings"])
-        self.assertEqual(len(report["warnings"]), 3)
+        self.assertEqual(len(report["warnings"]), len(__import__("launch_watch").CATALOGUES))
 
     def test_api_returns_launch_report(self):
         import app as studio
