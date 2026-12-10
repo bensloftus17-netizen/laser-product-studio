@@ -31,7 +31,7 @@ class LaunchWatchTests(unittest.TestCase):
     def test_source_failure_keeps_dated_announcements_and_exposes_warning(self):
         with patch("launch_watch._download_catalogue", side_effect=ValueError):
             report = scan_launches()
-        self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on"})
+        self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on", "Wera", "Knipex"})
         dated = next(row for row in report["results"] if row["brand"] == "Snap-on")
         self.assertEqual(dated["date"], "2026-10-19")
         self.assertTrue(any("2026-12-09" in row["evidence"] for row in report["results"]
@@ -76,3 +76,15 @@ class LaunchWatchTests(unittest.TestCase):
     def test_offline_catalogue_results_do_not_create_a_first_seen_baseline(self):
         with patch("launch_watch._download_catalogue", side_effect=ValueError):
             self.assertEqual(scan_launches()["live_brands"], [])
+
+    def test_expanded_flags_link_exact_laser_models_and_do_not_promote_unchecked_items(self):
+        from launch_watch import snapshot_feed
+
+        rows = {row["id"]: row for row in snapshot_feed()["results"]}
+        self.assertGreaterEqual(sum(any(s["kind"] == "gap" for s in row["signals"])
+                                    for row in rows.values()), 3)
+        self.assertEqual(rows["Wera:05006620001"]["related_laser"][0]["part"], "8527")
+        self.assertEqual(rows["Sealey:VS8101"]["related_laser"][0]["part"], "9195")
+        self.assertEqual(rows["Snap-on:APOLLO GEN 4"]["related_laser"][0]["part"], "5089")
+        self.assertEqual(rows["Sealey:DH512"]["signals"], [])
+        self.assertEqual(rows["Knipex:0822185S01"]["signals"], [])
