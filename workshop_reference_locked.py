@@ -51,7 +51,10 @@ def _fact_panels(d, source_facts, required):
     kit = next((f for f in all_facts if re.search(
         r"\b(?:kit|set|package|pack|case|contents|components)\s+"
         r"(?:includes?|contains?|comprises?)\b|"
-        r"\b(?:supplied with|consists of|kit contents)\b",f,re.I)),None)
+        r"\b(?:supplied with|consists of|kit contents)\b|"
+        r"^includes?\s+(?:[\w-]+\s+){0,4}"
+        r"(?:taps|dies|sockets|bits|adapters|adaptors|clamps|wrenches|spanners|drivers)\b",
+        f,re.I) and not re.search(r"\b(?:applications?|vehicle coverage|support for)\b",f,re.I)),None)
     descriptions = [f for f in all_facts if f != kit]
     chosen = []
     for f in sorted(descriptions, key=lambda x: (len(x) > 95, len(x))):

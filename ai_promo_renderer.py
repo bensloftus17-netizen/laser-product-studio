@@ -519,7 +519,7 @@ def render_promo(concept, photo, product, distributor=None, editor=None):
             png=out.getvalue()
         quality=review(png,tracked,price,proposal,photo)
         quality["attempts"]=attempt+1
-        quality["auto_corrected"]=attempt>0
+        quality["auto_corrected"]=attempt>0 or any(p.get("adjusted") for p in tracked.products)
         quality["layout_variant"]=int(proposal.get("variant",0))%3
         quality["effective_editor"]={key:controls[key] for key in (
             "product_scale","product_x","product_y","headline_size")

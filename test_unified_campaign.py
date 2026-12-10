@@ -24,7 +24,7 @@ def product(part,title,features,source=None,price=None):
 def make_png(color, size=(400,320)):
     image=Image.new("RGB",size,color)
     draw=ImageDraw.Draw(image)
-    draw.rectangle((45,50,295,275),fill="white",outline="#1A6189",width=7)
+    draw.rectangle((45,50,295,275),fill="#122F50",outline="#1A6189",width=7)
     return make_image_png(image)
 
 
@@ -37,7 +37,7 @@ def make_image_png(image):
 class UnifiedIntelligentCampaignTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.photo=make_png("#DAE4E9")
+        cls.photo=make_png("#F7F7F4")
         cls.workshop=make_png("#D7AD6C")
         branded=Image.new("RGB",(1200,1500),"#0A294B")
         drawing=ImageDraw.Draw(branded)

@@ -159,7 +159,7 @@ class ActualPosterTextRepairTests(unittest.TestCase):
                       pack["manifest"]["creative_plan"]["verified_safe_recoveries"])
         angles=pack["manifest"]["angles"]
         self.assertEqual(angles[2]["layout"],"Verified-safe recovery")
-        self.assertIn("independently approved safe-layout recovery",
+        self.assertIn("verified safe-layout recovery",
                       __import__("app").V7_HOME_PAGE)
         self.assertTrue(pack["archive"].startswith(b"PK"))
         self.assertEqual(

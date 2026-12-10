@@ -143,7 +143,7 @@ def _cutout_png(blob: bytes) -> tuple[bytes, bool]:
         buf=io.BytesIO()
         rgba.save(buf,format="PNG")
         return buf.getvalue(),False
-    light=minimum.point(lambda v:255 if v>=max(244,min(paper)-5) else 0)
+    light=minimum.point(lambda v:255 if v>=max(235,min(paper)-5) else 0)
     matches=Image.new("L",(w,h),255)
     for channel,level in zip(channels,paper):
         matches=ImageChops.multiply(matches,channel.point(
@@ -427,6 +427,7 @@ def compose_product(base: Image.Image, blob: bytes, box: tuple[int,int,int,int],
     cx=(w-cutout.width)//2 + int(xp*w*.003)
     cy=(h-cutout.height)//2 + int(yp*h*.003)
     # Clamp offsets after zoom: no tool pixels can leave the allocated frame.
+    requested_pos = (cx, cy)
     cx=max(0,min(w-cutout.width,cx))
     cy=max(0,min(h-cutout.height,cy))
     mask=Image.new("L",(w,h),0)
@@ -458,6 +459,7 @@ def compose_product(base: Image.Image, blob: bytes, box: tuple[int,int,int,int],
     total_alpha=ImageStat.Stat(cutout.getchannel("A")).sum[0]
     visible_alpha=ImageStat.Stat(mask).sum[0]
     record_product((x0,y0,x1,y1),
-                   visible_alpha/max(total_alpha,1),isolated)
+                   visible_alpha/max(total_alpha,1),isolated,
+                   adjusted=zoom>1 or requested_pos!=(cx,cy))
     base.alpha_composite(layer,(x0,y0))
     return isolated

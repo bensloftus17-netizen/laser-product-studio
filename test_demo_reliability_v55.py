@@ -80,7 +80,7 @@ class ReliableDemoCampaignTests(unittest.TestCase):
              patch("campaign_hub.find_scene",return_value=(
                 None,{"source":"No external photograph used","category":"hand_tools"})), \
              patch("campaign_hub.require_good_asset",return_value={"passed":True}), \
-             patch("campaign_hub.choose_best",return_value=(
+             patch("campaign_hub.choose_best",side_effect=lambda *args, **kwargs: (
                 poster,{"passed":True,"score":90,"variation":1})), \
              patch("campaign_hub.render_creative_canvas",return_value=poster), \
              patch("campaign_hub.generate_format",side_effect=render_format), \

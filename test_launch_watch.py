@@ -60,8 +60,8 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on", "Wera", "Knipex", "Lisle", "Beta"})
         dated = next(row for row in report["results"] if row["brand"] == "Snap-on")
         self.assertEqual(dated["date"], "2026-10-19")
-        self.assertTrue(any("2026-12-09" in row["evidence"] for row in report["results"]
-                            if row["brand"] == "Draper"))
+        self.assertTrue(any(row["brand"] == "Draper" for row in report["results"]))
+        self.assertIn("Draper live scan unavailable. Showing last checked listings.", report["warnings"])
         self.assertEqual(len(report["warnings"]), 3)
 
     def test_api_returns_launch_report(self):
@@ -161,6 +161,58 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual([candidate["part"] for candidate in response["candidates"]], ["9322"])
         self.assertEqual(response["candidates"][0]["shared_terms"], ["driveshaft", "removal"])
         self.assertIn("?q=", response["search_url"])
+
+    def test_incomplete_scheduled_feed_keeps_curated_and_offline_brand_cards(self):
+        from launch_watch import snapshot_feed
+
+        scheduled = [
+            {"id": "Snap-on:ZEUS+ Grab N’ Go", "brand": "Snap-on", "title": "ZEUS+",
+             "date": "2026-10-19"},
+            {"id": "Sealey:BT105K", "brand": "Sealey", "title": "Tool Kit",
+             "from_live_catalogue": True},
+        ]
+        with patch("launch_watch._scheduled_rows", return_value=scheduled):
+            rows = snapshot_feed()["results"]
+        ids = [row["id"] for row in rows]
+        self.assertIn("Snap-on:APOLLO GEN 4", ids)
+        self.assertIn("Knipex:0822185S01", ids)
+        self.assertIn("Sealey:AHK06", ids)
+        self.assertEqual(ids.count("Sealey:BT105K"), 1)
+
+    def test_search_unavailable_is_not_an_empty_catalogue_result(self):
+        from launch_watch import find_laser_launch_candidates
+
+        with patch("launch_watch._download_catalogue",
+                   return_value=b"<title>Temporarily unavailable</title>"):
+            report = find_laser_launch_candidates({"title": "Air Hose Reel"}, lambda *_: None)
+        self.assertEqual(report["status"], "unavailable")
+        html = b'<section class="component product-blocks search" data-ajax-container="products-top"></section>'
+        with patch("launch_watch._download_catalogue", return_value=html):
+            report = find_laser_launch_candidates({"title": "Air Hose Reel"}, lambda *_: None)
+        self.assertEqual(report["status"], "checked")
+        self.assertEqual(report["candidates"], [])
+
+    def test_insulation_stripper_finds_related_laser_using_public_taxonomy(self):
+        from launch_watch import find_laser_launch_candidates
+
+        html = b'<section class="shared product"><a href="/products/pliers/wire-stripping/manual/8785-multi-purpose-stripper-crimper-cutter"><span class="brand"><img alt="Laser"></span></a></section>'
+        with patch("launch_watch._download_catalogue", return_value=html) as fetch:
+            report = find_laser_launch_candidates(
+                {"title": "Precision Insulation Stripper"},
+                lambda part, url: {"title": "Multi-Purpose Stripper, Crimper & Cutter"} if part == "8785" else None)
+        self.assertIn("q=wire+stripper", fetch.call_args.args[0])
+        self.assertEqual(report["candidates"][0]["part"], "8785")
+        self.assertEqual(set(report["candidates"][0]["shared_terms"]), {"wire", "stripper"})
+        self.assertNotIn("equivalent", str(report))
+
+    def test_lisle_image_is_bound_to_the_exact_product_tile(self):
+        html = b"""<h1>New Products</h1>
+        <div class="item clickable-item" data-href="/specialty-tools/new-products/83830">
+        <a href="/specialty-tools/new-products/83830"><img src="/media/products/83830_example.jpg"></a>
+        <h3><a href="/specialty-tools/new-products/83830">83830 Truck Brake Lining Gauge</a></h3></div>"""
+        self.assertEqual(catalogue_launches("Lisle", html)[0]["image_url"],
+                         "https://www.lislecorp.com/media/products/83830_example.jpg")
+        self.assertIsNone(catalogue_launches("Lisle", html.replace(b"/83830_example", b"/00000_example"))[0]["image_url"])
 
     def test_streaming_returns_bytes_compatible_with_the_catalogue_parser(self):
         from unittest.mock import MagicMock

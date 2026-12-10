@@ -205,12 +205,12 @@ _SNAPSHOT = json.loads(Path(__file__).with_name("launch_watch_snapshot.json").re
 
 
 def _download_catalogue(url, session):
-    with session.get(url, timeout=(3, 5), stream=True, allow_redirects=False,
+    with session.get(url, timeout=(6, 6), stream=True, allow_redirects=False,
                      headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"}) as response:
         if response.status_code != 200 or "html" not in response.headers.get("Content-Type", ""):
             raise ValueError("Manufacturer catalogue unavailable")
         data = bytearray()
-        deadline = monotonic() + 7
+        deadline = monotonic() + 8
         for chunk in response.iter_content(32768):
             data.extend(chunk)
             if len(data) > MAX_BYTES or monotonic() > deadline:
@@ -265,6 +265,22 @@ def catalogue_launches(brand, content):
     return list(products.values())
 
 
+def _lisle_image(heading, product_url, part):
+    tile = heading.find_parent(class_="clickable-item")
+    if not tile or not tile.get("data-href"):
+        return None
+    if urljoin(product_url, tile["data-href"]) != product_url:
+        return None
+    image = tile.select_one('img[src^="/media/products/"]')
+    if not image:
+        return None
+    src = image["src"]
+    if not re.fullmatch(rf"/media/products/{part}[_-][A-Za-z0-9_-]+\.(?:jpe?g|png|webp)(?:\?[A-Za-z0-9=&]+)?",
+                        src, flags=re.IGNORECASE):
+        return None
+    return urljoin(CATALOGUES["Lisle"], src)
+
+
 def _lisle_catalogue_launches(root, source):
     products = {}
     for heading in root.select("h3"):
@@ -283,7 +299,8 @@ def _lisle_catalogue_launches(root, source):
             "id": f"Lisle:{part}", "brand": "Lisle", "model": part,
             "title": clean_text(title, 150), "date": None,
             "evidence": "Listed as new by the US manufacturer",
-            "source": source, "product_url": product_url, "image_url": None,
+            "source": source, "product_url": product_url,
+            "image_url": _lisle_image(heading, product_url, part),
         }
         if len(products) >= MAX_PRODUCTS_PER_BRAND:
             break
@@ -309,6 +326,7 @@ def scan_launches(session=requests):
     saved = snapshot_feed()["results"]
     previous = {row["id"]: row for row in saved}
     for row in rows:
+        row["from_live_catalogue"] = True
         old = previous.get(row["id"], {})
         if not row.get("image_url"):
             row["image_url"] = old.get("image_url")
@@ -316,7 +334,9 @@ def scan_launches(session=requests):
             for field in ("description", "catalogue_review", "first_detected"):
                 if old.get(field):
                     row[field] = old[field]
-    rows.extend(row for row in saved if row["brand"] not in live_brands)
+    current_ids = {row["id"] for row in rows}
+    rows.extend(row for row in saved if row["id"] not in current_ids
+                and (row["brand"] not in live_brands or row["id"] in _LAUNCH_SIGNALS))
     return {"results": [_with_signals(row) for row in rows], "warnings": warnings,
             "live_brands": sorted(live_brands)}
 
@@ -346,8 +366,15 @@ def snapshot_feed():
         "image_url": None,
     })
     scheduled = _scheduled_rows()
-    scheduled_brands = {row["brand"] for row in scheduled}
-    rows = [row for row in rows if row["brand"] not in scheduled_brands] + scheduled
+    # A partial scheduled feed never supersedes editorial cards or the
+    # bundled baseline for a source that has not scanned successfully.
+    scheduled_by_id = {row["id"]: row for row in scheduled}
+    scanned_brands = {row["brand"] for row in scheduled if row.get("from_live_catalogue")}
+    baseline_ids = {row["id"] for row in rows}
+    rows = [scheduled_by_id.get(row["id"], row) for row in rows
+            if (row["id"] in scheduled_by_id or row["brand"] not in scanned_brands
+                or row["id"] in _LAUNCH_SIGNALS)]
+    rows.extend(row for row in scheduled if row["id"] not in baseline_ids)
     return {"results": [_with_signals(row) for row in rows],
             "warnings": ["Scheduled sources: Sealey, Draper and Lisle. Other brands use curated manufacturer listings."
                          if scheduled else f"Showing the bundled catalogue baseline checked on {_SNAPSHOT_DATE}."]}
@@ -401,12 +428,17 @@ def launch_listing(listing_id):
 def find_laser_launch_candidates(row, load_product, session=requests):
     """Offer checked public product links for manual comparison."""
     terms = _launch_terms(row["title"])
+    # Public catalogues describe this tool by application rather than by
+    # the precision/blade wording used in a manufacturer's launch title.
+    if {"insulation", "stripper"}.issubset(terms) and "wire" not in terms:
+        terms.append("wire")
     if len(terms) < 2:
         return {"status": "insufficient", "candidates": []}
     familiar_queries = (
         ({"driveshaft", "removal"}, "driveshaft remover"),
         ({"hose", "reel"}, "air hose reel"),
         ({"endoscope", "camera"}, "endoscope camera"),
+        ({"wire", "stripper"}, "wire stripper"),
     )
     query = next((phrase for required, phrase in familiar_queries if required.issubset(terms)),
                  " ".join(terms[:3]))
@@ -414,12 +446,24 @@ def find_laser_launch_candidates(row, load_product, session=requests):
     for attempt in range(2):
         try:
             soup = BeautifulSoup(_download_catalogue(url, session), "html.parser")
+            # A maintenance/anti-bot page with HTTP 200 is not a completed
+            # catalogue search. Accept actual cards or Tool Connection's
+            # real results container, including its genuine no-results state.
+            if not soup.select_one('section.shared.product, section.search[data-ajax-container="products-top"]'):
+                raise ValueError("Expected the public Laser catalogue search results")
             break
         except (requests.RequestException, ValueError):
             if attempt:
                 return {"status": "unavailable", "search_url": url, "candidates": []}
 
     ranked = {}
+    def matched_terms(title, product_url):
+        product_terms = set(_launch_terms(title))
+        # Combine the verified title with the official product taxonomy.
+        if "/wire-stripping/" in urlparse(product_url).path and "stripper" in product_terms:
+            product_terms.add("wire")
+        return [term for term in terms if term in product_terms]
+
     for card in soup.select("section.shared.product")[:30]:
         if not card.select_one('.brand img[alt="Laser" i]'):
             continue
@@ -433,9 +477,10 @@ def find_laser_launch_candidates(row, load_product, session=requests):
         sku = re.fullmatch(r"(\d{3,6})-(.+)", parsed.path.rstrip("/").rsplit("/", 1)[-1])
         if not sku:
             continue
-        shared = set(terms).intersection(_launch_terms(sku[2]))
+        shared = matched_terms(sku[2], product_url)
         if len(shared) >= 2:
-            ranked.setdefault(sku[1], (len(shared), product_url))
+            manual_wire = ("precision" in terms and "/wire-stripping/manual/" in parsed.path)
+            ranked.setdefault(sku[1], (len(shared) + int(manual_wire), product_url))
 
     known = {entry["part"] for entry in row.get("related_laser", [])}
     candidates = []
@@ -447,7 +492,7 @@ def find_laser_launch_candidates(row, load_product, session=requests):
         if not product:
             unreadable += 1
             continue
-        shared = [term for term in terms if term in _launch_terms(product["title"])]
+        shared = matched_terms(product["title"], product_url)
         if len(shared) >= 2:
             candidates.append({
                 "part": part, "title": clean_text(product["title"], 150),

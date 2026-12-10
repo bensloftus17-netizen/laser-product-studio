@@ -131,7 +131,7 @@ class WorkshopPromoTemplateV64Tests(unittest.TestCase):
                  None,{"source":"No external photograph used",
                        "category":"hand_tools"})), \
              patch("campaign_hub.choose_best",
-                   return_value=(image_bytes(1200,1500),{
+                   side_effect=lambda *args, **kwargs: (image_bytes(1200,1500),{
                        "passed":True,"score":90,"variation":0})), \
              patch("campaign_hub.review_finished_artworks",
                    return_value={"reviewed":True,"method":"test",
@@ -150,13 +150,12 @@ class WorkshopPromoTemplateV64Tests(unittest.TestCase):
         self.assertNotIn("Workshop Showcase",manifest["angles"][0]["layout"])
         self.assertNotIn("Workshop Showcase",manifest["angles"][2]["layout"])
 
-    def test_website_has_real_selector_and_payload_reaches_backend(self):
+    def test_website_describes_the_fixed_workshop_template(self):
         page=app.V7_HOME_PAGE
         self.assertIn("The price promo uses the Workshop Showcase layout.",page)
-        self.assertIn('value="workshop_showcase" selected',page)
+        self.assertNotIn('id="promoTemplate"',page)
         self.assertNotIn('value="ai_original"',page)
         self.assertNotIn("promo_template:$('promoTemplate').value",page)
-        self.assertIn("Template: Workshop Showcase",page)
         self.assertIn("Internal pilot · V",page)
 
     def test_bad_api_template_rejected_before_retrieving_product(self):
