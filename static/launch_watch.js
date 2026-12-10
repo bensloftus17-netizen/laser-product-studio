@@ -60,11 +60,15 @@
    label: 'Possible Laser alternatives',
    note: 'The public catalogue search found related products. Compare their application and specifications using the links below.'
   };
+  if (row.indexed_review?.candidates?.length) return {
+   label: 'Related catalogue listings',
+   note: 'The saved Laser catalogue found products with similar applications. Use the part links below to check the specifications.'
+  };
   switch (review?.status) {
    case 'running': return {label:'Checking Laser catalogue', note:'Searching public Laser listings for related products.'};
    case 'checked': return {label:'No alternative found in search', note:'The public Laser catalogue search returned no verified candidates. The range needs further review before calling this a gap.'};
    case 'partial': return {label:'Catalogue check incomplete', note:'Some product pages could not be verified. A Laser alternative may still exist.'};
-   case 'unavailable': return {label:'Catalogue check unavailable', note:'The live check could not finish. Use the catalogue search below when available or retry the check.'};
+   case 'unavailable': return {label:'No verified Laser crossover yet', note:'The saved catalogue returned no close candidate and the live check could not finish. Range coverage remains open.'};
    case 'insufficient': return {label:'More product detail needed', note:'The listing title has too little detail to compare. Open the manufacturer listing to check the application and specifications.'};
    default: return {label:'Laser alternative unverified', note:'A confirmed Laser crossover has yet to be linked. Check the public Laser catalogue for this application.'};
   }
@@ -115,7 +119,7 @@
   const query = el('launchSearch').value.trim().toLowerCase();
   const visible = rows.filter(row => (!query || [row.title, row.model, row.brand, row.description,
     ...(row.variants || []).map(item => item.title),
-    ...(row.related_laser || []).flatMap(item => [item.part, item.title])].join(' ').toLowerCase().includes(query)) &&
+    ...[...(row.related_laser || []), ...(row.indexed_review?.candidates || [])].flatMap(item => [item.part, item.title])].join(' ').toLowerCase().includes(query)) &&
    (!brand || row.brand === brand) && (!priority || (row.idea?.priority || 'amber') === priority) &&
    (status === 'all' || reviewed.has(row.id) === (status === 'reviewed')) &&
    (!flag || (flag === 'shortlist' ? shortlisted.has(row.id) : flag === 'new' ? newlySpotted(row) :
@@ -145,7 +149,8 @@
   const assessment = row && laserAssessment(row);
   const related = row?.related_laser || [];
   const review = row && (checked.get(row.id) || row.catalogue_review);
-  const searchResults = !review || review.status === 'running' ? '' :
+  const searchResults = !review || review.status === 'running' ||
+   (review.status === 'unavailable' && (related.length || compare)) ? '' :
    '<div class="launch-signal"><h4>Public catalogue check</h4>' +
    (review.candidates?.length ? '<ul>' + review.candidates.map(candidate =>
     '<li>' + link(candidate.source, 'Laser ' + candidate.part + ' · ' + candidate.title) +
@@ -157,6 +162,14 @@
     ? '<p>No additional candidates were verified in this search.</p>' : '') +
    (review.message ? '<p>' + esc(review.message) + '</p>' : '') +
    link(review.search_url, 'Open public catalogue search') + '</div>';
+  const liveParts = new Set((review?.candidates || []).map(candidate => candidate.part));
+  const indexed = (row?.indexed_review?.candidates || []).filter(candidate => !liveParts.has(candidate.part));
+  const indexedLinks = indexed.length ? '<section class="launch-crossovers"><h4>Related Laser catalogue listings</h4><ul>' +
+   indexed.map(candidate => '<li>' + link(candidate.source, 'Laser ' + candidate.part) +
+    '<strong>' + esc(candidate.title) + '</strong><span>' +
+    (candidate.component ? 'Kit component · ' + esc(candidate.component) + '<br>' : '') +
+    'Compare specifications · ' + esc(candidate.shared_terms.join(', ')) + '</span></li>').join('') +
+   '</ul></section>' : '';
   const laserLinks = related.length ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
    related.length + '</span></h4><ul>' + related.map(item =>
     '<li>' + link(item.source, 'Laser ' + item.part) +
@@ -188,7 +201,7 @@
    '<section class="launch-alternative"><h4>Laser alternative</h4><strong>' +
    esc(assessment.label) + '</strong><p>' + esc(assessment.note) + '</p>' +
    (!related.length && compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') +
-   '</section>' + laserLinks + evidence +
+   '</section>' + laserLinks + indexedLinks + evidence +
    searchResults + '<div class="launch-review-actions">' +
    '<button type="button" class="secondary" id="launchLaserCheck"' +
    (review?.status === 'running' ? ' disabled' : '') + '>Check Laser catalogue</button>' +

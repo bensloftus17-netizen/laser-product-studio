@@ -62,7 +62,7 @@ def refresh():
               and row["id"] not in prior_ids):
             row["first_detected"] = today
         saved = {key: value for key, value in row.items()
-                 if key not in {"idea", "signals", "related_laser", "source_checked_at"}}
+                 if key not in {"idea", "signals", "related_laser", "source_checked_at", "indexed_review"}}
         previous = {key: value for key, value in prior.items() if key != "source_checked_at"}
         # Don't turn unchanged hourly checks into perpetual production redeploys.
         if row["id"] in live_ids and (saved != previous or not prior.get("source_checked_at")):

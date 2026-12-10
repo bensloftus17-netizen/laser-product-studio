@@ -250,6 +250,57 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual(manufacturer_image("Lisle", lisle, wrong.replace(b"83831_related", b"83830_product")),
                          "https://www.lislecorp.com/media/products/83830_product.jpg")
 
+    def test_ahk07_links_both_components_even_when_search_is_unavailable(self):
+        from launch_watch import _with_signals
+
+        row = _with_signals({"id": "Sealey:AHK07", "title": "20m retractable air hose reel kit with tyre inflator",
+                             "catalogue_review": {"status": "unavailable"}})
+        parts = row["related_laser"]
+        self.assertEqual([part["part"] for part in parts], ["8864", "9366"])
+        self.assertIn("20 m", parts[0]["relationship"])
+        self.assertIn("clip-on", parts[1]["relationship"])
+        self.assertEqual(row["idea"]["priority"], "amber")
+
+    def test_future_reel_inflator_bundles_show_component_crossovers(self):
+        from launch_watch import _with_signals
+
+        bundle = _with_signals({"id": "Brand:future", "title": "Retractable Air Hose Reel Kit with Digital Tire Inflator"})
+        reel = _with_signals({"id": "Brand:reel", "title": "Retractable Air Hose Reel Kit"})
+        self.assertEqual([part["part"] for part in bundle["related_laser"]], ["8864", "9366"])
+        self.assertEqual(reel["related_laser"], [])
+        self.assertFalse(bundle["signals"])
+
+    def test_public_laser_index_parser_excludes_other_brands_and_links(self):
+        from launch_laser_index import CATALOGUE, public_catalogue_page
+
+        html = b"""<a href="/products/workshop/air-tools">Air tools</a>
+        <section class="shared product"><div class="brand"><img alt="Laser"></div>
+        <a href="/products/workshop/air-tools/8864-air-hose-reel">Reel</a></section>
+        <section class="shared product"><div class="brand"><img alt="Kamasa"></div>
+        <a href="/products/workshop/air-tools/2222-air-hose-reel">Reel</a></section>
+        <section class="shared product"><div class="brand"><img alt="Laser"></div>
+        <a href="https://example.com/products/workshop/2223-air-hose-reel">Reel</a></section>"""
+        products, categories = public_catalogue_page(html, CATALOGUE)
+        self.assertEqual(list(products), ["8864"])
+        self.assertEqual(categories, {"https://www.toolconnection.co.uk/products/workshop/air-tools"})
+
+    def test_index_matches_components_and_rejects_loose_overlaps(self):
+        from launch_laser_index import index_candidates
+
+        products = [
+            {"part": "1", "title": "Retractable air hose reel", "source": "https://example.com/1"},
+            {"part": "2", "title": "Digital workshop tyre inflator", "source": "https://example.com/2"},
+            {"part": "3", "title": "HGV brake pad thickness gauge", "source": "https://example.com/3"},
+            {"part": "4", "title": "Torx screwdriver bit set", "source": "https://example.com/4"},
+        ]
+        def parts(title):
+            return [entry["part"] for entry in index_candidates({"title": title}, products)]
+        self.assertEqual(parts("Retractable hose reel with tyre inflator"), ["1", "2"])
+        self.assertEqual(parts("Brake pad thickness gauge"), ["3"])
+        self.assertEqual(parts("Torx screwdriver bits"), ["4"])
+        self.assertEqual(parts("Shower enclosure and tray bundle"), [])
+        self.assertEqual(parts("Textile box Torx screwdriver bits without tools"), [])
+
     def test_catalogue_check_rejects_unrecognised_listing_id(self):
         import app as studio
 

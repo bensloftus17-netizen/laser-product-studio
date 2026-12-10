@@ -14,6 +14,8 @@ from bs4 import BeautifulSoup
 import requests
 
 from competitor_finder import clean_text, safe_image_url
+from launch_laser_index import index_candidates, load_public_index
+from official_taxonomy import catalogue_part_index
 from launch_supplier_sources import EXTRA_CATALOGUES, manufacturer_image, parse_extra_catalogue
 
 CATALOGUES = {
@@ -64,6 +66,8 @@ _BETA_MORPHOS_NEW = "https://www.beta-tools.com/uk/new/screwdrivers-male-end-wre
 _IDEA_REVIEWS = {
     "Beta:1223/S12": ("amber", "The handle design could inspire a grip improvement for general workshop tools. The benefit needs a hands-on comparison.",
                       "Compare grip and control in oily conditions with existing Tool Connection screwdrivers before considering a range change."),
+    "Sealey:AHK07": ("amber", "Laser covers the reel and tyre inflation separately. The Sealey kit adds a 20 m steel reel and a coupling kit.",
+                      "Check demand for a 20 m bundle and confirm the required fittings and inflator connector."),
     "Sealey:AHK06": ("green", "A workshop bundle worth investigating. Two existing Laser products cover the reel and inflation functions, so New Products can assess bundling before considering a new tool.",
                      "Check coupling compatibility, bundle cost and whether Laser already offers this configuration."),
     "Lisle:83830": ("amber", "Avoiding wheel and drum removal could be valuable in an HGV workshop. The manufacturer describes North American truck classes, so UK vehicle coverage is uncertain.",
@@ -135,6 +139,14 @@ _LAUNCH_SIGNALS = {
          "Check the current Laser diagnostics range and UK positioning before treating this as a range gap. Use 5089 as a related reference only.",
          [_CODE_READER]),
     ],
+    "Sealey:AHK07": [
+        ("commercial", "Two related Laser components",
+         "Sealey bundles the SA85 20 m steel reel, SA371 twin push-on inflator and ACH60 coupling kit. Laser 8864 and 9366 cover the reel and inflation separately.",
+         "Compare reel length, inflator connector and fittings before proposing a Laser bundle.",
+         [("Sealey AHK07 · Kit contents",
+           "https://www.sealey.co.uk/20m-retractable-air-hose-reel-kit-10mm-id-with-tyre-inflator-ahk07/"),
+          _REEL, _INFLATOR]),
+    ],
     "Sealey:AHK06": [
         ("gap", "Potential bundle gap",
          "Sealey bundles a 10 m retractable reel, tyre inflator and high-flow coupling kit. The Laser catalogue documents a 15 m reel and a digital inflator as separate products. A combined Laser kit still needs checking.",
@@ -160,6 +172,40 @@ _RELATED_LASER = {
         ("6014", ("Laser 6014 · Long nose pliers", "https://lasertools.toolconnection.co.uk/pis/6014_PIS.pdf"),
          "Related gripping and wire-cutting tool; different length"),
     ],
+    "Sealey:VS479": [
+        ("9429", ("Laser 9429 · Suspension bush removal and fitting kit for Tesla",
+                  "https://www.toolconnection.co.uk/products/cars-vans/steering-suspension/suspension-bush/tesla/9429-suspension-bush-removal-fitting-kit-for-tesla"),
+         "Related rear suspension remove-and-fit kit for Tesla Model 3 and Model Y · verify the exact joint and model-year coverage"),
+    ],
+    "Sealey:AK3255": [
+        ("8781", ("Laser 8781 · Cable tie fastening tool",
+                  "https://www.toolconnection.co.uk/products/general-hand-tools/pliers-grips/specialist-pliers/automotive/8781-cable-tie-fastening-tool"),
+         "Related tension-and-cut tool · check permitted tie material and width before substituting"),
+    ],
+    "Draper:42187": [
+        ("61719", ("Laser 61719 · Tool bag tool kit",
+                   "https://www.toolconnection.co.uk/products/general-hand-tools/tools-storage/tool-kits/61719-tool-bag-tool-kit"),
+         "Related mobile mechanics toolkit · Laser supplies 63 pieces in a carry bag; Draper lists 56 pieces in a backpack"),
+    ],
+    "Sealey:AHK07": [
+        ("8864", _REEL, "Reel crossover · 15 m Laser reel with 10 mm bore versus Sealey’s 20 m steel reel"),
+        ("9366", _INFLATOR, "Inflator crossover · Laser uses a digital gauge and clip-on chuck; Sealey uses a twin push-on connector"),
+    ],
+    "Lisle:83830": [
+        ("8258", ("Laser 8258 · HGV brake pad thickness gauge",
+                  "https://www.toolconnection.co.uk/products/hgv-psv/brakes/disc-drum/disc-pad-tools/8258-brake-pad-thickness-gauge-for-hgv"),
+         "Related HGV brake inspection tool · Laser measures disc pad thickness; Lisle measures lining thickness and drum wear"),
+    ],
+    "Lisle:35310": [
+        ("8675", ("Laser 8675 · Ratchet screwdriver set",
+                  "https://www.toolconnection.co.uk/products/general-hand-tools/screwdrivers-bits-keys/bit-drivers-with-bits/mixed-bits/8675-ratchet-screwdriver-set-10-in-1"),
+         "Related compact magnetic 1/4-inch driver · Laser adds a ratchet and interchangeable bits"),
+    ],
+    "Wera:click-torque-lock-c-3-car-wheel-change-set-1": [
+        ("9430", ("Laser 9430 · Wheel nut socket set with 110 Nm torque limiter",
+                  "https://lasertools.toolconnection.co.uk/product/9430/Wheel-Nut-Socket-Set-with-Torque-Limiter-110Nm"),
+         "Socket crossover · both contain 17, 19 and 21 mm wheel sockets. Laser’s impact limiter needs a separate wrench for final tightening"),
+    ],
     "Sealey:AHK06": [("8864", _REEL, "Retractable airline · 15 m Laser reel versus the 10 m Sealey kit reel"),
                      ("9366", _INFLATOR, "Tyre inflation · digital gauge, up to 174 psi (12 bar)")],
     "Sealey:VS0150": [("9309", _BONNET, "Same published job and vehicle family")],
@@ -175,6 +221,59 @@ _VERIFIED_PHOTOS = {
     "Lisle:35310": "https://www.lislecorp.com/media/products/35310_1E89D0C005DA1.jpg?dimensions=800x458",
 }
 
+def _related_launch_parts(row):
+    documented = _RELATED_LASER.get(row["id"])
+    if documented is not None:
+        return documented
+    title = row["title"].casefold()
+    if re.search(r"\bhose reel\b.*?\bwith\s+.*?\b(?:tyre|tire) inflator\b", title):
+        return [
+            ("8864", _REEL, "Related reel component · check the 15 m hose, bore and fittings against the launch"),
+            ("9366", _INFLATOR, "Related inflator component · check gauge, range and connector against the launch"),
+        ]
+    return ()
+
+
+# Source-linked starting records retained when the live index is unavailable.
+_PUBLIC_LASER_REFERENCES = (
+    {"part": "9266", "title": "Combination Spanner Set 6–32 mm 25pc",
+     "source": "https://www.toolconnection.co.uk/laser/products/general-hand-tools/spanners-wrenches/combination-spanner-sets/metric/9266-combination-spanner-set-6-32mm-25pc-50th-anniversary"},
+    {"part": "6396", "title": "Combination Spanner Set 6–32 mm 25pc",
+     "source": "https://www.toolconnection.co.uk/products/general-hand-tools/spanners-wrenches/combination-spanner-sets/metric/6396-combination-spanner-set-6-32mm-25pc"},
+    {"part": "8485", "title": "Insulated Pliers Set in Foam Inlay",
+     "source": "https://www.toolconnection.co.uk/products/hybrid-electric-vehicles/hybrid-bev-safety-packages/8485-insulated-pliers-set-in-foam-inlay"},
+    {"part": "9345", "title": "Heavy Duty Jump Starter 12V and 24V",
+     "source": "https://www.toolconnection.co.uk/products/cars-vans/electrical-system/battery-tools-testers/battery-test-charge/9345-heavy-duty-jump-starter-12v-24v"},
+    {"part": "5275", "title": "Battery Tester with Printer",
+     "source": "https://lasertools.toolconnection.co.uk/pis/5275_PIS.pdf"},
+    {"part": "5560", "title": "Coil Spring Compressor Kit",
+     "source": "https://lasertools.toolconnection.co.uk/pis/5560_PIS.pdf"},
+    {"part": "0290", "title": "Heavy Duty Coil Spring Compressor Set",
+     "source": "https://lasertools.toolconnection.co.uk/pis/0290_PIS.pdf"},
+    {"part": "8479", "title": "Rapid Adjustment Water Pump Pliers",
+     "source": "https://lasertools.toolconnection.co.uk/pis/8479_PIS.pdf"},
+    {"part": "5987", "title": "Screwdriver Set Flat and Pozidriv",
+     "source": "https://lasertools.toolconnection.co.uk/pis/5987_PIS.pdf"},
+)
+
+
+def _indexed_review(row, related):
+    known = {entry["part"] for entry in related}
+    if row.get("comparison"):
+        known.add(row["comparison"]["part"])
+    index = {entry["part"]: entry for entry in (*load_public_index(), *_PUBLIC_LASER_REFERENCES)}
+    for part, source in catalogue_part_index().items():
+        title = urlparse(source).path.rsplit("/", 1)[-1].split("-", 1)[-1].replace("-", " ")
+        index.setdefault(part, {"part": part, "title": title, "source": source})
+    for entries in _RELATED_LASER.values():
+        for part, (label, source), _ in entries:
+            index.setdefault(part, {"part": part, "title": label.split(" · ", 1)[-1], "source": source})
+    candidates = index_candidates(row, index.values(), known)
+    if candidates:
+        return {"status": "indexed", "candidates": candidates}
+    return {"status": "indexed_no_match", "candidates": []}
+
+
 def _with_signals(row):
     signals = [
         {"kind": kind, "title": title, "reason": reason, "next_step": next_step,
@@ -184,24 +283,25 @@ def _with_signals(row):
     related = [
         {"part": part, "title": label.split(" · ", 1)[-1], "source": source,
          "relationship": relationship}
-        for part, (label, source), relationship in _RELATED_LASER.get(row["id"], ())
+        for part, (label, source), relationship in _related_launch_parts(row)
     ]
     priority, rationale, next_step = _IDEA_REVIEWS.get(row["id"], (
         "amber", "Workshop fit and differentiation still need review.",
         "Check the manufacturer’s application and look for an existing Tool Connection product.",
     ))
     review = row.get("catalogue_review") or {}
+    indexed_review = _indexed_review(row, related)
     if row["id"] not in _IDEA_REVIEWS:
         if related and any(signal["kind"] == "direct" for signal in signals):
             priority, rationale = "red", "A documented Laser product already covers the published job. Review the technical differences before pursuing a new product."
         elif related or row.get("comparison"):
             rationale = "Laser has a documented crossover. Check whether the launch adds a useful feature, application or bundle."
-        elif review.get("candidates"):
+        elif review.get("candidates") or indexed_review["candidates"]:
             rationale = "The public Laser catalogue returned related products. Confirm the published application and kit contents before deciding whether there is a gap."
         elif review.get("status") == "checked":
             rationale = "The public Laser search returned no verified candidates. Confirm the job, UK applicability and range coverage before prioritising."
     return {**row, "image_url": row.get("image_url") or _VERIFIED_PHOTOS.get(row["id"]),
-            "signals": signals, "related_laser": related,
+            "signals": signals, "related_laser": related, "indexed_review": indexed_review,
             "description": row.get("description") or row["title"],
             "idea": {"priority": priority, "rationale": rationale, "next_step": next_step}}
 
