@@ -1806,3 +1806,14 @@ body{background:#eef4fb;color:#102744;min-width:320px}
  #launchDetail article{padding:12px}
  .launch-product{grid-template-columns:92px minmax(0,1fr);gap:10px}
 }
+
+.launch-alternative{margin:16px 0;padding:12px 14px;background:#eef5fb;border-radius:8px}
+.launch-alternative h4{font-size:13px;color:#425f76}
+.launch-alternative strong{display:block;margin-top:4px;color:#15384f}
+.launch-alternative p{margin:5px 0 0}
+.launch-alternative-label{color:#275c7a;font-weight:700}
+
+.launch-priority{display:inline-block;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:700}
+.launch-priority[data-priority=green]{background:#d9f2e3;color:#145437}
+.launch-priority[data-priority=amber]{background:#fff0bf;color:#664900}
+.launch-priority[data-priority=red]{background:#fbe1e1;color:#802628}

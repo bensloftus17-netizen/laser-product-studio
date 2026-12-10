@@ -10,7 +10,7 @@
  const scanKey = 'studio-launch-seen-v1';
  let seen = {};
  try { seen = JSON.parse(localStorage.getItem(scanKey) || '{}') || {}; } catch {}
- const newlySpotted = row => seen[row.brand]?.[row.id]?.new === true;
+ const newlySpotted = row => Boolean(row.first_detected) || seen[row.brand]?.[row.id]?.new === true;
  const isGap = row => (row.signals || []).some(signal => signal.kind === 'gap');
  const badges = row => (row.signals || []).map(signal =>
   '<span class="launch-signal-badge" data-kind="' + esc(signal.kind) + '">' + esc(signal.title) + '</span>').join('') +
@@ -41,23 +41,70 @@
   ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + ' ↗</a>'
   : '';
 
+ function laserAssessment(row) {
+  const related = row.related_laser || [];
+  if (related.length || row.comparison) {
+   const overlap = related.length
+    ? related.map(item => 'Laser ' + item.part + ' — ' + item.relationship).join('. ') + '.'
+    : row.comparison.note;
+   return {
+    label: related.length > 1 ? 'Multiple Laser crossovers' : 'Related Laser product',
+    note: overlap + ' ' + (isGap(row)
+     ? 'The competitor’s full configuration still needs checking.'
+     : 'Check the application and specifications before substituting.')
+   };
+  }
+  const review = checked.get(row.id) || row.catalogue_review;
+  if (review?.candidates?.length) return {
+   label: 'Possible Laser alternatives',
+   note: 'The public catalogue search found related products. Compare their application and specifications using the links below.'
+  };
+  switch (review?.status) {
+   case 'running': return {label:'Checking Laser catalogue', note:'Searching public Laser listings for related products.'};
+   case 'checked': return {label:'No alternative found in search', note:'The public Laser catalogue search returned no verified candidates. The range needs further review before calling this a gap.'};
+   case 'partial': return {label:'Catalogue check incomplete', note:'Some product pages could not be verified. A Laser alternative may still exist.'};
+   case 'unavailable': return {label:'Catalogue check unavailable', note:'The live check could not finish. Use the catalogue search below when available or retry the check.'};
+   case 'insufficient': return {label:'More product detail needed', note:'The listing title has too little detail to compare. Open the manufacturer listing to check the application and specifications.'};
+   default: return {label:'Laser alternative unverified', note:'A confirmed Laser crossover has yet to be linked. Check the public Laser catalogue for this application.'};
+  }
+ }
+
+ const priorities = {green:'Green · Investigate', amber:'Amber · Validate', red:'Red · Low priority'};
+ const priorityRank = Object.keys(priorities);
+ function priorityBadge(row) {
+  const priority = row.idea?.priority || 'amber';
+  return '<span class="launch-priority" data-priority="' + esc(priority) + '">' +
+   esc(priorities[priority]) + '</span>';
+ }
+ function updateBrands() {
+  const select = el('launchBrand');
+  const current = select.value;
+  const brands = [...new Set(rows.map(row => row.brand))].sort();
+  select.innerHTML = '<option value="">All brands</option>' + brands.map(brand =>
+   '<option>' + esc(brand) + '</option>').join('');
+  select.value = brands.includes(current) ? current : '';
+ }
+
  function render() {
   const brand = el('launchBrand').value;
+  const priority = el('launchPriority').value;
   const status = el('launchStatusFilter').value;
   const flag = el('launchFlag').value;
   const query = el('launchSearch').value.trim().toLowerCase();
-  const visible = rows.filter(row => (!query || [row.title, row.model, row.brand,
+  const visible = rows.filter(row => (!query || [row.title, row.model, row.brand, row.description,
     ...(row.related_laser || []).flatMap(item => [item.part, item.title])].join(' ').toLowerCase().includes(query)) &&
-   (!brand || row.brand === brand) &&
+   (!brand || row.brand === brand) && (!priority || (row.idea?.priority || 'amber') === priority) &&
    (status === 'all' || reviewed.has(row.id) === (status === 'reviewed')) &&
    (!flag || (flag === 'shortlist' ? shortlisted.has(row.id) : flag === 'new' ? newlySpotted(row) :
      (row.signals || []).some(signal => flag === 'flagged' || signal.kind === flag))))
-   .sort((a, b) => Number(isGap(b)) - Number(isGap(a)) ||
+   .sort((a, b) => priorityRank.indexOf(a.idea?.priority || 'amber') -
+    priorityRank.indexOf(b.idea?.priority || 'amber') || Number(isGap(b)) - Number(isGap(a)) ||
     Number(newlySpotted(b)) - Number(newlySpotted(a)));
   const gaps = rows.filter(row => isGap(row) && !reviewed.has(row.id)).length;
-  el('launchGapSummary').textContent = gaps + ' potential range ' +
+  const green = rows.filter(row => row.idea?.priority === 'green' && !reviewed.has(row.id)).length;
+  el('launchGapSummary').textContent = green + ' green ideas awaiting review · ' + gaps + ' potential range ' +
    (gaps === 1 ? 'gap' : 'gaps') + ' awaiting review · Showing ' + visible.length + ' of ' + rows.length + ' listings';
-  el('launchReset').hidden = !query && !brand && !flag && status === 'all';
+  el('launchReset').hidden = !query && !brand && !priority && !flag && status === 'all';
   if (!visible.some(row => row.id === active)) active = visible[0]?.id;
   el('launchResults').innerHTML = visible.map(row =>
    '<button type="button" class="secondary launch-row" data-launch="' + esc(row.id) +
@@ -67,26 +114,26 @@
     : '<small>Photo unavailable</small>') +
    '</span><span class="launch-row-copy"><small>' + esc(row.brand + ' · ' + row.model) +
    '</small><strong>' + esc(row.title) + '</strong><small>' +
-   esc(row.date || 'Launch date not published') + '</small><span class="launch-badges">' + badges(row) + '</span></span></button>').join('') ||
+   esc(row.date || 'Launch date not published') + '</small><small class="launch-alternative-label">' +
+   esc(laserAssessment(row).label) + '</small><span class="launch-badges">' + priorityBadge(row) + badges(row) + '</span></span></button>').join('') ||
    '<p>No listings in this view.</p>';
   const row = visible.find(entry => entry.id === active);
   const compare = row?.comparison;
+  const assessment = row && laserAssessment(row);
   const related = row?.related_laser || [];
-  const review = row && checked.get(row.id);
-  const searchResults = !review ? '' : review.status === 'running'
-   ? '<p role="status">Checking Laser’s public catalogue…</p>'
-   : '<div class="launch-signal"><h4>Public catalogue check</h4>' +
-     (review.candidates?.length ? '<ul>' + review.candidates.map(candidate =>
-      '<li>' + link(candidate.source, 'Laser ' + candidate.part + ' · ' + candidate.title) +
-      '<small>Shared product terms · ' + esc(candidate.shared_terms.join(', ')) +
-      (candidate.price ? '<br>Listed Laser RRP · ' + esc(candidate.price) : '') +
-      '</small></li>').join('') +
-      '</ul><p>Check the published application and kit contents before treating a suggestion as equivalent.</p>'
-      : '<p>' + esc(review.status === 'checked'
-       ? 'No related product passed this search. A range gap still needs verification.'
-       : review.message || 'The live catalogue check is unavailable for this listing.') + '</p>') +
-      (review.status === 'partial' ? '<p>Some candidate pages could not be verified.</p>' : '') +
-      link(review.search_url, 'Open public catalogue search') + '</div>';
+  const review = row && (checked.get(row.id) || row.catalogue_review);
+  const searchResults = !review || review.status === 'running' ? '' :
+   '<div class="launch-signal"><h4>Public catalogue check</h4>' +
+   (review.candidates?.length ? '<ul>' + review.candidates.map(candidate =>
+    '<li>' + link(candidate.source, 'Laser ' + candidate.part + ' · ' + candidate.title) +
+    '<small>Shared product terms · ' + esc(candidate.shared_terms.join(', ')) +
+    (candidate.price ? '<br>Listed Laser RRP · ' + esc(candidate.price) : '') +
+    '</small></li>').join('') + '</ul>' : '') +
+   (review.status === 'partial' ? '<p>Some candidate pages could not be verified.</p>' : '') +
+   (!review.candidates?.length && (related.length || compare)
+    ? '<p>No additional candidates were verified in this search.</p>' : '') +
+   (review.message ? '<p>' + esc(review.message) + '</p>' : '') +
+   link(review.search_url, 'Open public catalogue search') + '</div>';
   const laserLinks = related.length ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
    related.length + '</span></h4><ul>' + related.map(item =>
     '<li>' + link(item.source, 'Laser ' + item.part) +
@@ -105,12 +152,18 @@
     '<small>Photo unavailable</small>') +
    '</div><div><small class="launch-product-model">' + esc(row.brand + ' · ' + row.model) +
    '</small><h3>' + esc(row.title) + '</h3><p>' + esc(row.evidence) + '</p>' +
-   (spotted ? '<p>First spotted in this browser on ' + esc(spotted.date) + '</p>' : '') +
+   (row.first_detected ? '<p>First found by the scheduled scan on ' + esc(row.first_detected) + '</p>' :
+    spotted ? '<p>First spotted in this browser on ' + esc(spotted.date) + '</p>' : '') +
    '<div class="launch-source-links">' + link(row.product_url, 'Product listing') +
    link(row.source, 'Launch evidence') + '</div></div></header>' +
-   evidence + laserLinks + (!related.length && compare ? '<h4>Related Laser product · ' + esc(compare.part) + '</h4><p>' +
-    link(compare.source, compare.title) + '</p><p>' + esc(compare.note) + '</p>'
-    : (evidence || related.length ? '' : '<p>Comparison pending review.</p>')) +
+   (row.description && row.description !== row.title ? '<p>' + esc(row.description) + '</p>' : '') +
+   (row.idea ? '<section class="launch-alternative"><h4>New product opportunity</h4>' +
+    priorityBadge(row) + '<p>' + esc(row.idea.rationale) + '</p><p><b>Next step</b> ' +
+    esc(row.idea.next_step) + '</p></section>' : '') +
+   '<section class="launch-alternative"><h4>Laser alternative</h4><strong>' +
+   esc(assessment.label) + '</strong><p>' + esc(assessment.note) + '</p>' +
+   (!related.length && compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') +
+   '</section>' + laserLinks + evidence +
    searchResults + '<div class="launch-review-actions">' +
    '<button type="button" class="secondary" id="launchLaserCheck"' +
    (review?.status === 'running' ? ' disabled' : '') + '>Check Laser catalogue</button>' +
@@ -131,7 +184,12 @@
   const item = event.target.closest('[data-launch]');
   if (!item) return;
   active = item.dataset.launch;
-  render();
+  const row = rows.find(entry => entry.id === active);
+  if (row && !row.comparison && !row.related_laser?.length && !row.catalogue_review && !checked.has(active)) {
+   checkLaser(active);
+  } else {
+   render();
+  }
   if (matchMedia('(max-width: 760px)').matches) el('launchDetail').scrollIntoView({block:'start'});
   else [...el('launchResults').querySelectorAll('[data-launch]')]
    .find(button => button.dataset.launch === active)?.focus({preventScroll:true});
@@ -148,29 +206,34 @@
                               JSON.stringify([...collection])); } catch {}
    render();
   } else if (action === 'launchLaserCheck') {
-   const id = active;
-   checked.set(id, {status:'running'});
-   render();
-   try {
-    const response = await fetch('/api/launch-watch/laser-candidates?' + new URLSearchParams({id}),
-                                 {cache:'no-store', credentials:'same-origin'});
-    const data = await response.json();
-    checked.set(id, response.ok ? data : {status:'unavailable', message:data.error});
-   } catch {
-    checked.set(id, {status:'unavailable'});
-   }
-   render();
+   checkLaser(active);
   }
  });
+ async function checkLaser(id) {
+  if (checked.get(id)?.status === 'running') return;
+  checked.set(id, {status:'running'});
+  render();
+  try {
+   const response = await fetch('/api/launch-watch/laser-candidates?' + new URLSearchParams({id}),
+                                {cache:'no-store', credentials:'same-origin'});
+   const data = await response.json();
+   checked.set(id, response.ok ? data : {status:'unavailable', message:data.error});
+  } catch {
+   checked.set(id, {status:'unavailable'});
+  }
+  render();
+ }
  el('launchReset').addEventListener('click', () => {
   el('launchSearch').value = '';
   el('launchBrand').value = '';
+  el('launchPriority').value = '';
   el('launchFlag').value = '';
   el('launchStatusFilter').value = 'all';
   render();
  });
  el('launchSearch').addEventListener('input', render);
- ['launchBrand', 'launchStatusFilter', 'launchFlag'].forEach(id => el(id).addEventListener('change', render));
+ ['launchBrand', 'launchPriority', 'launchStatusFilter', 'launchFlag'].forEach(id => el(id).addEventListener('change', render));
+ updateBrands();
  render();
  el('launchStatus').textContent = snapshot.warnings.join(' ');
  scan.addEventListener('click', async () => {
@@ -185,6 +248,7 @@
    }
    recordSuccessfulScan(report);
    rows = report.results;
+   updateBrands();
    el('launchStatus').textContent = rows.length + ' source-linked listings. ' + report.warnings.join(' ');
    render();
   } catch {

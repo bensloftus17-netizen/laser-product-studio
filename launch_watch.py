@@ -16,6 +16,7 @@ from competitor_finder import clean_text, safe_image_url
 CATALOGUES = {
     "Sealey": "https://www.sealey.co.uk/new-products/",
     "Draper": "https://www.drapertools.com/new-products/",
+    "Lisle": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=24&sortBy=newest&view=list",
 }
 SNAP_ON_RELEASES = (
     ("ZEUS+ Grab N’ Go", "ZEUS+ Grab N’ Go Workstation", "2026-10-19",
@@ -45,6 +46,36 @@ _VERIFIED_RELEASES = (
         "image_url": "https://images.knipex.com/square_md/product-api-assets/fd89784/7205025c-e55d-44cb-9dde-e2c97d49a009.png",
     },
 )
+# Manufacturer-listed releases with a product-level description and an editorial review.
+_LISLE_NEW = "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=100&sortBy=price-asc&view=thumbnails"
+_LISLE_RELEASES = (
+    ("83830", "Truck Brake Lining Gauge",
+     "Measures brake lining thickness and drum wear without removing the wheel or drum on supported Class 7 and 8 trucks.",
+     "https://www.lislecorp.com/videos/heavy-duty/83830-truck-brake-lining-gauge"),
+    ("35310", "Pocket Bit Driver",
+     "A pocket-sized magnetic driver with a double-ended Phillips and slotted 1/4-inch bit.",
+     "https://www.lislecorp.com/specialty-tools/new-products/35310-pocket-bit-driver"),
+)
+_BETA_MORPHOS_NEW = "https://www.beta-tools.com/uk/new/screwdrivers-male-end-wrenches-and-bits.html"
+_IDEA_REVIEWS = {
+    "Beta:1223/S12": ("amber", "The handle design could inspire a grip improvement for general workshop tools. The benefit needs a hands-on comparison.",
+                      "Compare grip and control in oily conditions with existing Tool Connection screwdrivers before considering a range change."),
+    "Sealey:AHK06": ("green", "A workshop bundle worth investigating. Two existing Laser products cover the reel and inflation functions, so New Products can assess bundling before considering a new tool.",
+                     "Check coupling compatibility, bundle cost and whether Laser already offers this configuration."),
+    "Lisle:83830": ("amber", "Avoiding wheel and drum removal could be valuable in an HGV workshop. The manufacturer describes North American truck classes, so UK vehicle coverage is uncertain.",
+                     "Check access and dimensions on UK fleet brake assemblies and ask HGV technicians how often the job comes up."),
+    "Lisle:35310": ("red", "A general-purpose pocket driver with limited differentiation for a specialist workshop range.",
+                     "Revisit if distributors identify a specific application or a strong demand signal."),
+    "Sealey:VS0150": ("red", "Laser 9309 already covers the same published Tesla bonnet-release job. The competitor listing is useful for benchmarking.",
+                      "Compare model-year coverage and price if Sales needs a competitive response."),
+    "Sealey:VS8101": ("amber", "Laser already has an inspection camera. The launch provides a reason to compare what customers value in probe size and display.",
+                      "Check whether screen clarity or access matters more to workshop users before specifying a new camera."),
+    "Wera:05006620001": ("amber", "The one-handed holster and ratcheting driver are a distinct configuration worth evaluating alongside Laser’s existing insulated set.",
+                        "Validate workshop demand and check the applicable insulation requirements before briefing New Products."),
+    "Snap-on:APOLLO GEN 4": ("amber", "Guided diagnostics could benefit workshops, but vehicle coverage, software licensing and ongoing support need review.",
+                             "Scope UK vehicle coverage and support costs before considering a product."),
+}
+
 LASER_COMPARISONS = {
     ("Sealey", "VS964"): {
         "part": "5648", "title": "Hub Puller & Driveshaft Remover/Press Kit",
@@ -146,7 +177,23 @@ def _with_signals(row):
          "relationship": relationship}
         for part, (label, source), relationship in _RELATED_LASER.get(row["id"], ())
     ]
-    return {**row, "signals": signals, "related_laser": related}
+    priority, rationale, next_step = _IDEA_REVIEWS.get(row["id"], (
+        "amber", "Workshop fit and differentiation still need review.",
+        "Check the manufacturer’s application and look for an existing Tool Connection product.",
+    ))
+    review = row.get("catalogue_review") or {}
+    if row["id"] not in _IDEA_REVIEWS:
+        if related and any(signal["kind"] == "direct" for signal in signals):
+            priority, rationale = "red", "A documented Laser product already covers the published job. Review the technical differences before pursuing a new product."
+        elif related or row.get("comparison"):
+            rationale = "Laser has a documented crossover. Check whether the launch adds a useful feature, application or bundle."
+        elif review.get("candidates"):
+            rationale = "The public Laser catalogue returned related products. Confirm the published application and kit contents before deciding whether there is a gap."
+        elif review.get("status") == "checked":
+            rationale = "The public Laser search returned no verified candidates. Confirm the job, UK applicability and range coverage before prioritising."
+    return {**row, "signals": signals, "related_laser": related,
+            "description": row.get("description") or row["title"],
+            "idea": {"priority": priority, "rationale": rationale, "next_step": next_step}}
 
 
 _CACHE = None
@@ -177,6 +224,8 @@ def catalogue_launches(brand, content):
     if not any(re.search(r"\bnew products\b", heading.get_text(" ", strip=True), re.I)
                for heading in root.select("h1, title")):
         raise ValueError("Expected the manufacturer's New Products page")
+    if brand == "Lisle":
+        return _lisle_catalogue_launches(root, source)
     products = {}
     for title in root.select(".card-title"):
         card = title.find_parent("article")
@@ -216,6 +265,33 @@ def catalogue_launches(brand, content):
     return list(products.values())
 
 
+def _lisle_catalogue_launches(root, source):
+    products = {}
+    for heading in root.select("h3"):
+        link = heading.find("a", href=True) or heading.find_parent("a", href=True)
+        match = re.fullmatch(r"(\d{5})\s+(.+)", heading.get_text(" ", strip=True))
+        if not link or not match:
+            continue
+        part, title = match.groups()
+        product_url = urljoin(source, link["href"])
+        url = urlparse(product_url)
+        if (url.scheme, url.netloc) != ("https", "www.lislecorp.com"):
+            continue
+        if not re.search(rf"/{part}(?:-|/?$)", url.path):
+            continue
+        products[part] = {
+            "id": f"Lisle:{part}", "brand": "Lisle", "model": part,
+            "title": clean_text(title, 150), "date": None,
+            "evidence": "Listed as new by the US manufacturer",
+            "source": source, "product_url": product_url, "image_url": None,
+        }
+        if len(products) >= MAX_PRODUCTS_PER_BRAND:
+            break
+    if not products:
+        raise ValueError("No exact Lisle product cards recognised")
+    return list(products.values())
+
+
 def scan_launches(session=requests):
     """Scan official new-product pages and include checked dated press releases."""
     def scan(entry):
@@ -231,10 +307,15 @@ def scan_launches(session=requests):
     warnings = [warning for _, warning in outputs if warning]
     live_brands = {row["brand"] for row in rows}
     saved = snapshot_feed()["results"]
-    photos = {row["id"]: row.get("image_url") for row in saved}
+    previous = {row["id"]: row for row in saved}
     for row in rows:
+        old = previous.get(row["id"], {})
         if not row.get("image_url"):
-            row["image_url"] = photos.get(row["id"])
+            row["image_url"] = old.get("image_url")
+        if old.get("title") == row["title"]:
+            for field in ("description", "catalogue_review", "first_detected"):
+                if old.get(field):
+                    row[field] = old[field]
     rows.extend(row for row in saved if row["brand"] not in live_brands)
     return {"results": [_with_signals(row) for row in rows], "warnings": warnings,
             "live_brands": sorted(live_brands)}
@@ -250,7 +331,36 @@ def snapshot_feed():
             "source": SNAP_ON_BASE + filename, "product_url": product_url, "image_url": image_url,
         })
     rows.extend(_VERIFIED_RELEASES)
-    return {"results": [_with_signals(row) for row in rows], "warnings": [f"Showing catalogue listings checked on {_SNAPSHOT_DATE}."]}
+    rows.extend({
+        "id": f"Lisle:{model}", "brand": "Lisle", "model": model, "title": title,
+        "description": description, "date": None, "evidence": "Listed as new by the US manufacturer",
+        "source": _LISLE_NEW, "product_url": product_url, "image_url": None,
+    } for model, title, description, product_url in _LISLE_RELEASES)
+    rows.append({
+        "id": "Beta:1223/S12", "brand": "Beta", "model": "1223/S12",
+        "title": "Morphos 12-piece screwdriver set",
+        "description": "A hand screwdriver set in Beta’s Morphos range, which uses a multi-material grip and a triangular handle profile.",
+        "date": None, "evidence": "Listed as new by the manufacturer",
+        "source": _BETA_MORPHOS_NEW,
+        "product_url": "https://www.beta-tools.com/uk/prodotti/screwdrivers-male-end-wrenches-and-bits/morphos-screwdrivers.html",
+        "image_url": None,
+    })
+    scheduled = _scheduled_rows()
+    scheduled_brands = {row["brand"] for row in scheduled}
+    rows = [row for row in rows if row["brand"] not in scheduled_brands] + scheduled
+    return {"results": [_with_signals(row) for row in rows],
+            "warnings": ["Scheduled sources: Sealey, Draper and Lisle. Other brands use curated manufacturer listings."
+                         if scheduled else f"Showing the bundled catalogue baseline checked on {_SNAPSHOT_DATE}."]}
+
+
+SCHEDULED_FEED = Path(__file__).with_name("data") / "launch_watch_scheduled.json"
+
+
+def _scheduled_rows():
+    if not SCHEDULED_FEED.exists():
+        return []
+    return json.loads(SCHEDULED_FEED.read_text(encoding="utf-8"))
+
 
 
 def launch_feed():
