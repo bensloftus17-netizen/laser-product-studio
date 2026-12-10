@@ -321,6 +321,24 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual(parts("Shower enclosure and tray bundle"), [])
         self.assertEqual(parts("Textile box Torx screwdriver bits without tools"), [])
 
+    def test_report_preserves_exact_photos_on_lisle_launches(self):
+        from launch_watch import snapshot_feed
+
+        rows = {row["id"]: row for row in snapshot_feed()["results"]}
+        for sku in ("19992", "35290", "38030", "38500", "39880", "40150"):
+            self.assertIn("/media/products/" + sku + "_", rows["Lisle:" + sku]["image_url"])
+
+    def test_detail_photo_accepts_exact_product_media_and_rejects_share_logos(self):
+        from launch_supplier_sources import manufacturer_image
+
+        lisle = "https://www.lislecorp.com/specialty-tools/new-products/38030-electrical"
+        self.assertEqual(manufacturer_image("Lisle", lisle, b'<a href="/media/products/38030_exact.jpg">Photo</a>'),
+                         "https://www.lislecorp.com/media/products/38030_exact.jpg")
+        sealey = "https://www.sealey.co.uk/glass-seal-cutter-with-handle-12-wk25/"
+        media = "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/123/456/photo.jpg"
+        self.assertEqual(manufacturer_image("Sealey", sealey, f'<meta property="og:image" content="{media}">'.encode()), media)
+        self.assertIsNone(manufacturer_image("Sealey", sealey, b'<meta property="og:image" content="/sealey-logo.jpg">'))
+
     def test_catalogue_check_rejects_unrecognised_listing_id(self):
         import app as studio
 

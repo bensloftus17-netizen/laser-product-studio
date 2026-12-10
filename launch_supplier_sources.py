@@ -165,11 +165,18 @@ def manufacturer_image(brand, page_url, content):
         part = re.search(r"/(\d{5})(?:-|$)", urlsplit(page_url).path.rstrip("/"))
         if part:
             path = rf"/media/products/(?:[^/]+/)*{part[1]}(?!\d)[A-Za-z0-9_.%-]*\.(?i:jpe?g|webp|png)"
-            for image in root.select('meta[property="og:image"], main img, img[src^="/media/products/"]'):
-                for attribute in ("content", "data-src", "src"):
+            for image in root.select('meta[property="og:image"], main img, img[src^="/media/products/"], a[href^="/media/products/"]'):
+                for attribute in ("content", "data-src", "src", "href"):
                     url = _safe_href(page_url, image.get(attribute), path)
                     if url:
                         return url
+        return None
+    if brand == "Sealey":
+        image = root.select_one('meta[property="og:image"][content]')
+        if image:
+            return _safe_href(page_url, image["content"],
+                              r"/s-4koocm6ozh/images/(?:stencil/[^/]+/)?products/\d+/\d+/[A-Za-z0-9_.%-]+\.(?i:jpe?g|webp|png)",
+                              media_hosts=("cdn11.bigcommerce.com",))
         return None
     if brand == "Beta":
         image = root.select_one('meta[property="og:image"][content]')

@@ -285,6 +285,18 @@ _RELATED_LASER = {
 
 
 _VERIFIED_PHOTOS = {
+    "Lisle:19992": "https://www.lislecorp.com/media/products/19992_839382667EDAE.jpg?dimensions=800x393",
+    "Lisle:35290": "https://www.lislecorp.com/media/products/35290_2E2472FF941E1.jpg?dimensions=800x418",
+    "Lisle:38030": "https://www.lislecorp.com/media/products/38030_08EBB80157B18.jpg?dimensions=800x450",
+    "Lisle:38500": "https://www.lislecorp.com/media/products/38500_7486A2A85E444.jpg?dimensions=800x541",
+    "Lisle:39880": "https://www.lislecorp.com/media/products/39880_31D2A61D3411E.jpg?dimensions=800x482",
+    "Lisle:40150": "https://www.lislecorp.com/media/products/40150_581B5D16083E8.jpg?dimensions=565x600",
+    "Beta:1223/S12": "https://www.beta-tools.com/media/catalog/product/cache/15/thumbnail/600x/17f82f742ffe127f42dca9de82fb58b1/1/2/1223_slash_s12_foto_01.jpg",
+    "Bosch Professional:GDS 18V-750 C": "https://www.bosch-professional.com/gb/en/ocsmedia/465269-117/application-image/1434x828/cordless-impact-driver-wrench-pro-gds-18v-750-c-06019l9001.jpg",
+    "FACOM:441 series": "https://bynder.sbdinc.com/asset/c0db0026-e29f-4715-ae84-7dd768734676/Drupal_Large/441-16_A1.jpg",
+    "Makita:T-09787": "https://cdn.makitatools.com/apps/cms/img/t09/7686a917-7048-48f9-93f3-c33367997555_t-09787_p_1500px.png",
+    "Makita:T-10285": "https://cdn.makitatools.com/apps/wms/pressreleases/userfiles/image/original/Makita_T-10285_Product_Shot.jpg?anchor=middlecenter&bgcolor=ffffff&trim.percentpadding=1&trim.threshold=80",
+
     "Lisle:83830": "https://www.lislecorp.com/media/products/83830_EA4826A284F7E.jpg?dimensions=800x335",
     "Lisle:35310": "https://www.lislecorp.com/media/products/35310_1E89D0C005DA1.jpg?dimensions=800x458",
 }
@@ -491,12 +503,13 @@ def _lisle_catalogue_launches(root, source):
 
 
 def photo_backfill_candidates(rows, hour):
-    limits = {"Wera": 24, "GEDORE": 4, "Lisle": 4, "Beta": 1}
+    limits = {"Wera": 24, "GEDORE": 4, "Lisle": 4, "Beta": 1, "Sealey": 4}
     return [
         row for brand, limit in limits.items()
         for row in sorted(
             (entry for entry in rows if entry["brand"] == brand
-             and not entry.get("image_url") and entry.get("product_url")),
+             and not entry.get("image_url") and entry["id"] not in _VERIFIED_PHOTOS
+             and entry.get("product_url")),
             key=lambda entry: hashlib.sha256((hour + entry["id"]).encode()).digest(),
         )[:limit]
     ]
