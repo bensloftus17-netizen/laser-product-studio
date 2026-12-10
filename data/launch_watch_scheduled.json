@@ -407,7 +407,12 @@
     "image_url": "https://www.gedore.com/fileadmin/_processed_/3/c/csm_Fix-Click_HeroSlider_1824x698px_b4f02bb0c9.webp",
     "from_live_catalogue": true,
     "description": "The new FIX-Click system from the TORCOFIX series",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=fix+click+system",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "GEDORE:the-new-gedore-1-4-range",
@@ -936,7 +941,12 @@
     "image_url": "https://www.wera.de/prodimg/218x218/7515_7.webp",
     "from_live_catalogue": true,
     "description": "7515/7 Kraftform Safe-Torque Speed Bicycle 1",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=kraftform+safe+torque",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:7880-joker-4xl-self-setting-insert-spanner-for-wrench-sizes-41-55-mm-14x18-mm",
@@ -950,7 +960,12 @@
     "image_url": "https://www.wera.de/prodimg/218x218/7880_joker_4xl.webp",
     "from_live_catalogue": true,
     "description": "7880 Joker 4XL Self-setting insert spanner for wrench sizes 41-55 mm, 14x18 mm",
-    "source_checked_at": "2026-12-10T15:39:26+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=joker+self+setting",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:9010-wera-l-boxx-136-for-mechanics",
@@ -1094,10 +1109,15 @@
     "evidence": "Listed in Wera's innovations catalogue",
     "source": "https://www.wera.de/en/tools/new-products-innovations",
     "product_url": "https://www.wera.de/en/tools/9596-textile-box-kraftform-kompakt-zyklop-mini-2-set-1-without-tools",
-    "image_url": null,
+    "image_url": "https://www.wera.de/prodimg/218x218/9596.webp",
     "from_live_catalogue": true,
     "description": "9596 Textile box Kraftform Kompakt Zyklop Mini 2 set 1, without tools",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=textile+box+kraftform",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:9597-textile-box-big-pack-l-key-hex-plus-set-1-without-tools",
@@ -1222,10 +1242,15 @@
     "evidence": "Listed in Wera's innovations catalogue",
     "source": "https://www.wera.de/en/tools/new-products-innovations",
     "product_url": "https://www.wera.de/en/tools/9717-foam-insert-kraftform-series-300-screwdriver-set-1",
-    "image_url": null,
+    "image_url": "https://www.wera.de/prodimg/218x218/9717.webp",
     "from_live_catalogue": true,
     "description": "9717 Foam insert Kraftform series 300 screwdriver set 1",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=foam+insert+kraftform",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:9718-foam-insert-kraftform-series-300-screwdriver-set-2",
@@ -1258,7 +1283,12 @@
     "image_url": "https://www.wera.de/prodimg/218x218/9719.webp",
     "from_live_catalogue": true,
     "description": "9719 Foam insert Kraftform series 300 screwdriver set 3",
-    "source_checked_at": "2026-12-10T15:39:26+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=foam+insert+kraftform",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:9800-tool-rebel-roller-cabinet-without-tools",
@@ -1288,10 +1318,15 @@
     "evidence": "Listed in Wera's innovations catalogue",
     "source": "https://www.wera.de/en/tools/new-products-innovations",
     "product_url": "https://www.wera.de/en/tools/9801-tool-rebel-roller-cabinet-stainless-xxl-without-tools",
-    "image_url": null,
+    "image_url": "https://www.wera.de/prodimg/218x218/9801.webp",
     "from_live_catalogue": true,
     "description": "9801 Tool Rebel roller cabinet Stainless XXL, without tools",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rebel+roller+cabinet",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:9805-tool-rebel-roller-cabinet-stainless-without-tools",
@@ -1321,10 +1356,15 @@
     "evidence": "Listed in Wera's innovations catalogue",
     "source": "https://www.wera.de/en/tools/new-products-innovations",
     "product_url": "https://www.wera.de/en/tools/98110-foam-insert-kraftform-series-100-vde-set-1-without-tools",
-    "image_url": null,
+    "image_url": "https://www.wera.de/prodimg/218x218/98110.webp",
     "from_live_catalogue": true,
     "description": "98110 Foam insert Kraftform series 100 VDE set 1, without tools",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=foam+insert+kraftform",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:98111-foam-insert-kraftform-series-100-vde-set-2-without-tools",
@@ -1541,10 +1581,15 @@
     "evidence": "Listed in Wera's innovations catalogue",
     "source": "https://www.wera.de/en/tools/new-products-innovations",
     "product_url": "https://www.wera.de/en/tools/bit-check-6-shk-1-sb",
-    "image_url": null,
+    "image_url": "https://www.wera.de/prodimg/218x218/bit-check_6_shk_1_sb.webp",
     "from_live_catalogue": true,
     "description": "Bit-Check 6 SHK 1 SB",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=bit+check+shk",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:chiseldriver-joker-double-open-end-spanner-limited-edition-set-1",
@@ -1574,10 +1619,15 @@
     "evidence": "Listed in Wera's innovations catalogue",
     "source": "https://www.wera.de/en/tools/new-products-innovations",
     "product_url": "https://www.wera.de/en/tools/chiseldriver-joker-double-open-end-spanner-limited-edition-set-2",
-    "image_url": null,
+    "image_url": "https://www.wera.de/prodimg/218x218/932_918_5_joker_6002.webp",
     "from_live_catalogue": true,
     "description": "Chiseldriver + Joker double open-end spanner. Limited Edition set 2",
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=chiseldriver+joker+double",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:click-torque-lock-c-3-car-wheel-change-set-1",
