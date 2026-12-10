@@ -117,6 +117,14 @@ _IDEA_REVIEWS = {
                              "Scope UK vehicle coverage and support costs before considering a product."),
 }
 
+_EXPANDED_RELEASES = json.loads(Path(__file__).with_name("data")
+                                .joinpath("launch_watch_expanded_releases.json").read_text(encoding="utf-8"))
+_IDEA_REVIEWS.update({
+    row["id"]: (row["idea"]["priority"], row["idea"]["rationale"], row["idea"]["next_step"])
+    for row in _EXPANDED_RELEASES
+})
+
+
 LASER_COMPARISONS = {
     ("Sealey", "VS964"): {
         "part": "5648", "title": "Hub Puller & Driveshaft Remover/Press Kit",
@@ -201,6 +209,22 @@ _LAUNCH_SIGNALS = {
 
 
 _RELATED_LASER = {
+    "Makita:XWT20": [
+        ("8013", ("Laser 8013 · 1/2-inch cordless impact wrench",
+                  "https://www.toolconnection.co.uk/products/general-hand-tools/power-tools-cordless/cordless-impact-wrench/8013-cordless-impact-wrench-1-2-d-20v-w-o-battery"),
+         "Same drive size and cordless format · compare tightening modes and measured torque"),
+    ],
+    "Makita:GWT09": [
+        ("9415", ("Laser 9415 · 1-inch composite air impact wrench",
+                  "https://www.toolconnection.co.uk/products/workshop/air-tools-accessories/air-tools/impact-wrenches/9415-impact-wrench-1-d-with-composite-body"),
+         "Related heavy-duty 1-inch impact application · Laser is pneumatic and Makita uses a battery"),
+    ],
+    "Bosch Professional:GDS 18V-750 C": [
+        ("8013", ("Laser 8013 · 1/2-inch cordless impact wrench",
+                  "https://www.toolconnection.co.uk/products/general-hand-tools/power-tools-cordless/cordless-impact-wrench/8013-cordless-impact-wrench-1-2-d-20v-w-o-battery"),
+         "Related 1/2-inch cordless format · compare torque, head size and settings"),
+    ],
+
     "Lisle:38030": [
         ("7859", ("Laser 7859 · Offset electrical connector removal tool",
                   "https://www.toolconnection.co.uk/products/cars-vans/electrical-system/terminals-connectors/terminal-tools/7859-connector-removal-tool-long-series-for-vag-porsche"),
@@ -534,6 +558,10 @@ _CURATED_SOURCES = {
     "Snap-on": "https://www.snapon.co.uk/news/",
     "Knipex": "https://www.knipex.com/en-uk/products/new-products",
     "Beta": _BETA_MORPHOS_NEW,
+    "Makita": "https://makitatools.com/company/press-releases",
+    "GEARWRENCH": "https://www.gearwrench.com/support/gearwrench-sema",
+    "Bosch Professional": "https://www.bosch-professional.com/gb/en/impact-wrenches-101290-ocs-c/",
+    "FACOM": "https://www.facom.com/ogv-grip-combination-wrench",
 }
 
 
@@ -561,6 +589,8 @@ def snapshot_feed():
             "source": SNAP_ON_BASE + filename, "product_url": product_url, "image_url": image_url,
         })
     rows.extend(_VERIFIED_RELEASES)
+    rows.extend({key: value for key, value in row.items() if key != "idea"}
+                for row in _EXPANDED_RELEASES)
     rows.extend({
         "id": f"Lisle:{model}", "brand": "Lisle", "model": model, "title": title,
         "description": description, "date": None, "evidence": "Listed as new by the US manufacturer",

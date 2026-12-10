@@ -57,12 +57,26 @@ class LaunchWatchTests(unittest.TestCase):
     def test_source_failure_keeps_dated_announcements_and_exposes_warning(self):
         with patch("launch_watch._download_catalogue", side_effect=ValueError):
             report = scan_launches()
-        self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on", "Wera", "Knipex", "Lisle", "Beta", "GEDORE", "Milwaukee"})
+        self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on", "Wera", "Knipex", "Lisle", "Beta", "GEDORE", "Milwaukee", "Makita", "GEARWRENCH", "Bosch Professional", "FACOM"})
         dated = next(row for row in report["results"] if row["brand"] == "Snap-on")
         self.assertEqual(dated["date"], "2026-10-19")
         self.assertTrue(any(row["brand"] == "Draper" for row in report["results"]))
         self.assertIn("Draper live scan unavailable. Showing last checked listings.", report["warnings"])
         self.assertEqual(len(report["warnings"]), len(__import__("launch_watch").CATALOGUES))
+
+    def test_expanded_launches_include_sources_photos_and_explicit_priorities(self):
+        from launch_watch import snapshot_feed
+
+        report = snapshot_feed()
+        rows = {row["id"]: row for row in report["results"]}
+        self.assertEqual(rows["Makita:GWT09"]["idea"]["priority"], "green")
+        self.assertEqual(rows["Makita:GWT09"]["related_laser"][0]["part"], "9415")
+        self.assertEqual(rows["Makita:T-09787"]["date"], "2026-12-08")
+        self.assertTrue(rows["GEARWRENCH:GWTPMS"]["image_url"].startswith("https://www.gearwrench.com/"))
+        self.assertTrue(rows["GEARWRENCH:GWTPMS"]["idea"]["rationale"])
+        self.assertIsNone(rows["FACOM:441 series"]["date"])
+        for name in ("Makita", "GEARWRENCH", "Bosch Professional", "FACOM"):
+            self.assertEqual(next(source["status"] for source in report["sources"] if source["brand"] == name), "curated")
 
     def test_api_returns_launch_report(self):
         import app as studio
@@ -78,7 +92,8 @@ class LaunchWatchTests(unittest.TestCase):
         from bs4 import BeautifulSoup
         import json
 
-        response = studio.app.test_client().get("/")
+        with patch("launch_watch._scheduled_rows", return_value=[]):
+            response = studio.app.test_client().get("/")
         page = BeautifulSoup(response.data, "html.parser")
         snapshot = json.loads(page.select_one("#launchSnapshot").string)
         self.assertIn("Draper", {row["brand"] for row in snapshot["results"]})

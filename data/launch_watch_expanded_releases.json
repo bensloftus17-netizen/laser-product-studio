@@ -1,0 +1,223 @@
+[
+  {
+    "id": "Makita:XWT20",
+    "brand": "Makita",
+    "model": "XWT20",
+    "title": "18V LXT compact 1/2-inch cordless impact wrench",
+    "description": "Brushless compact impact wrench for automotive fastening and maintenance.",
+    "source": "https://makitatools.com/company/press-releases/2026/makita-releases-new-square-drive-impact-wrench-for-the-lxt-platform",
+    "product_url": "https://makitatools.com/company/press-releases/2026/makita-releases-new-square-drive-impact-wrench-for-the-lxt-platform",
+    "date": "2026-11-03",
+    "image_url": "https://cdn.makitatools.com/apps/wms/pressreleases/userfiles/image/original/Makita_XWT20S1_Action_Shot_1.jpg",
+    "evidence": "Manufacturer launch announcement",
+    "idea": {
+      "priority": "amber",
+      "rationale": "The compact housing is useful around suspension and brakes. Laser 8013 covers the cordless 1/2-inch format, so access and measured performance are the comparison.",
+      "next_step": "Compare head length and controlled fastening modes with Laser 8013."
+    }
+  },
+  {
+    "id": "Makita:GWT09",
+    "brand": "Makita",
+    "model": "GWT09",
+    "title": "40V XGT 1-inch short-anvil cordless impact wrench",
+    "description": "Four-speed D-handle impact wrench for heavy equipment and truck service.",
+    "source": "https://makitatools.com/company/press-releases/2026/makita-releases-new-xgt-1-square-drive-short-anvil-impact-wrench",
+    "product_url": "https://makitatools.com/company/press-releases/2026/makita-releases-new-xgt-1-square-drive-short-anvil-impact-wrench",
+    "date": "2026-09-01",
+    "image_url": "https://cdn.makitatools.com/apps/wms/pressreleases/userfiles/image/original/Makita_GWT09T_Action_Shot_3.jpg",
+    "evidence": "Manufacturer launch announcement",
+    "idea": {
+      "priority": "green",
+      "rationale": "Cordless operation and a short anvil target HGV fasteners where airline access or clearance is limited. Laser 9415 is a related pneumatic benchmark.",
+      "next_step": "Test the use case with mobile HGV technicians and compare duty cycle, weight and access with Laser 9415."
+    }
+  },
+  {
+    "id": "Makita:T-90233",
+    "brand": "Makita",
+    "model": "T-90233",
+    "title": "MAKTRAK rolling single-drawer toolbox",
+    "description": "Stackable mobile toolbox with a drawer accessible while other boxes are on top.",
+    "source": "https://makitatools.com/company/press-releases/2026/makita-expands-maktrak-the-next-generation-in-modular-storage-systems",
+    "product_url": "https://makitatools.com/company/press-releases/2026/makita-expands-maktrak-the-next-generation-in-modular-storage-systems",
+    "date": "2026-11-03",
+    "image_url": "https://cdn.makitatools.com/apps/wms/pressreleases/userfiles/image/original/Makita_MAKTRAK%C2%AE_Rolling_Single_Drawer_Tool_Box_T-90233_Image_1.jpg",
+    "evidence": "Manufacturer launch announcement",
+    "idea": {
+      "priority": "amber",
+      "rationale": "Access without unstacking could help mobile technicians. The value depends on whether Tool Connection would support a compatible storage range.",
+      "next_step": "Compare drawer access and loaded portability against existing storage."
+    }
+  },
+  {
+    "id": "Makita:T-09787",
+    "brand": "Makita",
+    "model": "T-09787",
+    "title": "Impact XPS 3/8-inch impact socket set",
+    "description": "23-piece metric and SAE impact socket set in a low-profile modular case.",
+    "source": "https://makitatools.com/company/press-releases/2026/makita-releases-three-new-accessory-sets-in-maktrak-compatible-low-profile-sub-compact-cases",
+    "product_url": "https://makitatools.com/company/press-releases/2026/makita-releases-three-new-accessory-sets-in-maktrak-compatible-low-profile-sub-compact-cases",
+    "date": "2026-12-08",
+    "image_url": null,
+    "evidence": "Manufacturer launch announcement",
+    "idea": {
+      "priority": "amber",
+      "rationale": "The modular case is the main point of difference. Check whether a metric-first set in this format would appeal to UK technicians.",
+      "next_step": "Compare size coverage and storage footprint with the existing Laser socket range."
+    }
+  },
+  {
+    "id": "Makita:T-10285",
+    "brand": "Makita",
+    "model": "T-10285",
+    "title": "Impact XPS 100-piece driving bit set",
+    "description": "Impact-rated screwdriver bits in a compact case that clips into the MAKTRAK storage system.",
+    "source": "https://makitatools.com/company/press-releases/2026/makita-releases-three-new-accessory-sets-in-maktrak-compatible-low-profile-sub-compact-cases",
+    "product_url": "https://makitatools.com/company/press-releases/2026/makita-releases-three-new-accessory-sets-in-maktrak-compatible-low-profile-sub-compact-cases",
+    "date": "2026-12-08",
+    "image_url": null,
+    "evidence": "Manufacturer launch announcement",
+    "idea": {
+      "priority": "amber",
+      "rationale": "The storage format could be useful for mobile work. The piece count alone gives little evidence of an unmet workshop need.",
+      "next_step": "Check which bits technicians actually use and whether the case makes them quicker to retrieve."
+    }
+  },
+  {
+    "id": "GEARWRENCH:GWSMART10",
+    "brand": "GEARWRENCH",
+    "model": "GWSMART10",
+    "title": "Pro Command wireless diagnostic tablet",
+    "description": "10-inch diagnostic tablet with bidirectional testing, wireless vehicle connection and a rapid-charge dock.",
+    "source": "https://www.gearwrench.com/support/gearwrench-sema",
+    "product_url": "https://www.gearwrench.com/all-tools/diagnostics-testing/diagnostics/gwsmart10-10-pro-command-wireless-bi-directional-diagnostic-tablet-rapid-charge-dock",
+    "date": null,
+    "image_url": "https://www.gearwrench.com/sites/gearwrench/files/styles/product_medium/public/pim_images/GW_GWSMART10_MAIN_02.jpg?itok=GLjc3XcG",
+    "evidence": "Featured among GEARWRENCH’s new products at SEMA 2026",
+    "idea": {
+      "priority": "amber",
+      "rationale": "A docked scan tablet fits a busy workshop, but software coverage and recurring support determine its value.",
+      "next_step": "Check UK vehicle support, subscriptions and training requirements."
+    }
+  },
+  {
+    "id": "GEARWRENCH:GWSMART05",
+    "brand": "GEARWRENCH",
+    "model": "GWSMART05",
+    "title": "Handheld bidirectional diagnostic tool",
+    "description": "Compact 5-inch diagnostic tool that can command supported vehicle systems for active testing.",
+    "source": "https://www.gearwrench.com/support/gearwrench-sema",
+    "product_url": "https://www.gearwrench.com/all-tools/diagnostics-testing/diagnostics/gwsmart05-5-handheld-bi-directional-diagnostic-tool",
+    "date": null,
+    "image_url": "https://www.gearwrench.com/sites/gearwrench/files/styles/product_medium/public/pim_images/GW_GWSMART05_MAIN_01.jpg?itok=T00PKSEP",
+    "evidence": "Featured among GEARWRENCH’s new products at SEMA 2026",
+    "idea": {
+      "priority": "amber",
+      "rationale": "A handheld active-test device may suit mobile technicians. UK coverage and update policy need checking.",
+      "next_step": "Identify the most requested active tests and verify which UK vehicles support them."
+    }
+  },
+  {
+    "id": "GEARWRENCH:GWTPMS",
+    "brand": "GEARWRENCH",
+    "model": "GWTPMS",
+    "title": "Universal TPMS programming and diagnostic tool",
+    "description": "Dedicated tool for diagnosing tyre-pressure sensors and programming supported replacement sensors.",
+    "source": "https://www.gearwrench.com/support/gearwrench-sema",
+    "product_url": "https://www.gearwrench.com/all-tools/diagnostics-testing/diagnostics/gwtpms-universal-tire-pressure-monitoring-system-programming-diagnostic-tool",
+    "date": null,
+    "image_url": "https://www.gearwrench.com/sites/gearwrench/files/styles/product_medium/public/pim_images/GW_GWTPMS_MAIN_01.jpg?itok=PRMpBsfG",
+    "evidence": "Featured among GEARWRENCH’s new products at SEMA 2026",
+    "idea": {
+      "priority": "amber",
+      "rationale": "Dedicated TPMS service fits tyre workshops. Compatibility with sensors and common UK vehicles determines whether it fills a useful gap.",
+      "next_step": "Check UK sensor coverage and whether the tool requires a particular replacement sensor."
+    }
+  },
+  {
+    "id": "GEARWRENCH:80302H",
+    "brand": "GEARWRENCH",
+    "model": "80302H",
+    "title": "1/4-inch metric Hi-Viz socket set",
+    "description": "13 metric six-point sockets with high-visibility markings on an orange rail.",
+    "source": "https://www.gearwrench.com/support/gearwrench-sema",
+    "product_url": "https://www.gearwrench.com/all-tools/ratchets-sockets/chrome-sockets/80302h-13-piece-14-drive-6-point-metric-hi-viz-socket-set",
+    "date": null,
+    "image_url": "https://www.gearwrench.com/sites/gearwrench/files/styles/product_medium/public/pim_images/GW_80302H_MAIN_01.jpg?itok=Bt6PnWDv",
+    "evidence": "Featured among GEARWRENCH’s new products at SEMA 2026",
+    "idea": {
+      "priority": "amber",
+      "rationale": "Large high-contrast markings could speed up identifying small sockets. Compare legibility with current Laser markings.",
+      "next_step": "Check whether the markings stay legible after repeated use and solvent exposure."
+    }
+  },
+  {
+    "id": "GEARWRENCH:84948H",
+    "brand": "GEARWRENCH",
+    "model": "84948H",
+    "title": "1/2-inch metric Hi-Viz impact socket set",
+    "description": "39 standard and deep six-point impact sockets with high-visibility size markings.",
+    "source": "https://www.gearwrench.com/support/gearwrench-sema",
+    "product_url": "https://www.gearwrench.com/all-tools/ratchets-sockets/impact-products/84948h-39-piece-12-drive-6-point-metric-hi-viz-standard-deep-impact-socket-set",
+    "date": null,
+    "image_url": "https://www.gearwrench.com/sites/gearwrench/files/styles/product_medium/public/pim_images/GW_84948H_INCASE_01.jpg?itok=ciahQ3RY",
+    "evidence": "Featured among GEARWRENCH’s new products at SEMA 2026",
+    "idea": {
+      "priority": "amber",
+      "rationale": "Laser already has 1/2-inch metric impact sockets. The useful benchmark is how easily technicians can read the socket size.",
+      "next_step": "Compare common size coverage and marking durability."
+    }
+  },
+  {
+    "id": "GEARWRENCH:81902H",
+    "brand": "GEARWRENCH",
+    "model": "81902H",
+    "title": "Metric Hi-Viz long-pattern combination wrench set",
+    "description": "15 long-pattern metric combination spanners with high-visibility size markings.",
+    "source": "https://www.gearwrench.com/support/gearwrench-sema",
+    "product_url": "https://www.gearwrench.com/all-tools/wrenches/combination-wrenches/81902h-15-piece-12-point-metric-hi-viz-long-beam-combination-wrench-set",
+    "date": null,
+    "image_url": "https://www.gearwrench.com/sites/gearwrench/files/styles/product_medium/public/pim_images/GW_81902H_MAIN_1.jpg?itok=PVi3ZfOY",
+    "evidence": "Featured among GEARWRENCH’s new products at SEMA 2026",
+    "idea": {
+      "priority": "amber",
+      "rationale": "Laser already sells metric combination spanner sets. Long handles and visible size markings are the features worth comparing.",
+      "next_step": "Test reach and legibility and check which sizes would justify a long-pattern set."
+    }
+  },
+  {
+    "id": "Bosch Professional:GDS 18V-750 C",
+    "brand": "Bosch Professional",
+    "model": "GDS 18V-750 C",
+    "title": "18V cordless impact wrench",
+    "description": "Brushless cordless impact wrench in Bosch’s 18V system.",
+    "source": "https://www.bosch-professional.com/gb/media/service_relaunch/downloads/kataloge/2026/bosch_pro_news_t1_2026.pdf#page=10",
+    "product_url": "https://www.bosch-professional.com/gb/en/products/gds-18v-750-c-06019L9001",
+    "date": null,
+    "image_url": null,
+    "evidence": "Identified as new in Bosch UK PRO News, January–April 2026",
+    "idea": {
+      "priority": "amber",
+      "rationale": "This is a UK-market benchmark for the 1/2-inch cordless impact format. Compare its controls and duty cycle with Laser 8013.",
+      "next_step": "Benchmark size and performance on common workshop fasteners."
+    }
+  },
+  {
+    "id": "FACOM:441 series",
+    "brand": "FACOM",
+    "model": "441 series",
+    "title": "OGV Grip long-pattern combination spanners",
+    "description": "Combination spanner range with a long body and six-point ring end, aimed at high-torque and worn-fastener jobs.",
+    "source": "https://www.facom.com/ogv-grip-combination-wrench",
+    "product_url": "https://www.facom.com/ogv-grip-combination-wrench",
+    "date": null,
+    "image_url": null,
+    "evidence": "Marketed as a new series by FACOM; date unpublished",
+    "idea": {
+      "priority": "amber",
+      "rationale": "The combination of long reach and a profile designed for worn fasteners is worth benchmarking against the Laser range.",
+      "next_step": "Compare grip on worn fasteners and access in suspension work."
+    }
+  }
+]
