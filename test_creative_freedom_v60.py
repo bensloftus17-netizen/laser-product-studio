@@ -142,7 +142,7 @@ class CreativeFreedomV60Tests(unittest.TestCase):
         self.assertTrue(all(chosen.count(x)<=2 for x in chosen))
         self.assertEqual(set(DEFAULT_FORMAT_PALETTE),set(FORMAT_ORDER))
 
-    def test_complete_pack_preserves_six_different_palette_choices(self):
+    def test_complete_pack_keeps_social_palette_choices_and_branded_wide_formats(self):
         models=[
             {"creative_canvas":{**PRICE,"creative_palette":"signal_yellow"},
              "creative_direction":{"creative_family":"commercial_burst",
@@ -170,7 +170,7 @@ class CreativeFreedomV60Tests(unittest.TestCase):
              patch("campaign_hub.require_good_asset",
                    return_value={"passed":True}), \
              patch("campaign_hub.choose_best",
-                   return_value=(fake,{"passed":True,"score":95,
+                   side_effect=lambda *args, **kwargs: (fake,{"passed":True,"score":95,
                                        "variation":1})), \
              patch("campaign_hub._native_graphic",side_effect=native), \
              patch("campaign_hub.check_distinctness",return_value={
@@ -179,12 +179,13 @@ class CreativeFreedomV60Tests(unittest.TestCase):
                 "method":"test","reviewed":True,
                 "issues":{},"warning":None}):
             pack=build_campaign(PRODUCT,image_bytes(),use_gemini=True)
-        self.assertEqual(len(palette_kwargs),6)
-        self.assertEqual(len({p for _,p,_ in palette_kwargs}),6)
+        from campaign_hub import BRANDED_WIDE_FORMATS
+        self.assertEqual(len(palette_kwargs),2)
+        self.assertEqual(len({p for _,p,_ in palette_kwargs}),2)
         self.assertTrue(all(photo==image_bytes() for _,_,photo in palette_kwargs))
         styles=pack["manifest"]["creative_plan"]["format_palettes"]
         self.assertEqual(len(styles),6)
-        self.assertEqual(len(set(styles.values())),6)
+        self.assertTrue(all(styles[k] == "Laser navy and blue" for k in BRANDED_WIDE_FORMATS))
         self.assertEqual(
             [a["creative_palette"] for a in pack["manifest"]["angles"]],
             ["studio_silver","signal_yellow","electric_violet"])

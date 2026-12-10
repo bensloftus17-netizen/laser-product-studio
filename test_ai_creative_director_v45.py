@@ -219,8 +219,8 @@ class CreativeDirectorV45Tests(unittest.TestCase):
         records=[]
         def select(render,role,blob,**kwargs):
             records.append(role)
-            # A controlled model canvas must reach the new renderer, not the
-            # legacy technical/smart/retail functions.
+            # The two flexible roles use the controlled model canvas; the
+            # technical role keeps its fixed, verified reference layout.
             output,geometry=render(1)
             return output,{"passed":True,"score":93,"variation":1,
                            "warnings":[],"candidates_checked":1}
@@ -239,9 +239,9 @@ class CreativeDirectorV45Tests(unittest.TestCase):
                                 promo_template='ai_original')
         self.assertEqual(records,
             ["technical_application","price_promo","product_selected"])
-        self.assertEqual(draw.call_count,3)
+        self.assertEqual(draw.call_count,2)
         self.assertEqual(pack["manifest"]["creative_plan"]["render_engine"],
-                         "ai-authored-freeform-layout")
+                         "technical-reference-with-ai-other-posters")
         self.assertTrue(pack["manifest"]["creative_critic"]["reviewed"])
         self.assertEqual(pack["manifest"]["product_photo_quality"],{"passed":True})
         with ZipFile(io.BytesIO(pack["archive"])) as zip_file:

@@ -226,7 +226,11 @@ class GalleryV77Tests(unittest.TestCase):
         def native(product,photo,distributor,key,*args,**kwargs):
             formats[key]=photo
             return png
-        with patch("campaign_hub.find_scene",return_value=(None,{})), \
+        def branded(key, product, photo, **kwargs):
+            formats[key]=photo
+            return png, {"passed": True, "render_engine": "laser-branded-wide-layout"}
+        with patch("campaign_hub.generate_branded_wide",side_effect=branded), \
+             patch("campaign_hub.find_scene",return_value=(None,{})), \
              patch("campaign_hub.choose_best",side_effect=choose), \
              patch("campaign_hub._native_graphic",side_effect=native), \
              patch("campaign_hub.require_good_asset",return_value={"passed":True}), \

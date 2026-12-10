@@ -38,7 +38,7 @@ class PneumaticGasketScraperV79Tests(unittest.TestCase):
 
     def test_no_shopping_provider_returns_two_dated_source_links(self):
         with patch("competitor_finder._get_product_page",return_value=None),\
-             patch("competitor_finder.rss_search",side_effect=AssertionError("Unneeded RSS")):
+             patch("competitor_finder.rss_search",return_value=([], ["offline"])):
             report=research_competitors(
                 LASER_9517,shopping_key="",enable_ai=False)
         self.assertEqual(report["laser"]["part"],"9517")

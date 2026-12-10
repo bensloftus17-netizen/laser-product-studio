@@ -39,20 +39,16 @@ def refresh():
     # Preserve the last successful catalogue when its source is unavailable.
     live = set(report["live_brands"])
     existing = json.loads(SCHEDULED_FEED.read_text()) if SCHEDULED_FEED.exists() else []
-    keep_brands = live | {row["brand"] for row in existing}
     prior_ids = {row["id"]: row for row in existing}
     prior_brands = {row["brand"] for row in existing if row.get("from_live_catalogue")}
     today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
     output = []
     for row in rows:
-        if row["brand"] not in keep_brands and not row.get("catalogue_review"):
-            continue
         prior = prior_ids.get(row["id"], {})
-        if row["brand"] in live or prior.get("from_live_catalogue"):
-            row["from_live_catalogue"] = True
         if prior.get("first_detected"):
             row["first_detected"] = prior["first_detected"]
-        elif row["brand"] in live & prior_brands and row["id"] not in prior_ids:
+        elif (row.get("from_live_catalogue") and row["brand"] in live & prior_brands
+              and row["id"] not in prior_ids):
             row["first_detected"] = today
         output.append({key: value for key, value in row.items() if key not in {"idea", "signals", "related_laser"}})
     # Keep the file deterministic so a scan with no changes does not trigger a deploy.

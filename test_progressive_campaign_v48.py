@@ -150,7 +150,7 @@ class ProgressiveCampaignTests(unittest.TestCase):
         def report(stage,asset_id=None,payload=None,qa=None):
             events.append((stage,asset_id,qa,bytes(payload[:8]) if payload else None))
         with patch("campaign_hub.find_scene",return_value=(None,{})),\
-             patch("campaign_hub.choose_best",return_value=(
+             patch("campaign_hub.choose_best",side_effect=lambda *args, **kwargs: (
                  CampaignHubTests.sample_poster(),{
                      "passed":True,"score":96,"variation":1,
                      "warnings":[],"candidates_checked":1})):
@@ -187,7 +187,7 @@ class ProgressiveCampaignTests(unittest.TestCase):
                 raw,"gemini-assisted",[])),\
              patch("campaign_hub.find_scene",return_value=(None,{})),\
              patch("campaign_hub.require_good_asset",return_value={"passed":True}),\
-             patch("campaign_hub.choose_best",return_value=(image,{"passed":True})),\
+             patch("campaign_hub.choose_best",side_effect=lambda *args, **kwargs: (image,{"passed":True})),\
              patch("campaign_hub.review_finished_artworks",return_value={
                  "method":"test","reviewed":True,"issues":{"poster_price":["white_halo"]},
                  "warning":None}),\

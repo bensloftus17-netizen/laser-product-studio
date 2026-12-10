@@ -310,7 +310,7 @@ V7_HOME_PAGE = r'''
 </section>
 <div id="previews" class="previews"><div class="posterempty"><b>Your posters will appear here</b><p>Enter a part number to create three branded previews.</p></div></div>
 <section class="campaign-dashboard" id="campaignResults" hidden aria-label="Complete marketing campaign">
-<div class="campaign-results-heading"><div><span class="sectioncap">ONE-CLICK CAMPAIGN / READY TO REVIEW</span><h3 id="campaignTitle">Your campaign pack</h3><p id="campaignSummary">Review all copy, image rights and prices before publishing.</p><p id="campaignQuality" class="campaign-quality" aria-live="polite"></p></div><div class="campaign-download-choice">
+<div class="campaign-results-heading"><div><span class="sectioncap">ONE-CLICK CAMPAIGN / READY TO REVIEW</span><h3 id="campaignTitle">Your campaign pack</h3><p id="campaignSummary">Review all copy, image rights and prices before publishing. Nothing downloads automatically.</p><p id="campaignQuality" class="campaign-quality" aria-live="polite"></p></div><div class="campaign-download-choice">
  <a id="campaignDownload" class="campaign-download" href="#" download>Download complete ZIP ↓</a>
  <button type="button" id="campaignShareZip" class="asset-share-button" data-share-url="" data-share-filename="">↗ Share complete ZIP</button>
  </div></div>
@@ -1326,7 +1326,9 @@ const CAMPAIGN_RESUME_KEY='laser-campaign-resume-v47';
 function getRecoverableCampaign(){
  try{
   const state=JSON.parse(sessionStorage.getItem(CAMPAIGN_RESUME_KEY)||'null');
-  if(!state||Date.now()-state.savedAt>45*60*1000)return null;
+  if(!state||!Number.isFinite(state.savedAt))return null;
+  const lifetime=(state.status==='ready'?24*60:55)*60*1000;
+  if(Date.now()-state.savedAt>lifetime)return null;
   if(state.status==='running'&&/^[A-Za-z0-9_-]{24,64}$/.test(state.job_id))return state;
   if(state.status==='ready'&&/^[A-Za-z0-9_-]{24,64}$/.test(state.token))return state;
  }catch(error){}
@@ -1438,6 +1440,8 @@ function showCampaign(data){
  $('campaignTitle').textContent='LASER '+m.part+' · '+m.title;
  const engine=m.creative_plan&&m.creative_plan.render_engine;
  const freeform=engine==='ai-authored-freeform-layout';
+ const referenceWithAI=engine==='technical-reference-with-ai-other-posters'||
+     engine==='technical-and-workshop-references-with-ai-third';
  const mixed=engine==='mixed-ai-and-verified-safe-layout';
  $('campaignSummary').textContent=(m.manual_visual_review_pending
      ?'INTERNAL DRAFT ONLY — a second AI visual review was unavailable. All nine assets can be examined but posters still require human sign-off. '
@@ -1445,7 +1449,9 @@ function showCampaign(data){
      ?'Original AI compositions with verified safe-layout recovery. Genuine manufacturer photos and source-checked facts retained; independent visual approval is still required for drafts. '
      :freeform
        ?'AI-designed original compositions using genuine manufacturer photos and verified facts. '
-       :(m.generation_method==='gemini-assisted'
+       :referenceWithAI
+         ?'AI-designed artwork alongside fixed Laser reference layouts. Genuine manufacturer photos and verified facts retained. '
+         :(m.generation_method==='gemini-assisted'
           ?'Gemini suggested concepts, but the safe legacy layout renderer was used. '
           :'Verified-source fallback campaign using standard layouts (Gemini unavailable). '))
      +m.files.length+' files in the ZIP. All materials still require approval.';
@@ -1457,7 +1463,7 @@ function showCampaign(data){
     ' posters passed automated layout checks · '+checked.reduce((n,item)=>n+(item.candidates_checked||0),0)+
     ' candidate designs reviewed.'+(alerts.length?' Photo review: '+[...new Set(alerts)].join('; ')+'.':'')
    :'Automated poster checks unavailable — review every image before sharing.';
- if(freeform||mixed||m.manual_visual_review_pending){
+ if(freeform||referenceWithAI||mixed||m.manual_visual_review_pending){
    const vision=m.creative_critic||{};
    $('campaignQuality').textContent+=' · '+(m.manual_visual_review_pending
       ?'Second external visual review unavailable. Earlier flagged issues are retained for human inspection — these posters are NOT visually approved.'
@@ -2290,7 +2296,7 @@ $('campaignBtn').addEventListener('click',async()=>{
    const data=await pollMobileCampaign(started.job_id);
    rememberFinishedCampaign(data);
    showCampaign(data);
-   $('campaignStatus').textContent='All 9 campaign graphics are ready. Nothing has downloaded automatically. Scroll to view every format or use Download complete ZIP. Links are temporary (up to 45 minutes while this server remains running). Download the ZIP to keep them.';
+   $('campaignStatus').textContent='All 9 campaign graphics are ready. Nothing has downloaded automatically. Scroll to view every format or use Download complete ZIP. Links are temporary and may expire after 24 hours of inactivity or a server redeploy. Download the ZIP to keep them.';
  }catch(error){
    $('campaignStatus').textContent=error.message||'Campaign could not complete.';
    setState(error.message||'Campaign generation failed','error');
@@ -2790,7 +2796,7 @@ def search_official_uk_product(part,session=requests):
     """Discover the genuine product URL; third-party search snippets are NEVER used for facts/prices."""
     # The UK site's normal search is tried first. Parsing is restricted to official product links.
     q=quote(part)
-    choices=[f'https://www.toolconnection.co.uk/search?query={q}',
+    choices=[f'https://www.toolconnection.co.uk/search?q={q}',
              f'https://www.bing.com/search?format=rss&q={quote("site:toolconnection.co.uk/products/ " + part)}']
     for url in choices:
         try:
@@ -4297,6 +4303,10 @@ def _get_campaign_pack(token):
 
 def _assemble_campaign_bundle(part, body, progress=None):
     """Source-safe generator for both synchronous and progressive campaigns."""
+    # The website now uses a fixed price layout. Accept the old documented
+    # mode for API compatibility, but reject unknown modes before any lookup.
+    if body.get('promo_template') not in (None, 'workshop_showcase', 'ai_original'):
+        raise ValueError('Unsupported campaign template.')
     promo_template='workshop_showcase'
     if progress:
         progress("verifying_product")

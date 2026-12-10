@@ -22,17 +22,18 @@ class StudioComparisonRegressions(unittest.TestCase):
             "£40.00 excluding VAT", "£50.00 including VAT",
             ["Works with standard fittings"],
         )
-        self.assertIn("No like-for-like advantage verified", reasons[0])
+        self.assertIn("Laser publishes: Works with standard fittings.", reasons)
         self.assertFalse(any("lower" in reason for reason in reasons))
 
     def test_discovery_leaves_room_for_a_second_manufacturer(self):
-        signature = {"type": "fixture"}
+        signature = competitor_finder.tool_signature({"title": "Fixture for workshop use"})
         hits = [
             {"title": "Fixture", "url": f"https://www.sealey.co.uk/product/{i}"}
             for i in range(competitor_finder.MAX_PAGES + 1)
         ]
         other = "https://www.drapertools.com/product/one"
         with patch.object(competitor_finder, "catalogue_references", return_value=[]), \
+             patch.object(competitor_finder, "find_index_candidates", return_value=[]), \
              patch.object(competitor_finder, "rss_search", return_value=(hits, [])), \
              patch.object(competitor_finder, "html_search",
                           return_value=[{"title": "Fixture", "url": other}]) as html, \
@@ -105,6 +106,7 @@ class InsulatedScrewdriverComparisonTests(unittest.TestCase):
             "title": "Interchangeable VDE Star SlimBit Screwdriver - 6 bits",
         })
         with patch.object(competitor_finder, "rss_search", return_value=([], [])), \
+             patch.object(competitor_finder, "find_index_candidates", return_value=[]), \
              patch.object(competitor_finder, "html_search", return_value=[]), \
              patch.object(competitor_finder, "_get_product_page", return_value=None):
             results, _ = competitor_finder.keyless_discovery(signature)

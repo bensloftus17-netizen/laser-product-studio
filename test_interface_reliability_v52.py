@@ -69,12 +69,12 @@ class InterfaceAndReliabilityTests(unittest.TestCase):
         self.assertEqual(self.html.count('id="competitorPanel"'),1)
 
     def test_completed_pack_can_be_opened_after_old_15_minute_limit(self):
-        self.assertEqual(studio.CAMPAIGN_PACK_TTL,45*60)
+        self.assertEqual(studio.CAMPAIGN_PACK_TTL,24*60*60)
         self.assertEqual(studio.CAMPAIGN_JOB_TTL,55*60)
         token=studio._save_campaign_bundle(_bundle())
         with studio.CAMPAIGN_PACK_LOCK:
             entry=studio.CAMPAIGN_PACKS[token]
-            entry["expires"]=time.time()+20*60
+            entry["expires"]=time.time()+23*60*60
         usable=self.client.get("/api/campaign/assets/"+token+"/poster_technical")
         self.assertEqual(usable.status_code,200,usable.get_json(silent=True))
         self.assertEqual(usable.mimetype,"image/png")
@@ -86,8 +86,9 @@ class InterfaceAndReliabilityTests(unittest.TestCase):
 
     def test_recovery_message_and_progress_status_are_honest(self):
         page=self.html
-        self.assertIn("Date.now()-state.savedAt>45*60*1000",page)
-        self.assertIn("Links are temporary (up to 45 minutes",page)
+        self.assertIn("Date.now()-state.savedAt>lifetime",page)
+        self.assertIn("state.status==='ready'?24*60:55",page)
+        self.assertIn("24 hours of inactivity or a server redeploy",page)
         self.assertIn("Connection interrupted while checking progress",page)
         self.assertIn("Retrying automatically",page)
         self.assertIn("retryable===true",page)

@@ -171,7 +171,7 @@ class CreativeVariationV57Tests(unittest.TestCase):
                    return_value={"passed":True}), \
              patch("campaign_hub.find_scene",return_value=(
                  None,{"source":"No external photograph used","category":"hand_tools"})), \
-             patch("campaign_hub.choose_best",return_value=(
+             patch("campaign_hub.choose_best",side_effect=lambda *args, **kwargs: (
                  poster,{"passed":True,"score":95,"variation":1})), \
              patch("campaign_hub.review_finished_artworks",return_value={
                  "reviewed":True,"method":"test","issues":{},"warning":None}), \
@@ -192,11 +192,16 @@ class CreativeVariationV57Tests(unittest.TestCase):
                          "engineering_grid")
         self.assertEqual(pack["manifest"]["angles"][1]["headline_strategy"],"price")
         reports=pack["manifest"]["format_artwork_quality"]
-        self.assertEqual(len(seen),6)
-        self.assertEqual([role for _,role,_ in seen],
-                         [FORMAT_PARENTS[k] for k in FORMAT_ORDER])
+        from campaign_hub import BRANDED_WIDE_FORMATS
+        self.assertEqual([kind for kind, _, _ in seen],
+                         [k for k in FORMAT_ORDER if k not in BRANDED_WIDE_FORMATS])
+        self.assertEqual([role for kind, role, _ in seen],
+                         [FORMAT_PARENTS[k] for k in FORMAT_ORDER if k not in BRANDED_WIDE_FORMATS])
         self.assertEqual(len({reports[k]["parent_role"] for k in FORMAT_ORDER}),3)
-        self.assertEqual(len({reports[k]["creative_family"] for k in FORMAT_ORDER}),3)
+        self.assertEqual(len({reports[k]["creative_family"] for k in FORMAT_ORDER
+                              if k not in BRANDED_WIDE_FORMATS}),2)
+        self.assertTrue(all(reports[k]["creative_palette"] == "Laser navy and blue"
+                            for k in BRANDED_WIDE_FORMATS))
         self.assertTrue(all("parent_role" in reports[k] for k in FORMAT_ORDER))
         with ZipFile(io.BytesIO(pack["archive"])) as z:
             self.assertTrue(all(path in z.namelist() for path in FOLDERS.values()))

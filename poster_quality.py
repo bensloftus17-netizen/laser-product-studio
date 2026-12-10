@@ -53,12 +53,12 @@ def record_area(role,box):
     current.areas.append({"role":role,"box":tuple(int(v) for v in box)})
 
 
-def record_product(box,visible_fraction,isolated):
+def record_product(box,visible_fraction,isolated,*,adjusted=False):
     current=_CURRENT.get()
     if current is None:return
     current.products.append({"box":tuple(int(v) for v in box),
                              "visible_fraction":round(float(visible_fraction),4),
-                             "isolated":bool(isolated)})
+                             "isolated":bool(isolated), "adjusted":bool(adjusted)})
 
 
 def _overlap(a,b):
