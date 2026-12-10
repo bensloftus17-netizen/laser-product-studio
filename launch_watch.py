@@ -28,6 +28,23 @@ SNAP_ON_RELEASES = (
      "https://www.snapon.com/Files/Diagnostics-US-2020/Platforms/APOLLO1/APOLLO-4.webp"),
 )
 SNAP_ON_BASE = "https://www.snapon.com/Snap-on-Files/News-Business-Units/News-Tools/2026/"
+_VERIFIED_RELEASES = (
+    {
+        "id": "Wera:05006620001", "brand": "Wera", "model": "05006620001",
+        "title": "Kraftform Kompakt VDE GO RA 1", "date": "2026-09-17",
+        "evidence": "Dated manufacturer product announcement",
+        "source": "https://www.wera.de/en-nz/company/press-releases/detail/kraftform-kompakt-vde-go-quick-access-and-one-handed-operation",
+        "product_url": "https://www.wera.de/en/tools/kraftform-kompakt-vde-go-ra-1",
+        "image_url": "https://www.wera.de/prodimg/416x416/tipp_kraftform_kompakt_vde_go_ra_1_einhand.webp",
+    },
+    {
+        "id": "Knipex:0822185S01", "brand": "Knipex", "model": "08 22 185 S01",
+        "title": "Needle-Nose Combination Pliers · 2026 Limited Edition", "date": None,
+        "evidence": "Listed in the manufacturer's 2026 new-product range",
+        "source": "https://www.knipex.com/en-uk/products/new-products/knipex-needle-nose-combination-pliers-2026",
+        "image_url": "https://images.knipex.com/square_md/product-api-assets/fd89784/7205025c-e55d-44cb-9dde-e2c97d49a009.png",
+    },
+)
 LASER_COMPARISONS = {
     ("Sealey", "VS964"): {
         "part": "5648", "title": "Hub Puller & Driveshaft Remover/Press Kit",
@@ -48,7 +65,41 @@ _INFLATOR = ("Laser 9366 · Workshop tyre inflator",
              "https://www.toolconnection.co.uk/products/cars-vans/wheel-tyre/tyre-pressure/tyre-inflation/9366-digital-workshop-tyre-inflator")
 _BONNET = ("Laser 9309 · Tesla bonnet release tool",
            "https://www.toolconnection.co.uk/products/cars-vans/bodywork/bonnet-release/9309-bonnet-manual-release-tool-tesla")
+_BORESCOPE = ("Laser 9195 · Portable endoscope camera",
+              "https://lasertools.toolconnection.co.uk/pis/9195_PIS.pdf")
+_VDE_SET = ("Laser 8527 · Insulated interchangeable screwdriver set",
+            "https://www.lasertools.co.uk/pis/8527_PIS.pdf")
+_CODE_READER = ("Laser 5089 · OBDII/EOBD code reader documentation",
+                "https://www.lasertools.co.uk/items/pdf/products/5089_instructions.pdf")
+_SHAFT_KIT = ("Laser 5648 · Hub puller and driveshaft remover",
+              "https://www.toolconnection.co.uk/news/hub-puller-and-driveshaft-remover-press-kit")
 _LAUNCH_SIGNALS = {
+    "Sealey:VS8101": [
+        ("commercial", "Inspection camera specification difference",
+         "Sealey lists an 8 mm probe and a 1920 × 1080 display. Laser 9195 lists a 3.9 mm probe with 360° swivel. The smaller probe may matter more than display resolution when access is tight.",
+         "Ask the customer about the smallest access opening and the inspection angle. Compare probe and display specifications separately.",
+         [("Sealey VS8101 · Specifications", "https://www.sealey.co.uk/tablet-video-borescope-8mm-camera-vs8101/"),
+          _BORESCOPE]),
+    ],
+    "Sealey:VS964": [
+        ("direct", "Overlapping driveshaft removal",
+         "Sealey lists a driveshaft removal and installation tool. Laser 5648 also presses out a driveshaft or CV joint and can pull hubs. Published descriptions support overlap in removal.",
+         "Confirm the vehicle, mounting method and whether installation is needed before recommending Laser 5648.",
+         [_SHAFT_KIT]),
+    ],
+    "Wera:05006620001": [
+        ("gap", "Potential one-handed VDE setup gap",
+         "Wera packages a ratcheting insulated driver and four interchangeable blades in a belt holster designed for one-handed changes. The Laser 8527 sheet shows straight and T-handles in a roll-up pouch. Those sources show different ways of changing and carrying the blades.",
+         "Check the rest of the public VDE range for a ratcheting handle and one-handed holster. Ask reps whether this setup would solve a meaningful access problem.",
+         [("Wera 05006620001 · Product specifications", "https://www.wera.de/en/tools/kraftform-kompakt-vde-go-ra-1"),
+          _VDE_SET]),
+    ],
+    "Snap-on:APOLLO GEN 4": [
+        ("gap", "Potential guided diagnostics gap",
+         "Snap-on describes vehicle- and fault-code-specific guided diagnostic workflows. Laser 5089 documentation describes OBDII/EOBD code reading, freeze-frame data and live streams. The Laser document reviewed does not establish an equivalent guided workflow.",
+         "Check the current Laser diagnostics range and UK positioning before treating this as a range gap. Use 5089 as a related reference only.",
+         [_CODE_READER]),
+    ],
     "Sealey:AHK06": [
         ("gap", "Potential bundle gap",
          "Sealey lists a 10 m retractable reel and tyre inflator as one kit. Public Laser sources show a 15 m reel and an inflator as separate products. The public listings reviewed did not show the same bundle.",
@@ -69,13 +120,31 @@ _LAUNCH_SIGNALS = {
 }
 
 
+_RELATED_LASER = {
+    "Knipex:0822185S01": [
+        ("6014", ("Laser 6014 · Long nose pliers", "https://lasertools.toolconnection.co.uk/pis/6014_PIS.pdf"),
+         "Related gripping and wire-cutting tool; different length"),
+    ],
+    "Sealey:AHK06": [("8864", _REEL, "Related component"), ("9366", _INFLATOR, "Related component")],
+    "Sealey:VS0150": [("9309", _BONNET, "Same published job and vehicle family")],
+    "Sealey:VS8101": [("9195", _BORESCOPE, "Related inspection camera")],
+    "Sealey:VS964": [("5648", _SHAFT_KIT, "Removal application overlaps")],
+    "Wera:05006620001": [("8527", _VDE_SET, "Related insulated blade set")],
+    "Snap-on:APOLLO GEN 4": [("5089", _CODE_READER, "Related code reader documentation")],
+}
+
+
 def _with_signals(row):
     signals = [
         {"kind": kind, "title": title, "reason": reason, "next_step": next_step,
          "sources": [{"label": label, "url": url} for label, url in sources]}
         for kind, title, reason, next_step, sources in _LAUNCH_SIGNALS.get(row["id"], ())
     ]
-    return {**row, "signals": signals}
+    related = [
+        {"part": part, "source": source, "relationship": relationship}
+        for part, (_, source), relationship in _RELATED_LASER.get(row["id"], ())
+    ]
+    return {**row, "signals": signals, "related_laser": related}
 
 
 _CACHE = None
@@ -178,6 +247,7 @@ def snapshot_feed():
             "title": title, "date": date, "evidence": "Dated US manufacturer announcement",
             "source": SNAP_ON_BASE + filename, "product_url": product_url, "image_url": image_url,
         })
+    rows.extend(_VERIFIED_RELEASES)
     return {"results": [_with_signals(row) for row in rows], "warnings": [f"Showing catalogue listings checked on {_SNAPSHOT_DATE}."]}
 
 
