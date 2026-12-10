@@ -136,9 +136,9 @@
     ? '<img src="' + esc(row.image_url) + '" alt="" loading="lazy" decoding="async"><small hidden>Photo unavailable</small>'
     : '<small>Photo unavailable</small>') +
    '</span><span class="launch-row-copy"><small>' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
-   '</small><strong>' + esc(row.title) + '</strong><small>' +
-   esc(row.date || 'Launch date not published') + '</small><small class="launch-alternative-label">' +
-   esc(laserAssessment(row).label) + '</small><span class="launch-badges">' + priorityBadge(row) + badges(row) + '</span></span></button>').join('') ||
+   '</small><strong>' + esc(row.title) + '</strong><span class="launch-badges">' + priorityBadge(row) + badges(row) +
+   '</span><small class="launch-alternative-label">' + esc(laserAssessment(row).label) +
+   (row.date ? ' · ' + esc(row.date) : '') + '</small></span></button>').join('') ||
    '<p>No listings in this view.</p>';
   const row = visible.find(entry => entry.id === active);
   const compare = row?.comparison;

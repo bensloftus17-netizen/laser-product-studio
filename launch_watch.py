@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -54,7 +55,7 @@ _LISLE_NEW = "https://www.lislecorp.com/specialty-tools/new-products?recordsPerP
 _LISLE_RELEASES = (
     ("83830", "Truck Brake Lining Gauge",
      "Measures brake lining thickness and drum wear without removing the wheel or drum on supported Class 7 and 8 trucks.",
-     "https://www.lislecorp.com/videos/heavy-duty/83830-truck-brake-lining-gauge"),
+     "https://www.lislecorp.com/specialty-tools/new-products/83830-truck-brake-lining-gauge"),
     ("35310", "Pocket Bit Driver",
      "A pocket-sized magnetic driver with a double-ended Phillips and slotted 1/4-inch bit.",
      "https://www.lislecorp.com/specialty-tools/new-products/35310-pocket-bit-driver"),
@@ -169,6 +170,11 @@ _RELATED_LASER = {
 }
 
 
+_VERIFIED_PHOTOS = {
+    "Lisle:83830": "https://www.lislecorp.com/media/products/83830_EA4826A284F7E.jpg?dimensions=800x335",
+    "Lisle:35310": "https://www.lislecorp.com/media/products/35310_1E89D0C005DA1.jpg?dimensions=800x458",
+}
+
 def _with_signals(row):
     signals = [
         {"kind": kind, "title": title, "reason": reason, "next_step": next_step,
@@ -194,7 +200,8 @@ def _with_signals(row):
             rationale = "The public Laser catalogue returned related products. Confirm the published application and kit contents before deciding whether there is a gap."
         elif review.get("status") == "checked":
             rationale = "The public Laser search returned no verified candidates. Confirm the job, UK applicability and range coverage before prioritising."
-    return {**row, "signals": signals, "related_laser": related,
+    return {**row, "image_url": row.get("image_url") or _VERIFIED_PHOTOS.get(row["id"]),
+            "signals": signals, "related_laser": related,
             "description": row.get("description") or row["title"],
             "idea": {"priority": priority, "rationale": rationale, "next_step": next_step}}
 
@@ -315,6 +322,18 @@ def _lisle_catalogue_launches(root, source):
     return list(products.values())
 
 
+def photo_backfill_candidates(rows, hour):
+    limits = {"Wera": 24, "GEDORE": 4, "Lisle": 4, "Beta": 1}
+    return [
+        row for brand, limit in limits.items()
+        for row in sorted(
+            (entry for entry in rows if entry["brand"] == brand
+             and not entry.get("image_url") and entry.get("product_url")),
+            key=lambda entry: hashlib.sha256((hour + entry["id"]).encode()).digest(),
+        )[:limit]
+    ]
+
+
 def scan_launches(session=requests, *, enrich_images=False):
     """Scan official new-product pages and include checked dated press releases."""
     def scan(entry):
@@ -334,19 +353,23 @@ def scan_launches(session=requests, *, enrich_images=False):
     for row in rows:
         row["from_live_catalogue"] = True
         old = previous.get(row["id"], {})
-        if not row.get("image_url"):
+        if not row.get("image_url") and row.get("product_url") == old.get("product_url"):
             row["image_url"] = old.get("image_url")
         if old.get("title") == row["title"]:
             for field in ("description", "catalogue_review", "first_detected"):
                 if old.get(field):
                     row[field] = old[field]
     current_ids = {row["id"] for row in rows}
+    rows.extend(row for row in saved if row["id"] not in current_ids
+                and (row["brand"] not in live_brands or row["id"] in _LAUNCH_SIGNALS))
+    for row in rows:
+        if row["id"] == "Beta:1223/S12" and not row.get("image_url"):
+            row["product_url"] = "https://www.beta-tools.com/uk/set-of-12-morphos-screwdrivers.html"
     if enrich_images:
-        # At most eight detail pages, only while building the saved feed.
-        # A manual in-app scan fetches indexes only.
-        missing = [row for brand in ("Wera", "GEDORE")
-                   for row in [entry for entry in rows if entry["brand"] == brand
-                               and not entry.get("image_url")][:4]]
+        # Backfill saved listings as well as live ones. Rotate misses so the
+        # same unavailable Wera pages cannot block the rest of its catalogue.
+        hour = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H")
+        missing = photo_backfill_candidates(rows, hour)
         def enrich(row):
             try:
                 page = row["product_url"]
@@ -357,8 +380,6 @@ def scan_launches(session=requests, *, enrich_images=False):
                 pass
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(enrich, missing))
-    rows.extend(row for row in saved if row["id"] not in current_ids
-                and (row["brand"] not in live_brands or row["id"] in _LAUNCH_SIGNALS))
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return {"results": [_with_signals(row) for row in rows], "warnings": warnings,
             "live_brands": sorted(live_brands), "live_ids": sorted(current_ids), "checked_at": now,
@@ -407,7 +428,7 @@ def snapshot_feed():
         "description": "A hand screwdriver set in Beta’s Morphos range, which uses a multi-material grip and a triangular handle profile.",
         "date": None, "evidence": "Listed as new by the manufacturer",
         "source": _BETA_MORPHOS_NEW,
-        "product_url": "https://www.beta-tools.com/uk/prodotti/screwdrivers-male-end-wrenches-and-bits/morphos-screwdrivers.html",
+        "product_url": "https://www.beta-tools.com/uk/set-of-12-morphos-screwdrivers.html",
         "image_url": None,
     })
     baseline = json.loads(Path(__file__).with_name("data").joinpath("launch_watch_supplier_baseline.json")

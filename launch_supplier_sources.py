@@ -154,8 +154,27 @@ def manufacturer_image(brand, page_url, content):
     """Use exact product media; a page's generic share logo isn't evidence."""
     root = BeautifulSoup(content, "html.parser")
     if brand == "Wera":
-        src = root.select_one("main img.product-image-main[src]")
-        return _safe_href(page_url, src["src"], r"/prodimg/\d+x\d+/[A-Za-z0-9_.%-]+\.(?i:jpe?g|webp|png)") if src else None
+        path = r"/prodimg/\d+x\d+/(?!.*(?:placeholder|no[-_]?image|logo))[A-Za-z0-9_.%-]+\.(?i:jpe?g|webp|png)"
+        for image in root.select("main img.product-image-main, main .product-image-main img"):
+            for attribute in ("data-src", "src"):
+                url = _safe_href(page_url, image.get(attribute), path)
+                if url:
+                    return url
+        return None
+    if brand == "Lisle":
+        part = re.search(r"/(\d{5})(?:-|$)", urlsplit(page_url).path.rstrip("/"))
+        if part:
+            path = rf"/media/products/(?:[^/]+/)*{part[1]}(?!\d)[A-Za-z0-9_.%-]*\.(?i:jpe?g|webp|png)"
+            for image in root.select('meta[property="og:image"], main img, img[src^="/media/products/"]'):
+                for attribute in ("content", "data-src", "src"):
+                    url = _safe_href(page_url, image.get(attribute), path)
+                    if url:
+                        return url
+        return None
+    if brand == "Beta":
+        image = root.select_one('meta[property="og:image"][content]')
+        return _safe_href(page_url, image["content"],
+                          r"/media/catalog/product/(?!.*(?:logo|placeholder|no[-_]?image))[A-Za-z0-9_%./-]+\.(?i:jpe?g|webp|png)") if image else None
     if brand == "GEDORE":
         src = root.select_one('meta[property="og:image"][content]')
         return _safe_href(page_url, src["content"], r"/(?:fileadmin|_assets)/(?!.*(?:logo|icon|default))[A-Za-z0-9_%./-]+\.(?i:jpe?g|webp|png)") if src else None

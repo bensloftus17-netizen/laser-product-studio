@@ -225,6 +225,31 @@ class LaunchWatchTests(unittest.TestCase):
         response.iter_content.return_value = iter([b"<p>", b"example</p>"])
         self.assertEqual(type(_download_catalogue("https://example.test", session)), bytes)
 
+    def test_photo_backfill_rotates_missing_wera_listings(self):
+        from launch_watch import photo_backfill_candidates
+
+        rows = [{"id": f"Wera:{index}", "brand": "Wera", "product_url": "https://www.wera.de/en/tools/sample"}
+                for index in range(42)]
+        rows[0]["image_url"] = "https://www.wera.de/prodimg/416x416/sample.webp"
+        first = {row["id"] for row in photo_backfill_candidates(rows, "2026-12-10T15")}
+        second = {row["id"] for row in photo_backfill_candidates(rows, "2026-12-10T16")}
+        self.assertEqual(len(first), 24)
+        self.assertGreater(len(second - first), 0)
+        self.assertNotIn("Wera:0", first | second)
+
+    def test_manufacturer_photo_parser_uses_product_media_only(self):
+        from launch_supplier_sources import manufacturer_image
+
+        wera = "https://www.wera.de/en/tools/sample"
+        html = b'<main><img class="product-image-main" src="/prodimg/416x416/placeholder.webp" data-src="/prodimg/416x416/sample.webp"></main>'
+        self.assertEqual(manufacturer_image("Wera", wera, html),
+                         "https://www.wera.de/prodimg/416x416/sample.webp")
+        lisle = "https://www.lislecorp.com/specialty-tools/new-products/83830-brake-lining"
+        wrong = b'<img src="/media/products/83831_related.jpg">'
+        self.assertIsNone(manufacturer_image("Lisle", lisle, wrong))
+        self.assertEqual(manufacturer_image("Lisle", lisle, wrong.replace(b"83831_related", b"83830_product")),
+                         "https://www.lislecorp.com/media/products/83830_product.jpg")
+
     def test_catalogue_check_rejects_unrecognised_listing_id(self):
         import app as studio
 
