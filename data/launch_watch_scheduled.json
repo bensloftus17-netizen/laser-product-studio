@@ -464,6 +464,35 @@
     "description": "Needle-Nose Combination Pliers · 2026 Limited Edition"
   },
   {
+    "id": "Lisle:19992",
+    "brand": "Lisle",
+    "model": "19992",
+    "title": "Multi-application oil funnel kit",
+    "description": "A 20-piece funnel kit with vehicle-specific adapters, including seven additions covering several major vehicle brands.",
+    "date": null,
+    "evidence": "Listed as new by the US manufacturer",
+    "source": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=100&sortBy=price-asc&view=thumbnails",
+    "product_url": "https://www.lislecorp.com/specialty-tools/new-products/19992-multi-application-oil-funnel-kit-20-pc",
+    "image_url": null
+  },
+  {
+    "id": "Lisle:35290",
+    "brand": "Lisle",
+    "model": "35290",
+    "title": "Pocket carbide scraper",
+    "description": "A compact scraper for removing gasket residue from steel and aluminium cylinder heads and manifolds.",
+    "date": null,
+    "evidence": "Listed as new by the US manufacturer",
+    "source": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=100&sortBy=price-asc&view=thumbnails",
+    "product_url": "https://www.lislecorp.com/specialty-tools/new-products/35290",
+    "image_url": null,
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=pocket+carbide+scraper",
+      "candidates": []
+    }
+  },
+  {
     "id": "Lisle:35310",
     "brand": "Lisle",
     "model": "35310",
@@ -477,6 +506,69 @@
     "catalogue_review": {
       "status": "unavailable",
       "search_url": "https://www.toolconnection.co.uk/search?q=pocket+bit+driver",
+      "candidates": []
+    }
+  },
+  {
+    "id": "Lisle:38030",
+    "brand": "Lisle",
+    "model": "38030",
+    "title": "90-degree electrical connector pliers",
+    "description": "Angled pliers reach awkward electrical connector tabs on cars, trucks and heavy-duty vehicles.",
+    "date": null,
+    "evidence": "Listed as new by the US manufacturer",
+    "source": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=100&sortBy=price-asc&view=thumbnails",
+    "product_url": "https://www.lislecorp.com/specialty-tools/new-products/38030-electrical-connector-pliers-90-degree",
+    "image_url": null
+  },
+  {
+    "id": "Lisle:38500",
+    "brand": "Lisle",
+    "model": "38500",
+    "title": "STC fitting release tool set",
+    "description": "Four tools release STC snap-to-connect fittings.",
+    "date": null,
+    "evidence": "Listed as new by the US manufacturer",
+    "source": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=100&sortBy=price-asc&view=thumbnails",
+    "product_url": "https://www.lislecorp.com/specialty-tools/new-products/38500-stc-fitting-release-tool-set-4-pc",
+    "image_url": null,
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=stc+fitting+release",
+      "candidates": []
+    }
+  },
+  {
+    "id": "Lisle:39880",
+    "brand": "Lisle",
+    "model": "39880",
+    "title": "Heavy-duty brake caliper support pins",
+    "description": "A pair of pins holds heavy air-disc brake calipers during service on supported Class 7 and 8 trucks.",
+    "date": null,
+    "evidence": "Listed as new by the US manufacturer",
+    "source": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=100&sortBy=price-asc&view=thumbnails",
+    "product_url": "https://www.lislecorp.com/specialty-tools/new-products/39880",
+    "image_url": null,
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=brake+caliper+support",
+      "candidates": []
+    }
+  },
+  {
+    "id": "Lisle:40150",
+    "brand": "Lisle",
+    "model": "40150",
+    "title": "Dual wheel separator",
+    "description": "Separates seized twin wheels on applications including trucks, buses and trailers.",
+    "date": null,
+    "evidence": "Listed as new by the US manufacturer",
+    "source": "https://www.lislecorp.com/specialty-tools/new-products?recordsPerPage=100&sortBy=price-asc&view=thumbnails",
+    "product_url": "https://www.lislecorp.com/specialty-tools/suspension/40150-duel-wheel-separator",
+    "image_url": null,
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=dual+wheel+separator",
       "candidates": []
     }
   },
@@ -598,12 +690,14 @@
     "model": "AHK06",
     "title": "10m Retractable Air Hose Reel Kit 10mm ID with Tyre Inflator",
     "date": null,
-    "evidence": "Listed as new by manufacturer when checked on 2026-12-09",
+    "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
     "product_url": "https://www.sealey.co.uk/10m-retractable-air-hose-reel-kit-10mm-id-with-tyre-inflator-ahk06/",
     "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137532/166324/7aa51d86-3cfb-4ac9-939c-28144f9b5b79__53764.1796808914.png?c=1",
     "comparison": null,
-    "description": "10m Retractable Air Hose Reel Kit 10mm ID with Tyre Inflator"
+    "from_live_catalogue": true,
+    "description": "10m Retractable Air Hose Reel Kit 10mm ID with Tyre Inflator",
+    "source_checked_at": "2026-12-10T16:07:40+00:00"
   },
   {
     "id": "Sealey:AHK07",
@@ -621,26 +715,6 @@
     "catalogue_review": {
       "status": "unavailable",
       "search_url": "https://www.toolconnection.co.uk/search?q=air+hose+reel",
-      "candidates": []
-    },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
-  },
-  {
-    "id": "Sealey:AK3255",
-    "brand": "Sealey",
-    "model": "AK3255",
-    "title": "Heavy-Duty Stainless Steel Cable Tie Tensioner & Cutter",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/heavy-duty-stainless-steel-cable-tie-tensioner-cutter-ak3255/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137335/166186/0466f85e-4e99-41af-8625-dc1409f2212c__15193.1796381108.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Heavy-Duty Stainless Steel Cable Tie Tensioner & Cutter",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=stainless+steel+cable",
       "candidates": []
     },
     "source_checked_at": "2026-12-10T15:24:07+00:00"
@@ -766,26 +840,6 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:ESAS01",
-    "brand": "Sealey",
-    "model": "ESAS01",
-    "title": "Engine Stand Rear Wheel Drive Axle Adaptor",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/engine-stand-rear-wheel-drive-axle-adaptor-esas01/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137400/166188/dd3ea11c-4fb8-47ae-8551-1e92c510ec9d__24686.1796384106.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Engine Stand Rear Wheel Drive Axle Adaptor",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=engine+stand+rear",
-      "candidates": []
-    },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
-  },
-  {
     "id": "Sealey:VS0150",
     "brand": "Sealey",
     "model": "VS0150",
@@ -841,7 +895,7 @@
     "model": "VS964",
     "title": "Driveshaft Removal/Installation Tool for BMW, Mini, VW/Audi, Mercedes",
     "date": null,
-    "evidence": "Listed as new by manufacturer when checked on 2026-12-09",
+    "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
     "product_url": "https://www.sealey.co.uk/driveshaft-removal-installation-tool-for-bmw-mini-vw-audi-mercedes-vs964/",
     "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137530/166317/d7c05b82-4272-4e86-a890-f22d9e1498d5__17897.1796808012.png?c=1",
@@ -851,7 +905,72 @@
       "source": "https://www.toolconnection.co.uk/news/hub-puller-and-driveshaft-remover-press-kit",
       "note": "Overlapping driveshaft removal task. Confirm attachment method, vehicle coverage and installation capability."
     },
-    "description": "Driveshaft Removal/Installation Tool for BMW, Mini, VW/Audi, Mercedes"
+    "from_live_catalogue": true,
+    "description": "Driveshaft Removal/Installation Tool for BMW, Mini, VW/Audi, Mercedes",
+    "source_checked_at": "2026-12-10T16:07:40+00:00"
+  },
+  {
+    "id": "Sealey:WK25",
+    "brand": "Sealey",
+    "model": "WK25",
+    "title": "Glass Seal Cutter with Handle 12\"",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/glass-seal-cutter-with-handle-12-wk25/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Glass Seal Cutter with Handle 12\"",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=glass+seal+cutter",
+      "candidates": []
+    },
+    "first_detected": "2026-12-10",
+    "source_checked_at": "2026-12-10T16:07:40+00:00"
+  },
+  {
+    "id": "Sealey:WK30",
+    "brand": "Sealey",
+    "model": "WK30",
+    "title": "Windscreen Glass Cutting Blade 3 x 10\"",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/windscreen-glass-cutting-blade-3-x-10-wk30/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137531/166321/b2b2559f-c3c4-4b0e-8b08-4a18841a35f7__59052.1796808913.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Windscreen Glass Cutting Blade 3 x 10\"",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=windscreen+glass+cutting",
+      "candidates": []
+    },
+    "first_detected": "2026-12-10",
+    "source_checked_at": "2026-12-10T16:07:40+00:00"
+  },
+  {
+    "id": "Sealey:WK32",
+    "brand": "Sealey",
+    "model": "WK32",
+    "title": "Windscreen Glass Cutting Blade 3 x 14\"",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/windscreen-glass-cutting-blade-3-x-14-wk32/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Windscreen Glass Cutting Blade 3 x 14\"",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=windscreen+glass+cutting",
+      "candidates": []
+    },
+    "first_detected": "2026-12-10",
+    "source_checked_at": "2026-12-10T16:07:40+00:00"
   },
   {
     "id": "Snap-on:APOLLO GEN 4",
