@@ -40,6 +40,44 @@ LASER_COMPARISONS = {
         "note": "Both hold tools and parts. Compare the foldable Laser design and the manufacturer’s stated holding conditions.",
     },
 }
+# A missing comparison alone is never evidence of a range gap.
+# The checked records name the missing configuration and the products reviewed.
+_REEL = ("Laser 8864 · Air hose reel",
+         "https://lasertools.toolconnection.co.uk/pis/8864_PIS.pdf")
+_INFLATOR = ("Laser 9366 · Workshop tyre inflator",
+             "https://www.toolconnection.co.uk/products/cars-vans/wheel-tyre/tyre-pressure/tyre-inflation/9366-digital-workshop-tyre-inflator")
+_BONNET = ("Laser 9309 · Tesla bonnet release tool",
+           "https://www.toolconnection.co.uk/products/cars-vans/bodywork/bonnet-release/9309-bonnet-manual-release-tool-tesla")
+_LAUNCH_SIGNALS = {
+    "Sealey:AHK06": [
+        ("gap", "Potential bundle gap",
+         "Sealey lists a 10 m retractable reel and tyre inflator as one kit. Public Laser sources show a 15 m reel and an inflator as separate products. The public listings reviewed did not show the same bundle.",
+         "Check whether Laser already offers a combined kit. If it doesn’t, review a reel-and-inflator bundle with New Products.",
+         [_REEL, _INFLATOR]),
+    ],
+    "Sealey:VS0150": [
+        ("direct", "Direct competitor",
+         "Both tools are designed to manually open the bonnet on Tesla Model 3 and Model Y.",
+         "Check the precise model-year coverage before claiming interchangeability.",
+         [_BONNET]),
+        ("commercial", "Commercial difference",
+         "Sealey published £17.94 inc VAT and Laser published £24.18 inc VAT for their respective tools when checked on 10 December 2026. The published list prices differ by £6.24.",
+         "Recheck both list prices before quoting. Use the application details to brief Sales.",
+         [("Sealey VS0150 · Published list price", "https://www.sealey.co.uk/bonnet-manual-release-tool-for-tesla-vs0150/"),
+          _BONNET]),
+    ],
+}
+
+
+def _with_signals(row):
+    signals = [
+        {"kind": kind, "title": title, "reason": reason, "next_step": next_step,
+         "sources": [{"label": label, "url": url} for label, url in sources]}
+        for kind, title, reason, next_step, sources in _LAUNCH_SIGNALS.get(row["id"], ())
+    ]
+    return {**row, "signals": signals}
+
+
 _CACHE = None
 _LOCK = Lock()
 MAX_BYTES = 2_500_000
@@ -127,7 +165,8 @@ def scan_launches(session=requests):
         if not row.get("image_url"):
             row["image_url"] = photos.get(row["id"])
     rows.extend(row for row in saved if row["brand"] not in live_brands)
-    return {"results": rows, "warnings": warnings}
+    return {"results": [_with_signals(row) for row in rows], "warnings": warnings,
+            "live_brands": sorted(live_brands)}
 
 
 def snapshot_feed():
@@ -139,7 +178,7 @@ def snapshot_feed():
             "title": title, "date": date, "evidence": "Dated US manufacturer announcement",
             "source": SNAP_ON_BASE + filename, "product_url": product_url, "image_url": image_url,
         })
-    return {"results": rows, "warnings": [f"Showing catalogue listings checked on {_SNAPSHOT_DATE}."]}
+    return {"results": [_with_signals(row) for row in rows], "warnings": [f"Showing catalogue listings checked on {_SNAPSHOT_DATE}."]}
 
 
 def launch_feed():
