@@ -1788,3 +1788,7 @@ body{background:#eef4fb;color:#102744;min-width:320px}
 #launchDetail .launch-signal{padding:10px 12px;margin:10px 0;border-left:3px solid #48769f;background:#f1f6fb}
 #launchDetail .launch-signal[data-kind=gap]{border-color:#c29319;background:#fff8e1}
 #launchDetail .launch-signal h4{margin:0}
+
+#launchReset{margin:0 18px 8px}
+.launch-review-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#launchDetail .launch-signal li small{display:block}
