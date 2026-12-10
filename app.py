@@ -51,7 +51,7 @@ from customer_campaign import demo_video, publish_offer, read_offer
 
 V7_HOME_PAGE = r'''
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laser Product Studio | Official product data to marketing assets</title>
-<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes-competitor-packshot-launch-watch-v10">
+<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes-competitor-packshot-launch-watch-v11">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" class="hub-icon-sprite" aria-hidden="true" focusable="false">
  <symbol id="hub-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
@@ -157,6 +157,11 @@ V7_HOME_PAGE = r'''
  <div class="launch-toolbar-summary"><p id="launchGapSummary" aria-live="polite"></p>
  <button id="launchReset" type="button" class="secondary" hidden>Clear filters</button></div>
  <p id="launchStatus" role="status" aria-live="polite">Scan official sources to see listings.</p></div>
+ <details class="launch-supplier-coverage">
+  <summary>Supplier coverage <span id="launchCoverageSummary"></span></summary>
+  <p>Live checks use official pages. Saved listings can remain available if a source is down.</p>
+  <ul id="launchCoverage"></ul>
+ </details>
  <div class="launch-grid"><div id="launchResults"></div><div id="launchDetail" aria-live="polite"></div></div>
 </section>
 <section id="competitorWorkspace" class="saved-promotions competitor-workspace studio-tool-view" hidden aria-labelledby="competitorWorkspaceTitle">
@@ -2440,7 +2445,7 @@ $('studioMobileWorkspace').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',showStudioView);
 showStudioView();
-</script><script src="/static/launch_watch.js?v=10"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
+</script><script src="/static/launch_watch.js?v=11"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
 
 '''
 
