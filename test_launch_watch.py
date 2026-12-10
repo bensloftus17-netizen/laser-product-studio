@@ -57,3 +57,5 @@ class LaunchWatchTests(unittest.TestCase):
         snapshot = json.loads(page.select_one("#launchSnapshot").string)
         self.assertIn("Draper", {row["brand"] for row in snapshot["results"]})
         self.assertIn("Sealey", {row["brand"] for row in snapshot["results"]})
+        self.assertTrue(all(row.get("image_url", "").startswith("https://")
+                            for row in snapshot["results"]))
