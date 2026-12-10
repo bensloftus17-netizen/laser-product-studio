@@ -59,3 +59,20 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertIn("Sealey", {row["brand"] for row in snapshot["results"]})
         self.assertTrue(all(row.get("image_url", "").startswith("https://")
                             for row in snapshot["results"]))
+
+    def test_range_gap_requires_checked_evidence_and_identifies_missing_bundle(self):
+        from launch_watch import snapshot_feed
+
+        rows = {row["id"]: row for row in snapshot_feed()["results"]}
+        gap = rows["Sealey:AHK06"]["signals"][0]
+        self.assertEqual(gap["kind"], "gap")
+        self.assertIn("separate products", gap["reason"])
+        self.assertEqual(len(gap["sources"]), 2)
+        self.assertEqual(rows["Draper:31856"]["signals"], [])
+        self.assertEqual([flag["kind"] for flag in rows["Sealey:VS0150"]["signals"]],
+                         ["direct", "commercial"])
+        self.assertIn("£6.24", rows["Sealey:VS0150"]["signals"][1]["reason"])
+
+    def test_offline_catalogue_results_do_not_create_a_first_seen_baseline(self):
+        with patch("launch_watch._download_catalogue", side_effect=ValueError):
+            self.assertEqual(scan_launches()["live_brands"], [])
