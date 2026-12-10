@@ -68,6 +68,12 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual(gap["kind"], "gap")
         self.assertIn("separate products", gap["reason"])
         self.assertEqual(len(gap["sources"]), 2)
+        reel, inflator = rows["Sealey:AHK06"]["related_laser"]
+        self.assertEqual((reel["part"], inflator["part"]), ("8864", "9366"))
+        self.assertIn("15 m", reel["relationship"])
+        self.assertIn("174 psi", inflator["relationship"])
+        self.assertTrue(all(item["title"] and item["source"].startswith("https://")
+                            for item in (reel, inflator)))
         self.assertEqual(rows["Draper:31856"]["signals"], [])
         self.assertEqual([flag["kind"] for flag in rows["Sealey:VS0150"]["signals"]],
                          ["direct", "commercial"])
@@ -88,3 +94,46 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual(rows["Snap-on:APOLLO GEN 4"]["related_laser"][0]["part"], "5089")
         self.assertEqual(rows["Sealey:DH512"]["signals"], [])
         self.assertEqual(rows["Knipex:0822185S01"]["signals"], [])
+
+    def test_related_laser_search_checks_brand_exact_page_and_shared_terms(self):
+        from launch_watch import find_laser_launch_candidates
+
+        def card(sku, slug, brand):
+            return f'<section class="shared product"><a href="/products/cars-vans/test/{sku}-{slug}">' \
+                   f'<aside class="brand"><img alt="{brand}"></aside></a></section>'
+
+        html = (
+            card("9322", "drive-shaft-impact-removal-adaptor", "Laser")
+            + card("5648", "hub-puller-driveshaft-remover", "Laser")
+            + card("9888", "driveshaft-remover", "Kamasa")
+            + card("9402", "driveshaft-removal-kit", "Laser")
+        ).encode()
+        row = {"title": "Driveshaft Removal/Installation Tool for BMW",
+               "related_laser": [{"part": "5648"}]}
+
+        def read(part, url):
+            return {"title": "Drive Shaft Impact Removal Adaptor Set"} if part == "9322" else {
+                "title": "Wheel Hub Bolts"}
+        with patch("launch_watch._download_catalogue", return_value=html):
+            response = find_laser_launch_candidates(row, read)
+        self.assertEqual(response["status"], "checked")
+        self.assertEqual([candidate["part"] for candidate in response["candidates"]], ["9322"])
+        self.assertEqual(response["candidates"][0]["shared_terms"], ["driveshaft", "removal"])
+        self.assertIn("?q=", response["search_url"])
+
+    def test_streaming_returns_bytes_compatible_with_the_catalogue_parser(self):
+        from unittest.mock import MagicMock
+        from launch_watch import _download_catalogue
+
+        session = MagicMock()
+        response = session.get.return_value.__enter__.return_value
+        response.status_code = 200
+        response.headers = {"Content-Type": "text/html"}
+        response.iter_content.return_value = iter([b"<p>", b"example</p>"])
+        self.assertEqual(type(_download_catalogue("https://example.test", session)), bytes)
+
+    def test_catalogue_check_rejects_unrecognised_listing_id(self):
+        import app as studio
+
+        result = studio.app.test_client().get("/api/launch-watch/laser-candidates?id=outside")
+        self.assertEqual(result.status_code, 404)

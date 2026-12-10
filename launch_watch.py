@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from threading import Lock
 from time import monotonic
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlencode, urljoin, urlparse
 
 from bs4 import BeautifulSoup
 import requests
@@ -102,8 +102,8 @@ _LAUNCH_SIGNALS = {
     ],
     "Sealey:AHK06": [
         ("gap", "Potential bundle gap",
-         "Sealey lists a 10 m retractable reel and tyre inflator as one kit. Public Laser sources show a 15 m reel and an inflator as separate products. The public listings reviewed did not show the same bundle.",
-         "Check whether Laser already offers a combined kit. If it doesn’t, review a reel-and-inflator bundle with New Products.",
+         "Sealey bundles a 10 m retractable reel, tyre inflator and high-flow coupling kit. The Laser catalogue documents a 15 m reel and a digital inflator as separate products. A combined Laser kit still needs checking.",
+         "Check for an existing Laser bundle and verify coupling compatibility before proposing a kit to New Products.",
          [_REEL, _INFLATOR]),
     ],
     "Sealey:VS0150": [
@@ -125,7 +125,8 @@ _RELATED_LASER = {
         ("6014", ("Laser 6014 · Long nose pliers", "https://lasertools.toolconnection.co.uk/pis/6014_PIS.pdf"),
          "Related gripping and wire-cutting tool; different length"),
     ],
-    "Sealey:AHK06": [("8864", _REEL, "Related component"), ("9366", _INFLATOR, "Related component")],
+    "Sealey:AHK06": [("8864", _REEL, "Retractable airline · 15 m Laser reel versus the 10 m Sealey kit reel"),
+                     ("9366", _INFLATOR, "Tyre inflation · digital gauge, up to 174 psi (12 bar)")],
     "Sealey:VS0150": [("9309", _BONNET, "Same published job and vehicle family")],
     "Sealey:VS8101": [("9195", _BORESCOPE, "Related inspection camera")],
     "Sealey:VS964": [("5648", _SHAFT_KIT, "Removal application overlaps")],
@@ -141,8 +142,9 @@ def _with_signals(row):
         for kind, title, reason, next_step, sources in _LAUNCH_SIGNALS.get(row["id"], ())
     ]
     related = [
-        {"part": part, "source": source, "relationship": relationship}
-        for part, (_, source), relationship in _RELATED_LASER.get(row["id"], ())
+        {"part": part, "title": label.split(" · ", 1)[-1], "source": source,
+         "relationship": relationship}
+        for part, (label, source), relationship in _RELATED_LASER.get(row["id"], ())
     ]
     return {**row, "signals": signals, "related_laser": related}
 
@@ -166,7 +168,7 @@ def _download_catalogue(url, session):
             data.extend(chunk)
             if len(data) > MAX_BYTES or monotonic() > deadline:
                 raise ValueError("Manufacturer catalogue exceeded the scan limit")
-        return data
+        return bytes(data)
 
 
 def catalogue_launches(brand, content):
@@ -259,3 +261,88 @@ def launch_feed():
         report = scan_launches()
         _CACHE = (monotonic(), report)
         return report
+
+
+_LASER_SEARCH = "https://www.toolconnection.co.uk/search"
+_LASER_WORD_ALIASES = {
+    "driveshaft": "driveshaft", "remover": "removal", "extractor": "removal",
+    "installation": "install", "installer": "install", "borescope": "endoscope",
+    "boroscope": "endoscope", "tire": "tyre", "pliers": "pliers",
+}
+_LASER_SEARCH_STOP_WORDS = frozenset(
+    "laser tools tool kit set piece pieces for with and by the new premier expert pro "
+    "launch sealey draper snap wera knipex high heavy duty drive mm pc ltd".split()
+)
+
+
+def _launch_terms(title):
+    words = re.findall(r"[a-z]{3,}", re.sub(r"drive[ -]shaft", "driveshaft", title.lower()))
+    return list(dict.fromkeys(_LASER_WORD_ALIASES.get(word, word)
+                              for word in words if word not in _LASER_SEARCH_STOP_WORDS))
+
+
+def launch_listing(listing_id):
+    # IDs supplied by the browser only select an existing public feed record.
+    reports = (_CACHE[1], snapshot_feed()) if _CACHE else (snapshot_feed(),)
+    return next((row for report in reports for row in report["results"]
+                 if row["id"] == listing_id), None)
+
+
+def find_laser_launch_candidates(row, load_product, session=requests):
+    """Offer checked public product links for manual comparison."""
+    terms = _launch_terms(row["title"])
+    if len(terms) < 2:
+        return {"status": "insufficient", "candidates": []}
+    familiar_queries = (
+        ({"driveshaft", "removal"}, "driveshaft remover"),
+        ({"hose", "reel"}, "air hose reel"),
+        ({"endoscope", "camera"}, "endoscope camera"),
+    )
+    query = next((phrase for required, phrase in familiar_queries if required.issubset(terms)),
+                 " ".join(terms[:3]))
+    url = _LASER_SEARCH + "?" + urlencode({"q": query})
+    for attempt in range(2):
+        try:
+            soup = BeautifulSoup(_download_catalogue(url, session), "html.parser")
+            break
+        except (requests.RequestException, ValueError):
+            if attempt:
+                return {"status": "unavailable", "search_url": url, "candidates": []}
+
+    ranked = {}
+    for card in soup.select("section.shared.product")[:30]:
+        if not card.select_one('.brand img[alt="Laser" i]'):
+            continue
+        link = card.select_one('a[href^="/products/"]')
+        if not link:
+            continue
+        product_url = urljoin(_LASER_SEARCH, link["href"])
+        parsed = urlparse(product_url)
+        if parsed.netloc != "www.toolconnection.co.uk" or parsed.scheme != "https":
+            continue
+        sku = re.fullmatch(r"(\d{3,6})-(.+)", parsed.path.rstrip("/").rsplit("/", 1)[-1])
+        if not sku:
+            continue
+        shared = set(terms).intersection(_launch_terms(sku[2]))
+        if len(shared) >= 2:
+            ranked.setdefault(sku[1], (len(shared), product_url))
+
+    known = {entry["part"] for entry in row.get("related_laser", [])}
+    candidates = []
+    unreadable = 0
+    ranked_parts = sorted(ranked, key=lambda part: -ranked[part][0])
+    for part in [part for part in ranked_parts if part not in known][:3]:
+        product_url = ranked[part][1]
+        product = load_product(part, product_url)
+        if not product:
+            unreadable += 1
+            continue
+        shared = [term for term in terms if term in _launch_terms(product["title"])]
+        if len(shared) >= 2:
+            candidates.append({
+                "part": part, "title": clean_text(product["title"], 150),
+                "source": product_url, "shared_terms": shared,
+                "price": product.get("price"),
+            })
+    status = "partial" if unreadable else "checked"
+    return {"status": status, "search_url": url, "candidates": candidates}
