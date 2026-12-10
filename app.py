@@ -50,7 +50,7 @@ from customer_campaign import demo_video, publish_offer, read_offer
 
 V7_HOME_PAGE = r'''
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laser Product Studio | Official product data to marketing assets</title>
-<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes-competitor-packshot-launch-watch-v4">
+<link rel="stylesheet" href="/static/styles.css?design=v52-responsive-recovery-v58-competitor-photos-v61-copy-intent-english-v64-workshop-promo-v80-visual-editor-v90-briefing-v94-quantity-quotes-competitor-packshot-launch-watch-v5">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" class="hub-icon-sprite" aria-hidden="true" focusable="false">
  <symbol id="hub-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
@@ -147,8 +147,8 @@ V7_HOME_PAGE = r'''
  </div>
  <script id="launchSnapshot" type="application/json">{{ launch_snapshot | tojson }}</script>
  <div class="launch-filters">
-  <label>Brand <select id="launchBrand"><option value="">All brands</option><option>Sealey</option><option>Draper</option><option>Snap-on</option></select></label>
-  <label>Flag <select id="launchFlag"><option value="">All launches</option><option value="gap">Potential range gaps</option><option value="direct">Direct competitors</option><option value="commercial">Commercial differences</option><option value="new">Newly spotted</option></select></label>
+  <label>Brand <select id="launchBrand"><option value="">All brands</option><option>Sealey</option><option>Draper</option><option>Snap-on</option><option>Wera</option><option>Knipex</option></select></label>
+  <label>Flag <select id="launchFlag"><option value="flagged">Flagged launches</option><option value="">All launches</option><option value="gap">Potential range gaps</option><option value="direct">Direct competitors</option><option value="commercial">Commercial differences</option><option value="new">Newly spotted</option></select></label>
   <label>Status <select id="launchStatusFilter"><option value="open">Needs review</option><option value="all">All listings</option><option value="reviewed">Reviewed</option></select></label>
  </div>
  <p id="launchGapSummary"></p>
@@ -2430,7 +2430,7 @@ $('studioMobileWorkspace').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',showStudioView);
 showStudioView();
-</script><script src="/static/launch_watch.js?v=4"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
+</script><script src="/static/launch_watch.js?v=5"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
 
 '''
 
