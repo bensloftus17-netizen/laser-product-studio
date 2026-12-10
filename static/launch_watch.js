@@ -196,8 +196,8 @@
    link(row.source, 'Launch evidence') + '</div></div></header>' +
    (row.description && row.description !== row.title ? '<p>' + esc(row.description) + '</p>' : '') +
    (row.idea ? '<section class="launch-alternative"><h4>New product opportunity</h4>' +
-    priorityBadge(row) + '<p>' + esc(row.idea.rationale) + '</p><p><b>Next step</b> ' +
-    esc(row.idea.next_step) + '</p></section>' : '') +
+    priorityBadge(row) + '<p><b>Why this rating</b> ' + esc(row.idea.rationale) + '</p>' +
+    (row.idea.next_step ? '<p><b>Next step</b> ' + esc(row.idea.next_step) + '</p>' : '') + '</section>' : '') +
    '<section class="launch-alternative"><h4>Laser alternative</h4><strong>' +
    esc(assessment.label) + '</strong><p>' + esc(assessment.note) + '</p>' +
    (!related.length && compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') +

@@ -2445,7 +2445,7 @@ $('studioMobileWorkspace').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',showStudioView);
 showStudioView();
-</script><script src="/static/launch_watch.js?v=14"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
+</script><script src="/static/launch_watch.js?v=15"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
 
 '''
 

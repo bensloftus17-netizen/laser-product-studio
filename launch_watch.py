@@ -61,9 +61,42 @@ _LISLE_RELEASES = (
     ("35310", "Pocket Bit Driver",
      "A pocket-sized magnetic driver with a double-ended Phillips and slotted 1/4-inch bit.",
      "https://www.lislecorp.com/specialty-tools/new-products/35310-pocket-bit-driver"),
+    ("38030", "90-degree electrical connector pliers",
+     "Angled pliers reach awkward electrical connector tabs on cars, trucks and heavy-duty vehicles.",
+     "https://www.lislecorp.com/specialty-tools/new-products/38030-electrical-connector-pliers-90-degree"),
+    ("19992", "Multi-application oil funnel kit",
+     "A 20-piece funnel kit with vehicle-specific adapters, including seven additions covering several major vehicle brands.",
+     "https://www.lislecorp.com/specialty-tools/new-products/19992-multi-application-oil-funnel-kit-20-pc"),
+    ("39880", "Heavy-duty brake caliper support pins",
+     "A pair of pins holds heavy air-disc brake calipers during service on supported Class 7 and 8 trucks.",
+     "https://www.lislecorp.com/specialty-tools/new-products/39880"),
+    ("40150", "Dual wheel separator",
+     "Separates seized twin wheels on applications including trucks, buses and trailers.",
+     "https://www.lislecorp.com/specialty-tools/suspension/40150-duel-wheel-separator"),
+    ("38500", "STC fitting release tool set",
+     "Four tools release STC snap-to-connect fittings.",
+     "https://www.lislecorp.com/specialty-tools/new-products/38500-stc-fitting-release-tool-set-4-pc"),
+    ("35290", "Pocket carbide scraper",
+     "A compact scraper for removing gasket residue from steel and aluminium cylinder heads and manifolds.",
+     "https://www.lislecorp.com/specialty-tools/new-products/35290"),
 )
 _BETA_MORPHOS_NEW = "https://www.beta-tools.com/uk/new/screwdrivers-male-end-wrenches-and-bits.html"
 _IDEA_REVIEWS = {
+    "Lisle:38030": ("green", "An angled jaw addresses a specific access problem for workshop technicians. Laser already sells an offset VAG/Porsche tool, so a broader connector-pliers design is worth comparing.",
+                     "Put the tools side by side and test which connector shapes the 90-degree jaws can reach."),
+    "Lisle:19992": ("amber", "Laser 9493 already covers this job with a 14-cap kit. The value is in finding additional useful adapters.",
+                     "Compare the application lists and identify any UK vehicles worth adding."),
+    "Lisle:39880": ("amber", "Supporting a heavy caliper could make HGV service easier, but the published vehicle classes are North American.",
+                     "Confirm brake and mounting compatibility on a representative UK fleet."),
+    "Lisle:40150": ("green", "Seized twin wheels are a clear commercial-vehicle workshop problem. This is a focused tool concept to review for the Laser HGV range.",
+                     "Check the existing HGV range and compare access, wheel sizes and safe loading requirements with fleet technicians."),
+    "Lisle:38500": ("amber", "A useful service tool where STC fittings are common. UK fleet use and existing Tool Connection coverage still need checking.",
+                     "Ask fleet technicians which STC fittings and sizes they regularly service."),
+    "Lisle:35290": ("amber", "Pocket size could improve access around mating faces, but the benefit over existing scrapers needs a comparison.",
+                     "Compare reach, blade geometry and surface compatibility with the current range."),
+    "Sealey:DH512": ("red", "A shower enclosure and tray serve bathroom installation, outside the automotive and workshop tooling brief.", "Exclude from the New Products shortlist."),
+    "Sealey:DG329": ("red", "A barbecue heat-deflector support serves a cooking appliance, outside the workshop tooling brief.", "Exclude from the New Products shortlist."),
+
     "Beta:1223/S12": ("amber", "The handle design could inspire a grip improvement for general workshop tools. The benefit needs a hands-on comparison.",
                       "Compare grip and control in oily conditions with existing Tool Connection screwdrivers before considering a range change."),
     "Sealey:AHK07": ("amber", "Laser covers the reel and tyre inflation separately. The Sealey kit adds a 20 m steel reel and a coupling kit.",
@@ -78,7 +111,7 @@ _IDEA_REVIEWS = {
                       "Compare model-year coverage and price if Sales needs a competitive response."),
     "Sealey:VS8101": ("amber", "Laser already has an inspection camera. The launch provides a reason to compare what customers value in probe size and display.",
                       "Check whether screen clarity or access matters more to workshop users before specifying a new camera."),
-    "Wera:05006620001": ("amber", "The one-handed holster and ratcheting driver are a distinct configuration worth evaluating alongside Laser’s existing insulated set.",
+    "Wera:05006620001": ("green", "The ratcheting handle and one-handed blade holster offer a specific access and usability improvement to investigate alongside Laser’s existing insulated set.",
                         "Validate workshop demand and check the applicable insulation requirements before briefing New Products."),
     "Snap-on:APOLLO GEN 4": ("amber", "Guided diagnostics could benefit workshops, but vehicle coverage, software licensing and ongoing support need review.",
                              "Scope UK vehicle coverage and support costs before considering a product."),
@@ -168,6 +201,17 @@ _LAUNCH_SIGNALS = {
 
 
 _RELATED_LASER = {
+    "Lisle:38030": [
+        ("7859", ("Laser 7859 · Offset electrical connector removal tool",
+                  "https://www.toolconnection.co.uk/products/cars-vans/electrical-system/terminals-connectors/terminal-tools/7859-connector-removal-tool-long-series-for-vag-porsche"),
+         "Both address access to electrical connectors · Laser is published for VAG/Porsche and uses a different head design"),
+    ],
+    "Lisle:19992": [
+        ("9493", ("Laser 9493 · Oil funnel kit with 14 caps",
+                  "https://lasertools.toolconnection.co.uk/product/9493/Oil-Funnel-Kit-with-14-Caps"),
+         "Same oil-filling task · compare exact adapter and vehicle coverage"),
+    ],
+
     "Knipex:0822185S01": [
         ("6014", ("Laser 6014 · Long nose pliers", "https://lasertools.toolconnection.co.uk/pis/6014_PIS.pdf"),
          "Related gripping and wire-cutting tool; different length"),
@@ -286,7 +330,7 @@ def _with_signals(row):
         for part, (label, source), relationship in _related_launch_parts(row)
     ]
     priority, rationale, next_step = _IDEA_REVIEWS.get(row["id"], (
-        "amber", "Workshop fit and differentiation still need review.",
+        "amber", f"{row['title']} needs a workshop application and range comparison before it can be prioritised.",
         "Check the manufacturer’s application and look for an existing Tool Connection product.",
     ))
     review = row.get("catalogue_review") or {}
@@ -461,7 +505,7 @@ def scan_launches(session=requests, *, enrich_images=False):
                     row[field] = old[field]
     current_ids = {row["id"] for row in rows}
     rows.extend(row for row in saved if row["id"] not in current_ids
-                and (row["brand"] not in live_brands or row["id"] in _LAUNCH_SIGNALS))
+                and (row["brand"] not in live_brands or row["id"] in _LAUNCH_SIGNALS or row["id"] in _IDEA_REVIEWS))
     for row in rows:
         if row["id"] == "Beta:1223/S12" and not row.get("image_url"):
             row["product_url"] = "https://www.beta-tools.com/uk/set-of-12-morphos-screwdrivers.html"
@@ -552,7 +596,7 @@ def snapshot_feed():
     baseline_ids = {row["id"] for row in rows}
     rows = [scheduled_by_id.get(row["id"], row) for row in rows
             if (row["id"] in scheduled_by_id or row["brand"] not in scanned_brands
-                or row["id"] in _LAUNCH_SIGNALS)]
+                or row["id"] in _LAUNCH_SIGNALS or row["id"] in _IDEA_REVIEWS)]
     rows.extend(row for row in scheduled if row["id"] not in baseline_ids)
     return {"results": [_with_signals(row) for row in rows],
             "sources": _source_statuses(rows),
