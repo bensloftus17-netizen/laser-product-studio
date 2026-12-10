@@ -43,16 +43,22 @@ def _text(draw,text,rect,*,base=64,minsize=20,bold=True,maxlines=4,role="text",c
         # descenders and glyph bearings can cross a small AI-authored zone.
         # Measure each glyph's actual painted extents *before* drawing.
         fits=(len(rows)<=maxlines and len(rows)*step<=height)
+        positions=[]
         if fits:
             for j,line in enumerate(rows):
-                left,top,right,bottom=draw.textbbox(
-                    (x0,y0+j*step),line,font=face)
-                if (left<x0 or right>x1 or top<y0 or bottom>y1):
+                origin_y=y0+j*step
+                # Some fonts paint e.g. a capital A left of its origin.
+                # Inset just that overhang, then check the real paint bounds.
+                left,top,right,bottom=draw.textbbox((x0,origin_y),line,font=face)
+                dx=max(0,x0-left)
+                dy=max(0,origin_y-top)
+                if right+dx>x1 or bottom+dy>y1:
                     fits=False
                     break
+                positions.append((x0+dx,origin_y+dy))
         if fits:
-            for j,line in enumerate(rows):
-                draw.text((x0,y0+j*step),line,font=face,fill=colour)
+            for position,line in zip(positions,rows):
+                draw.text(position,line,font=face,fill=colour)
             record_text(text,rect,rows,size,role)
             return
     raise ValueError("Verified copy does not fit AI-designed text zone")

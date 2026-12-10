@@ -91,6 +91,24 @@ def cutout_stub(blob):
 
 
 class OriginalFormatCampaignTests(unittest.TestCase):
+    def test_bearing_overhang_does_not_reject_or_crop_headline(self):
+        from PIL import ImageFont
+        from flexible_canvas import _text
+        italic = ImageFont.truetype("DejaVuSerif-Italic.ttf", 40)
+        canvas = Image.new("L", (650, 90))
+        draw = ImageDraw.Draw(canvas)
+        self.assertLess(draw.textbbox((0,0),"Air Hydraulic Workshop Press",font=italic)[0],0)
+        with patch("flexible_canvas.font",return_value=italic), \
+             patch("campaign_role_posters.font",return_value=italic):
+            _text(draw,"Air Hydraulic Workshop Press",(10,10,640,70),
+                  base=40,minsize=40,maxlines=1,colour=255)
+        x0,y0,x1,y1=canvas.getbbox()
+        self.assertGreaterEqual(x0,10)
+        self.assertGreaterEqual(y0,10)
+        self.assertLessEqual(x1,640)
+        self.assertLessEqual(y1,70)
+
+
     def test_all_six_have_genuinely_separate_design_and_native_sizes(self):
         self.assertEqual(len(FORMATS),6)
         self.assertIn("NEVER copy/scale",format_instruction())
