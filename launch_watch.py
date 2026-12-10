@@ -19,9 +19,13 @@ CATALOGUES = {
 }
 SNAP_ON_RELEASES = (
     ("ZEUS+ Grab N’ Go", "ZEUS+ Grab N’ Go Workstation", "2026-10-19",
-     "Snap-on-Introduces-the-ZEUS-Grap-N-Go-Workstation.pdf"),
+     "Snap-on-Introduces-the-ZEUS-Grap-N-Go-Workstation.pdf",
+     "https://www.snapon.com/EN/US/Diagnostics/Diagnostics-Tools/ZEUS-Mobile-Solutions",
+     "https://www.snapon.com/Files/Diagnostics-US-2020/Platforms/ZEUS1/GnG.webp"),
     ("APOLLO GEN 4", "APOLLO GEN 4 Scan Tool", "2026-05-05",
-     "Snap-on-Introduces-APOLLO-GEN-4-Scan-Tool.pdf"),
+     "Snap-on-Introduces-APOLLO-GEN-4-Scan-Tool.pdf",
+     "https://www.snapon.com/EN/US/Diagnostics/Products/APOLLO",
+     "https://www.snapon.com/Files/Diagnostics-US-2020/Platforms/APOLLO1/APOLLO-4.webp"),
 )
 SNAP_ON_BASE = "https://www.snapon.com/Snap-on-Files/News-Business-Units/News-Tools/2026/"
 LASER_COMPARISONS = {
@@ -117,18 +121,23 @@ def scan_launches(session=requests):
     rows = [row for products, _ in outputs for row in products]
     warnings = [warning for _, warning in outputs if warning]
     live_brands = {row["brand"] for row in rows}
-    rows.extend(row for row in snapshot_feed()["results"] if row["brand"] not in live_brands)
+    saved = snapshot_feed()["results"]
+    photos = {row["id"]: row.get("image_url") for row in saved}
+    for row in rows:
+        if not row.get("image_url"):
+            row["image_url"] = photos.get(row["id"])
+    rows.extend(row for row in saved if row["brand"] not in live_brands)
     return {"results": rows, "warnings": warnings}
 
 
 def snapshot_feed():
     rows = [{**row, "evidence": f"Listed as new by manufacturer when checked on {_SNAPSHOT_DATE}"}
             for row in _SNAPSHOT]
-    for model, title, date, filename in SNAP_ON_RELEASES:
+    for model, title, date, filename, product_url, image_url in SNAP_ON_RELEASES:
         rows.append({
             "id": f"Snap-on:{model}", "brand": "Snap-on", "model": model,
             "title": title, "date": date, "evidence": "Dated US manufacturer announcement",
-            "source": SNAP_ON_BASE + filename,
+            "source": SNAP_ON_BASE + filename, "product_url": product_url, "image_url": image_url,
         })
     return {"results": rows, "warnings": [f"Showing catalogue listings checked on {_SNAPSHOT_DATE}."]}
 
