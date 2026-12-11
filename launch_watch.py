@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 import requests
 
 from competitor_finder import clean_text, safe_image_url
-from launch_laser_index import index_candidates, load_public_index
+from launch_laser_index import bundle_parts, index_candidates, load_public_index
 from official_taxonomy import catalogue_part_index
 from launch_supplier_sources import EXTRA_CATALOGUES, manufacturer_image, parse_extra_catalogue
 
@@ -99,10 +99,6 @@ _IDEA_REVIEWS = {
 
     "Beta:1223/S12": ("amber", "The handle design could inspire a grip improvement for general workshop tools. The benefit needs a hands-on comparison.",
                       "Compare grip and control in oily conditions with existing Tool Connection screwdrivers before considering a range change."),
-    "Sealey:AHK07": ("amber", "Laser covers the reel and tyre inflation separately. The Sealey kit adds a 20 m steel reel and a coupling kit.",
-                      "Check demand for a 20 m bundle and confirm the required fittings and inflator connector."),
-    "Sealey:AHK06": ("green", "A workshop bundle worth investigating. Two existing Laser products cover the reel and inflation functions, so New Products can assess bundling before considering a new tool.",
-                     "Check coupling compatibility, bundle cost and whether Laser already offers this configuration."),
     "Lisle:83830": ("amber", "Avoiding wheel and drum removal could be valuable in an HGV workshop. The manufacturer describes North American truck classes, so UK vehicle coverage is uncertain.",
                      "Check access and dimensions on UK fleet brake assemblies and ask HGV technicians how often the job comes up."),
     "Lisle:35310": ("red", "A general-purpose pocket driver with limited differentiation for a specialist workshop range.",
@@ -405,7 +401,25 @@ def _with_signals(row):
     ))
     review = row.get("catalogue_review") or {}
     indexed_review = _indexed_review(row, related)
-    if row["id"] not in _IDEA_REVIEWS:
+    bundle = None
+    reel_bundle = re.search(r"\bhose reel\b.*?\bwith\s+.*?\b(?:tyre|tire) inflator\b", row["title"], re.I)
+    if reel_bundle and {"8864", "9366"}.issubset(item["part"] for item in related):
+        bundle = {
+            "parts": [item for item in related if item["part"] in {"8864", "9366"}],
+            "check": "Check reel length, hose bore, air fittings and inflator connector. Confirm whether a coupling pack is needed and whether Laser already sells a combined kit.",
+        }
+    elif not any(signal["kind"] == "direct" for signal in signals):
+        indexed_parts = bundle_parts(row["title"], indexed_review["candidates"])
+        if indexed_parts:
+            bundle = {
+                "parts": indexed_parts,
+                "check": "Confirm each component's specification, compatibility, any extra fittings and whether Laser already offers the assembled kit.",
+            }
+    if bundle:
+        priority = "green"
+        rationale = "Existing Laser parts can be reviewed together as a potential bundle for the same workshop job."
+        next_step = bundle["check"]
+    elif row["id"] not in _IDEA_REVIEWS:
         gap = next((signal for signal in signals if signal["kind"] == "gap" and signal["sources"]), None)
         if gap:
             priority, rationale, next_step = "green", gap["reason"], gap["next_step"]
@@ -420,7 +434,7 @@ def _with_signals(row):
             rationale = "The public Laser search returned no verified candidates. Confirm the job, UK applicability and range coverage before prioritising."
     return {**row, "image_url": row.get("image_url") or _VERIFIED_PHOTOS.get(row["id"]),
             "signals": signals, "related_laser": related, "indexed_review": indexed_review,
-            "category": _workshop_category(row["title"]),
+            "category": _workshop_category(row["title"]), "bundle": bundle,
             "description": row.get("description") or row["title"],
             "idea": {"priority": priority, "rationale": rationale, "next_step": next_step}}
 
@@ -542,7 +556,7 @@ def _lisle_catalogue_launches(root, source):
 
 
 def photo_backfill_candidates(rows, hour):
-    limits = {"Wera": 24, "GEDORE": 4, "Lisle": 4, "Beta": 1, "Sealey": 4}
+    limits = {"Wera": 24, "GEDORE": 4, "Lisle": 4, "Beta": 1, "Sealey": 4, "CTA Tools": 26, "GripEdge": 8}
     return [
         row for brand, limit in limits.items()
         for row in sorted(

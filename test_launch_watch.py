@@ -314,7 +314,8 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual([part["part"] for part in parts], ["8864", "9366"])
         self.assertIn("20 m", parts[0]["relationship"])
         self.assertIn("clip-on", parts[1]["relationship"])
-        self.assertEqual(row["idea"]["priority"], "amber")
+        self.assertEqual(row["idea"]["priority"], "green")
+        self.assertEqual([part["part"] for part in row["bundle"]["parts"]], ["8864", "9366"])
 
     def test_future_reel_inflator_bundles_show_component_crossovers(self):
         from launch_watch import _with_signals
@@ -323,7 +324,27 @@ class LaunchWatchTests(unittest.TestCase):
         reel = _with_signals({"id": "Brand:reel", "title": "Retractable Air Hose Reel Kit"})
         self.assertEqual([part["part"] for part in bundle["related_laser"]], ["8864", "9366"])
         self.assertEqual(reel["related_laser"], [])
-        self.assertFalse(bundle["signals"])
+        self.assertEqual(bundle["idea"]["priority"], "green")
+        self.assertIsNone(reel["bundle"])
+
+    def test_index_bundle_needs_a_distinct_part_for_each_component(self):
+        from launch_laser_index import bundle_parts
+
+        title = "Circuit Tester Kit with Battery Charger"
+        parts = [{"part": "1234", "component": "circuit tester kit"},
+                 {"part": "5678", "component": "battery charger"}]
+        self.assertEqual(bundle_parts(title, parts), parts)
+        self.assertEqual(bundle_parts(title, parts[:1]), [])
+        self.assertEqual(bundle_parts(title, [parts[0], {**parts[1], "part": "1234"}]), [])
+
+    def test_cta_shopify_product_photo_is_selected_without_using_a_logo(self):
+        from launch_supplier_sources import manufacturer_image
+
+        page = "https://ctatools.com/products/9376"
+        card = b'<meta property="og:image" content="//ctatools.com/cdn/shop/files/9376.jpg?v=2">'
+        self.assertEqual(manufacturer_image("CTA Tools", page, card),
+                         "https://ctatools.com/cdn/shop/files/9376.jpg?v=2")
+        self.assertIsNone(manufacturer_image("CTA Tools", page, card.replace(b"9376.jpg", b"CTA-logo.jpg")))
 
     def test_public_laser_index_parser_excludes_other_brands_and_links(self):
         from launch_laser_index import CATALOGUE, public_catalogue_page

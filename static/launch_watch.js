@@ -14,6 +14,7 @@
  const isGap = row => (row.signals || []).some(signal => signal.kind === 'gap');
  const badges = row => (row.signals || []).map(signal =>
   '<span class="launch-signal-badge" data-kind="' + esc(signal.kind) + '">' + esc(signal.title) + '</span>').join('') +
+  (row.bundle ? '<span class="launch-signal-badge" data-kind="gap">Build from Laser parts</span>' : '') +
   (newlySpotted(row) ? '<span class="launch-signal-badge">Newly spotted</span>' : '') +
   (shortlisted.has(row.id) ? '<span class="launch-signal-badge">Shortlisted</span>' : '');
 
@@ -176,7 +177,10 @@
   }
   el('launchGapSummary').textContent = 'Showing ' + visible.length + ' of ' + rows.length + ' listings';
   el('launchReset').hidden = !query && !brand && !category && !priority && !flag && status === 'all';
-  if (!visible.some(row => row.id === active)) active = visible[0]?.id;
+  if (!visible.some(row => row.id === active)) {
+   active = visible[0]?.id;
+   el('launchGrid').classList.remove('show-launch-detail');
+  }
   el('launchResults').innerHTML = visible.map(row => {
    const parts = visibleLaserParts(row);
    return '<button type="button" class="secondary launch-row" data-launch="' + esc(row.id) +
@@ -186,10 +190,9 @@
     : '<small>Photo unavailable</small>') +
    '</span><span class="launch-row-copy"><small>' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
    '</small><strong>' + esc(row.title) + '</strong><span class="launch-badges">' + priorityBadge(row) + badges(row) +
-   '</span><small class="launch-alternative-label">' + esc([row.category, laserAssessment(row).label].filter(Boolean).join(' · ')) +
+   '</span><small class="launch-alternative-label">' + esc(row.category || '') +
    (row.date ? ' · ' + esc(row.date) : '') + '</small>' +
-   (parts.length ? '<small>Laser parts to compare · ' + esc(parts.join(', ')) + '</small>' : '') +
-   (row.idea?.rationale ? '<small>' + esc(row.idea.rationale) + '</small>' : '') +
+   (parts.length ? '<small class="launch-part-line">Laser ' + esc(parts.join(' · ')) + '</small>' : '') +
    '</span></button>';
   }).join('') ||
    '<p>No listings in this view.</p>';
@@ -219,7 +222,13 @@
     (candidate.component ? 'Kit component · ' + esc(candidate.component) + '<br>' : '') +
     'Compare specifications · ' + esc(candidate.shared_terms.join(', ')) + '</span></li>').join('') +
    '</ul></section>' : '';
-  const laserLinks = related.length ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
+  const bundle = row?.bundle ? '<section class="launch-crossovers launch-bundle"><h4>Build a similar kit from Laser parts</h4><ul>' +
+   row.bundle.parts.map(item => '<li>' +
+    '<img data-laser-packshot="true" src="/api/photo/' + encodeURIComponent(item.part) + '" alt="" loading="lazy" width="88" height="68" style="object-fit:contain">' +
+    link(item.source, 'Laser ' + item.part) + '<strong>' + esc(item.title) + '</strong>' +
+    '<span>' + esc(item.relationship || ('Component · ' + item.component)) + '</span></li>').join('') +
+   '</ul><p><strong>Check before bundling</strong> ' + esc(row.bundle.check) + '</p></section>' : '';
+  const laserLinks = related.length && !row?.bundle ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
    related.length + '</span></h4><ul>' + related.map(item =>
     '<li>' + link(item.source, 'Laser ' + item.part) +
     (item.title ? '<strong>' + esc(item.title) + '</strong>' : '') +
@@ -231,26 +240,29 @@
    esc(signal.next_step) + '</p><details><summary>Comparison sources</summary><div>' +
    signal.sources.map(source => link(source.url, source.label)).join(' ') + '</div></details></section>').join('');
   el('launchDetail').innerHTML = !row ? '' :
-   '<article><header class="launch-product"><div class="launch-product-photo">' +
+   '<article><button type="button" class="secondary launch-back" id="launchBack">← Back to launches</button><header class="launch-product"><div class="launch-product-photo">' +
    (String(row.image_url || '').startsWith('https://') ?
     '<img src="' + esc(row.image_url) + '" alt="' + esc(row.title) + '" decoding="async"><small hidden>Photo unavailable</small>' :
     '<small>Photo unavailable</small>') +
    '</div><div><small class="launch-product-model">' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
-   '</small><h3>' + esc(row.title) + '</h3><p>' + esc(row.evidence) + '</p>' +
+   '</small><h3 tabindex="-1" id="launchSelectedTitle">' + esc(row.title) + '</h3><div class="launch-badges">' +
+   priorityBadge(row) + (row.category ? '<span class="launch-signal-badge">' + esc(row.category) + '</span>' : '') +
+   '</div><p>' + esc(row.evidence) + '</p>' +
    (row.variants?.length > 1 ? '<details><summary>View ' + row.variants.length + ' official variants</summary><ul>' +
     row.variants.map(variant => '<li>' + link(variant.url, variant.title) + '</li>').join('') + '</ul></details>' : '') +
    (row.first_detected ? '<p>First found by the scheduled scan on ' + esc(row.first_detected) + '</p>' :
     spotted ? '<p>First spotted in this browser on ' + esc(spotted.date) + '</p>' : '') +
    '<div class="launch-source-links">' + link(row.product_url, 'Product listing') +
    link(row.source, 'Launch evidence') + '</div></div></header>' +
+   bundle +
+   (row.idea ? '<section class="launch-alternative"><h4>Why this rating</h4>' +
+    '<p>' + esc(row.idea.rationale) + '</p>' +
+    (row.idea.next_step && !row.bundle ? '<p><b>Next step</b> ' + esc(row.idea.next_step) + '</p>' : '') + '</section>' : '') +
    (row.description && row.description !== row.title ? '<p>' + esc(row.description) + '</p>' : '') +
-   (row.idea ? '<section class="launch-alternative"><h4>New product opportunity</h4>' +
-    priorityBadge(row) + '<p><b>Why this rating</b> ' + esc(row.idea.rationale) + '</p>' +
-    (row.idea.next_step ? '<p><b>Next step</b> ' + esc(row.idea.next_step) + '</p>' : '') + '</section>' : '') +
-   '<section class="launch-alternative"><h4>Laser alternative</h4><strong>' +
+   (row.bundle ? '' : '<section class="launch-alternative"><h4>Laser alternative</h4><strong>' +
    esc(assessment.label) + '</strong><p>' + esc(assessment.note) + '</p>' +
    (!related.length && compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') +
-   '</section>' + laserLinks + indexedLinks + evidence +
+   '</section>' + laserLinks + indexedLinks) + evidence +
    searchResults + '<div class="launch-review-actions">' +
    '<button type="button" class="secondary" id="launchLaserCheck"' +
    (review?.status === 'running' ? ' disabled' : '') + '>Check Laser catalogue</button>' +
@@ -261,6 +273,10 @@
  }
  function showPhotoFallback(event) {
   const thumb = event.target.closest('.launch-thumb, .launch-product-photo');
+  if (event.target.dataset.laserPackshot) {
+   event.target.hidden = true;
+   return;
+  }
   if (!thumb || event.target.tagName !== 'IMG') return;
   event.target.hidden = true;
   thumb.querySelector('small').hidden = false;
@@ -277,12 +293,21 @@
   } else {
    render();
   }
-  if (matchMedia('(max-width: 760px)').matches) el('launchDetail').scrollIntoView({block:'start'});
-  else [...el('launchResults').querySelectorAll('[data-launch]')]
+  if (matchMedia('(max-width: 760px)').matches) {
+   el('launchGrid').classList.add('show-launch-detail');
+   el('launchSelectedTitle')?.focus({preventScroll:true});
+   el('launchDetail').scrollIntoView({block:'start'});
+  } else [...el('launchResults').querySelectorAll('[data-launch]')]
    .find(button => button.dataset.launch === active)?.focus({preventScroll:true});
  });
  el('launchDetail').addEventListener('click', async event => {
   const action = event.target.id;
+  if (action === 'launchBack') {
+   el('launchGrid').classList.remove('show-launch-detail');
+   [...el('launchResults').querySelectorAll('[data-launch]')]
+    .find(button => button.dataset.launch === active)?.focus();
+   return;
+  }
   if (!active) return;
   if (action === 'launchReview' || action === 'launchShortlist') {
    const isReview = action === 'launchReview';

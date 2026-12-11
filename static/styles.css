@@ -1841,3 +1841,38 @@ body{background:#eef4fb;color:#102744;min-width:320px}
  .launch-thumb{width:64px;height:61px}
  .launch-filters label:first-child{flex-basis:100%}
 }
+
+/* Launch Watch workspace */
+#launchWatch .launch-toolbar{display:grid;gap:12px;padding:18px 22px}
+#launchQueue button[aria-pressed=true]{background:#123f66;color:#fff;border-color:#123f66}
+#launchWatch .launch-filters{display:grid;grid-template-columns:minmax(205px,1.5fr) repeat(5,minmax(100px,1fr));align-items:end}
+#launchWatch .launch-filters label{display:grid;gap:4px;min-width:0}
+#launchWatch .launch-filters input,#launchWatch .launch-filters select{width:100%;min-width:0}
+#launchWatch #launchStatus,#launchWatch #launchGapSummary{margin:0}
+#launchWatch .launch-grid{grid-template-columns:minmax(250px,.9fr) minmax(0,1.8fr);align-items:start;gap:22px}
+#launchWatch .launch-thumb{aspect-ratio:1.15}
+#launchWatch .launch-part-line{color:#145b89;font-weight:700}
+#launchWatch .launch-product{grid-template-columns:minmax(120px,185px) minmax(0,1fr);align-items:center;margin-bottom:18px}
+#launchWatch .launch-product h3{font-size:clamp(20px,2.2vw,28px);line-height:1.23}
+#launchWatch .launch-product-photo{background:#f8fbfd}
+#launchWatch .launch-bundle{margin:16px 0;padding:16px;background:#eef7f2;border:1px solid #c5dfd0;border-radius:10px}
+#launchWatch .launch-bundle h4{font-size:17px;color:#16583b}
+#launchWatch .launch-bundle li{background:#fff}
+#launchWatch .launch-bundle p{margin:12px 0 0}
+#launchWatch .launch-review-actions{padding-top:14px;border-top:1px solid #dce6ef}
+#launchWatch .launch-back{display:none}
+@media(max-width:1150px){
+ #launchWatch .launch-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ #launchWatch .launch-toolbar{padding:12px}
+ #launchWatch .launch-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #launchWatch .launch-filters label:first-child{grid-column:1/-1}
+ #launchWatch .launch-grid{display:block;padding:12px}
+ #launchWatch #launchResults{max-height:none;overflow:visible}
+ #launchWatch #launchDetail,#launchWatch .show-launch-detail #launchResults{display:none}
+ #launchWatch .show-launch-detail #launchDetail,#launchWatch .launch-back{display:block}
+ #launchWatch .launch-back{margin-bottom:14px}
+ #launchWatch .launch-product{grid-template-columns:1fr}
+ #launchWatch .launch-product-photo{aspect-ratio:auto;height:180px}
+}

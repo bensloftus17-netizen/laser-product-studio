@@ -217,7 +217,10 @@ def _cta(root, source):
         path = rf"/(?:collections/new-products/)?products/{model.lower()}/?"
         product = _safe_href(source, anchor["href"], path)
         if product:
-            rows.setdefault(model, _row("CTA Tools", model, title, product, model=model,
+            card = heading.find_parent(class_="productgrid--item") or heading.find_parent("li")
+            image = card.select_one("img[src*='/files/'], img[src*='/products/']") if card else None
+            photo = _shopify_product_image(source, image["src"]) if image else None
+            rows.setdefault(model, _row("CTA Tools", model, title, product, model=model, image=photo,
                                         evidence="Listed in CTA's New Products catalogue"))
     return list(rows.values())
 
@@ -237,9 +240,19 @@ def parse_extra_catalogue(brand, content, max_products):
     return rows[:max_products]
 
 
+def _shopify_product_image(page_url, image):
+    path = (r"/(?:cdn/shop/(?:files|products)|s/files/(?:\d+/)+"
+            r"(?:files|products))/(?!.*(?:logo|placeholder|no[-_]?image|banner))"
+            r"[A-Za-z0-9_%./-]+\.(?i:png|jpe?g|webp)")
+    return _safe_href(page_url, image, path, media_hosts=("cdn.shopify.com",))
+
+
 def manufacturer_image(brand, page_url, content):
     """Use exact product media; a page's generic share logo isn't evidence."""
     root = BeautifulSoup(content, "html.parser")
+    if brand in {"CTA Tools", "GripEdge"}:
+        image = root.select_one('meta[property="og:image"][content]')
+        return _shopify_product_image(page_url, image["content"]) if image else None
     if brand == "Wera":
         path = r"/prodimg/\d+x\d+/(?!.*(?:placeholder|no[-_]?image|logo))[A-Za-z0-9_.%-]+\.(?i:jpe?g|webp|png)"
         for image in root.select("main img.product-image-main, main .product-image-main img"):
