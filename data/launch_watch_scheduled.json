@@ -37,7 +37,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.drapertools.com/new-products/",
     "product_url": "https://www.drapertools.com/product/31856/230v-high-velocity-floor-fan-20-490mm-120w/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24972/447552/31856_1__94801.1796948225.jpg?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24972/448012/31856_1__43051.1796952542.jpg?c=1",
     "comparison": null,
     "from_live_catalogue": true,
     "description": "230V High Velocity Floor Fan, 20\"/490mm, 120W",
@@ -46,7 +46,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=velocity+floor+fan",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T00:18:18+00:00"
+    "source_checked_at": "2026-12-11T02:57:44+00:00"
   },
   {
     "id": "Draper:32844",
@@ -117,7 +117,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.drapertools.com/new-products/",
     "product_url": "https://www.drapertools.com/product/40208/24l-heavy-duty-box-with-lid-pack-of-6/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24968/447487/40208_1__80549.1796948035.jpg?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24968/448537/40208_1__92654.1796953781.jpg?c=1",
     "comparison": null,
     "from_live_catalogue": true,
     "description": "24L Heavy Duty Box with Lid (Pack of 6)",
@@ -126,7 +126,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=box+lid+pack",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T00:18:18+00:00"
+    "source_checked_at": "2026-12-11T02:57:44+00:00"
   },
   {
     "id": "Draper:40220",
@@ -137,7 +137,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.drapertools.com/new-products/",
     "product_url": "https://www.drapertools.com/product/40220/42l-heavy-duty-box-with-lid-pack-of-6/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24971/447527/40220_1__49987.1796948095.jpg?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24971/448547/40220_1__22410.1796953843.jpg?c=1",
     "comparison": null,
     "from_live_catalogue": true,
     "description": "42L Heavy Duty Box with Lid (Pack of 6)",
@@ -146,7 +146,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=box+lid+pack",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T00:18:18+00:00"
+    "source_checked_at": "2026-12-11T02:57:44+00:00"
   },
   {
     "id": "Draper:40221",
@@ -157,7 +157,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.drapertools.com/new-products/",
     "product_url": "https://www.drapertools.com/product/40221/60l-heavy-duty-box-with-lid-pack-of-4/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24970/447561/40221_1__76689.1796948279.jpg?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24970/447869/40221_1__87362.1796951970.jpg?c=1",
     "comparison": null,
     "from_live_catalogue": true,
     "description": "60L Heavy Duty Box with Lid (Pack of 4)",
@@ -166,7 +166,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=box+lid+pack",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T00:18:18+00:00"
+    "source_checked_at": "2026-12-11T02:57:44+00:00"
   },
   {
     "id": "Draper:40226",
@@ -1116,27 +1116,6 @@
     "source_checked_at": "2026-12-10T16:07:40+00:00"
   },
   {
-    "id": "Sealey:WK25",
-    "brand": "Sealey",
-    "model": "WK25",
-    "title": "Glass Seal Cutter with Handle 12\"",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/glass-seal-cutter-with-handle-12-wk25/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Glass Seal Cutter with Handle 12\"",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=glass+seal+cutter",
-      "candidates": []
-    },
-    "first_detected": "2026-12-10",
-    "source_checked_at": "2026-12-10T16:07:40+00:00"
-  },
-  {
     "id": "Sealey:WK30",
     "brand": "Sealey",
     "model": "WK30",
@@ -1149,27 +1128,6 @@
     "comparison": null,
     "from_live_catalogue": true,
     "description": "Windscreen Glass Cutting Blade 3 x 10\"",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=windscreen+glass+cutting",
-      "candidates": []
-    },
-    "first_detected": "2026-12-10",
-    "source_checked_at": "2026-12-10T16:07:40+00:00"
-  },
-  {
-    "id": "Sealey:WK32",
-    "brand": "Sealey",
-    "model": "WK32",
-    "title": "Windscreen Glass Cutting Blade 3 x 14\"",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/windscreen-glass-cutting-blade-3-x-14-wk32/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Windscreen Glass Cutting Blade 3 x 14\"",
     "catalogue_review": {
       "status": "unavailable",
       "search_url": "https://www.toolconnection.co.uk/search?q=windscreen+glass+cutting",
