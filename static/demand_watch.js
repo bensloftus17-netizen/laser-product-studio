@@ -47,9 +47,11 @@
    el('demandSources').innerHTML = report.sources.map(source => '<li>' +
     link(source.url, source.name) + '<small>' + source.queries_checked + ' of ' + source.queries_total +
     ' searches completed' + (Number.isInteger(source.threads_verified) ? ' · ' + source.threads_verified + ' original threads read' : '') +
+    (Number.isInteger(source.threads_found) ? ' of ' + source.threads_found + ' candidate threads' : '') +
     (source.unavailable_reason ? ' · ' + esc(source.unavailable_reason) : '') + '</small></li>').join('');
    const successful = report.sources.filter(source => source.queries_checked > 0).length;
    el('demandStatus').textContent = report.saved ? 'Live sources unavailable. Showing saved evidence.' :
+    report.results.length + ' flagged ' + (report.results.length === 1 ? 'idea' : 'ideas') + ' · ' +
     successful + ' of ' + report.sources.length + ' source groups responded.';
    render();
   } catch {
