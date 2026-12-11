@@ -42,5 +42,53 @@
       "drive",
       "socket"
     ]
+  },
+  {
+    "title": "Compact oil-filter wrench for a Massey 1635",
+    "url": "https://forums.yesterdaystractors.com/threads/oil-filter-wrench.1421404/",
+    "source": "Yesterday's Tractors",
+    "reported_on": "2018-11-26",
+    "request_excerpt": "I'm looking for an oil filter wrench.",
+    "shortfall_excerpt": "I cannot get a conventional metal band type on the filter to remove it.",
+    "author": "reviewed-compact-oil-filter-2",
+    "fingerprint": "reviewed-oil-clearance-2",
+    "parts": [
+      "oil filters"
+    ],
+    "features": [
+      "restricted access"
+    ],
+    "operations": [
+      "removal"
+    ],
+    "words": [
+      "oil",
+      "filter",
+      "clearance"
+    ]
+  },
+  {
+    "title": "Oil-filter socket that clears Corvette exhaust headers",
+    "url": "https://www.corvetteforum.com/forums/c5-general/3942628-ac-delco-pf46e-oil-filter-socket.html",
+    "source": "CorvetteForum",
+    "reported_on": "2017-02-10",
+    "request_excerpt": "I'm looking for an oil filter socket that will fit the PF46E.",
+    "shortfall_excerpt": "The headers get in the way of a traditional oil filter wrench.",
+    "author": "reviewed-compact-oil-filter-3",
+    "fingerprint": "reviewed-oil-clearance-3",
+    "parts": [
+      "oil filters"
+    ],
+    "features": [
+      "restricted access"
+    ],
+    "operations": [
+      "removal"
+    ],
+    "words": [
+      "oil",
+      "filter",
+      "clearance"
+    ]
   }
 ]
