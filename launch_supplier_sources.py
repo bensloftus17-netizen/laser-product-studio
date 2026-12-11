@@ -6,6 +6,7 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 
 EXTRA_CATALOGUES = {
+    "Knipex": "https://www.knipex.com/en-uk/products/new-products",
     "Wera": "https://www.wera.de/en/tools/new-products-innovations",
     "GEDORE": "https://www.gedore.com/en-de/gedore/brand/news-and-press/",
     "Milwaukee": "https://uk.milwaukeetool.eu/",
@@ -136,10 +137,41 @@ def _milwaukee(root, source):
     return list(rows.values())
 
 
+def _knipex(root, source):
+    if not any(h.get_text(" ", strip=True).casefold() == "new products"
+               for h in root.select("h1")):
+        raise ValueError("Expected Knipex's New Products page")
+    rows = {}
+    for card in root.select(".knipex-products a[href]"):
+        sku = card.select_one(".computed_detail_title_sku")
+        name = card.select_one(".computed_detail_title_name, .computed_detail_title_nominal_length_inches_and_name")
+        if not sku or not name:
+            continue
+        model = sku.get_text(" ", strip=True)
+        key = re.sub(r"\s+", "", model).upper()
+        if not re.fullmatch(r"\d{7}[A-Z0-9]{0,7}", key):
+            continue
+        path = rf"/en-uk/products/(?:[a-z0-9-]+/){{2,4}}{key.lower()}/?"
+        product = _safe_href(source, card["href"], path)
+        if not product:
+            continue
+        extras = card.select_one(".computed_detail_title_extras")
+        title = name.get_text(" ", strip=True)
+        if extras:
+            title += " " + extras.get_text(" ", strip=True)
+        image = card.select_one(".field--name-field-preview-picture-url img[src]")
+        photo = _safe_href(source, image["src"],
+                           r"/square_[a-z]+/product-api-assets/[A-Za-z0-9_/-]+\.(?i:png|jpe?g|webp)",
+                           media_hosts=("images.knipex.com",)) if image else None
+        rows.setdefault(key, _row("Knipex", key, title, product, model=model, image=photo,
+                                  evidence="Listed in Knipex's New Products catalogue"))
+    return list(rows.values())
+
+
 def parse_extra_catalogue(brand, content, max_products):
     """Return records only from a source-specific, recognisable public page."""
     root = BeautifulSoup(content, "html.parser")
-    parser = {"Wera": _wera, "GEDORE": _gedore, "Milwaukee": _milwaukee}[brand]
+    parser = {"Wera": _wera, "GEDORE": _gedore, "Milwaukee": _milwaukee, "Knipex": _knipex}[brand]
     rows = parser(root, EXTRA_CATALOGUES[brand])
     if not rows:
         raise ValueError("No product launches recognised on the public source")
