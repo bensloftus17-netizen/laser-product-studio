@@ -1912,3 +1912,19 @@ body{background:#eef4fb;color:#102744;min-width:320px}
  #launchWatch .launch-desk-search label:first-child{grid-column:1/-1}
  #launchWatch .launch-supplier-coverage{margin:0 12px 12px}
 }
+
+/* Demand Watch */
+#demandWatch .demand-toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+#demandWatch .demand-toolbar label{display:grid;gap:4px}
+#demandWatch .demand-toolbar p{margin:0;color:#405f78}
+#demandResults .launch-row{display:grid;width:100%;text-align:left;gap:4px;margin:0 0 8px;padding:12px}
+#demandResults .launch-row[aria-pressed=true]{background:#e9f3fc;border-color:#216696}
+#demandResults small,#demandWatch small{color:#405f78}
+#demandDetail article{padding:18px;border:1px solid #d3e1eb;border-radius:12px;background:#fff}
+#demandDetail h3{margin:3px 0 14px}
+#demandDetail h4{margin:0}
+#demandDetail .demand-evidence{padding:0;margin:8px 0;list-style:none}
+#demandDetail .demand-evidence li{padding:10px 0;border-top:1px solid #dce6ef;overflow-wrap:anywhere}
+#demandDetail .demand-evidence small{display:block}
+#demandDetail .demand-evidence p{margin:4px 0 0}
+#demandWatch .launch-supplier-coverage{margin:0 22px 18px}
