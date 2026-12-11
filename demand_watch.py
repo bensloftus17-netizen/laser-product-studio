@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from html import unescape
 import json
+import os
 from pathlib import Path
 from threading import Lock
 from time import monotonic
@@ -29,7 +30,7 @@ SOURCES = {
     **{
         f"Reddit · r/{community}": (f"https://www.reddit.com/r/{community}/",
                                     f"https://www.reddit.com/r/{community}/search.rss")
-        for community in ("MechanicAdvice", "AskMechanics", "DieselTechs")
+        for community in ("MechanicAdvice", "AskMechanics", "DieselTechs", "Tools")
     },
 }
 # A difficult job alone is insufficient. Look for an explicit request for
@@ -60,6 +61,14 @@ HTTP_HEADERS = {"User-Agent": "LaserProductStudio DemandWatch/1.0"}
 CACHE_TTL = 1800
 EVIDENCE_FILE = Path(__file__).with_name('data') / 'demand_watch_evidence.json'
 EVIDENCE_LIMIT = 400
+REVIEWED_EVIDENCE = EVIDENCE_FILE.with_name("demand_watch_reviewed.json")
+THREAD_FORUMS = {
+    "www.garagejournal.com": ("The Garage Journal", r"/forum/threads/[a-z0-9-]+\.\d+/?"),
+    "bobistheoilguy.com": ("Bob Is The Oil Guy", r"/forums/threads/[a-z0-9-]+\.\d+/?"),
+    "www.lrukforums.com": ("Land Rover UK Forums", r"/threads/[a-z0-9-]+\.\d+/?"),
+    "www.t6forum.com": ("VW T6 Forum", r"/threads/[a-z0-9-]+\.\d+/?"),
+}
+INDEX_SEARCH = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 _LOCK = Lock()
 _CACHE = None
 
@@ -122,8 +131,12 @@ def _reddit(data):
 def _evidence_url(source, url):
     try:
         parsed = urlsplit(url or "")
-        if parsed.scheme != "https" or parsed.netloc.lower() not in {
-                "mechanics.stackexchange.com", "community.cartalk.com", "www.reddit.com"}:
+        if parsed.scheme != "https":
+            return None
+        forum = THREAD_FORUMS.get(parsed.netloc.lower())
+        if forum and source == forum[0] and re.fullmatch(forum[1], parsed.path, re.I):
+            return parsed._replace(path=parsed.path.rstrip("/") + "/", query="", fragment="").geturl()
+        if parsed.netloc.lower() not in {"mechanics.stackexchange.com", "community.cartalk.com", "www.reddit.com"}:
             return None
         if source == "Motor Vehicle Maintenance & Repair":
             match = re.match(r"^/questions/(\d+)(?:/|$)", parsed.path)
@@ -133,7 +146,7 @@ def _evidence_url(source, url):
                 parsed.hostname == "community.cartalk.com" and re.fullmatch(r"/t/[a-z0-9-]+/\d+/?", parsed.path)) else None
         match = re.match(r"^/r/([a-zA-Z0-9_]+)/comments/([a-z0-9]+)(?:/|$)", parsed.path)
         if parsed.hostname == "www.reddit.com" and match and source.casefold() == f"Reddit · r/{match[1]}".casefold():
-            return f"https://www.reddit.com/r/{match[1]}/comments/{match[2]}/"
+            return f"https://www.reddit.com/r/{source.split('/')[1]}/comments/{match[2]}/"
     except (TypeError, ValueError):
         pass
     return None
@@ -174,6 +187,7 @@ _PARTS = {
     "suspension bushes": r"\b(?:suspension )?bush(?:es|ings?)?\b",
     "oil seals": r"\b(?:oil|crankshaft|axle) seals?\b",
     "trim clips": r"\b(?:trim|panel|body) clips?\b",
+    "hex-drive sockets": r"\bhex(?:[- ]drive| end)?\b.{0,32}\bsockets?\b|\bsockets?\b.{0,32}\bhex(?:[- ]drive| end)?\b",
 }
 _STOP = set("""about after again anyone because before better can cannot change could does doesnt find
 for from have instead job just know like looking made make makes need never one only someone something
@@ -250,7 +264,8 @@ def _recurring_requests(posts):
                 continue
             authors.add(author)
             evidence.append({key: post[key] for key in (
-                "title", "url", "source", "request_excerpt", "shortfall_excerpt")})
+                "title", "url", "source", "request_excerpt", "shortfall_excerpt")}
+                            | ({"reported_on": post["reported_on"]} if post.get("reported_on") else {}))
         if len(evidence) < 2:
             continue
         first = group[0]
@@ -264,6 +279,97 @@ def _recurring_requests(posts):
             "evidence": evidence,
         })
     return sorted(results, key=lambda result: -len(result["evidence"]))
+
+
+def _match_post(source, title, body, href, author):
+    url = _evidence_url(source, href)
+    title = _text(title)
+    author = str(author or "").strip().casefold()
+    if not title or not url or author in {"", "[deleted]", "/u/[deleted]"}:
+        return None
+    match = _unmet_tool_request(title.rstrip(".?!") + ". " + _text(body)[:4000])
+    if not match:
+        return None
+    community = "Reddit" if source.startswith("Reddit ·") else source
+    return {"title": title[:140], "url": url, "source": source,
+            "author": sha256(f"{community}:{author}".encode()).hexdigest(), **match}
+
+
+def _indexed_thread_urls(payload):
+    urls = {}
+    for candidate in payload.get("candidates", []):
+        grounding = candidate.get("groundingMetadata", {})
+        if not grounding.get("groundingChunks"):
+            continue
+        parts = candidate.get("content", {}).get("parts", [])
+        raw = [chunk.get("web", {}).get("uri", "") for chunk in grounding["groundingChunks"]]
+        raw.extend(url for part in parts for url in re.findall(r"https://[^\s<>()\]]+", part.get("text", "")))
+        for value in raw:
+            host = urlsplit(value).netloc.casefold()
+            forum = THREAD_FORUMS.get(host)
+            if forum:
+                canonical = _evidence_url(forum[0], value.rstrip(".,;\"'"))
+                if canonical:
+                    urls[canonical] = (host, forum[0])
+    return urls
+
+
+def _scan_indexed_forums(session):
+    """Use public search for discovery and require original thread evidence."""
+    coverage = {"name": "Public web forum discovery", "url": "https://www.google.com/",
+                "queries_checked": 0, "queries_total": 1}
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        coverage["unavailable_reason"] = "Public search is not configured in this runtime."
+        return [], coverage
+    domain_list = ", ".join(THREAD_FORUMS)
+    prompt = (
+        "Search public automotive forum threads on these hosts: " + domain_list + ". "
+        "Find explicit unmet requests for a workshop tool: someone wants a tool made, "
+        "cannot find a suitable tool, or asks for a tool that works where a standard one does not. "
+        "Look across jobs and vehicle types. Return only direct original forum thread URLs, "
+        "one per line, no more than twelve. Do not return stores, articles, or forum homepages."
+    )
+    try:
+        response = session.post(INDEX_SEARCH, headers={"x-goog-api-key": key},
+                                json={"contents": [{"parts": [{"text": prompt}]}],
+                                      "tools": [{"google_search": {}}],
+                                      "generationConfig": {"maxOutputTokens": 1400}},
+                                timeout=(3, 12), allow_redirects=False)
+        response.raise_for_status()
+        data = response.json()
+        if not any(candidate.get("groundingMetadata", {}).get("webSearchQueries")
+                   for candidate in data.get("candidates", [])):
+            raise ValueError("Search metadata unavailable")
+        candidates = _indexed_thread_urls(data)
+    except (requests.RequestException, ValueError):
+        coverage["unavailable_reason"] = "Public web search did not return a confirmed search response."
+        return [], coverage
+    coverage["queries_checked"] = 1
+    coverage["threads_verified"] = 0
+    matches, unavailable = [], set()
+    deadline = monotonic() + 10
+    for url, (host, source) in list(candidates.items())[:12]:
+        if monotonic() >= deadline:
+            break
+        if host in unavailable:
+            continue
+        try:
+            root = BeautifulSoup(_download(session, url, {}), "html.parser")
+        except (requests.RequestException, ValueError):
+            unavailable.add(host)
+            continue
+        thread = root.select_one("article.message--post[data-author]")
+        heading = root.select_one("h1.p-title-value")
+        body = thread.select_one(".message-body .bbWrapper") if thread else None
+        if not heading or not body:
+            continue
+        coverage["threads_verified"] += 1
+        post = _match_post(source, heading.get_text(" ", strip=True),
+                           body.get_text(" ", strip=True), url, thread.get("data-author"))
+        if post:
+            matches.append(post)
+    return matches, coverage
 
 
 def scan_public_posts(session=requests):
@@ -281,33 +387,30 @@ def scan_public_posts(session=requests):
                 continue
             checked += 1
             for title, body, href, author in posts:
-                url = _evidence_url(source, href)
-                title = _text(title)
-                author = str(author or "").strip().casefold()
-                if not title or not url or author in {"", "[deleted]", "/u/[deleted]"}:
-                    continue
-                searchable = title.rstrip(".?!") + ". " + _text(body)[:4000]
-                match = _unmet_tool_request(searchable)
-                if match:
-                    community = "Reddit" if source.startswith("Reddit ·") else source
-                    author_key = sha256(f"{community}:{author}".encode()).hexdigest()
-                    matches.append({"title": title[:140], "url": url, "source": source,
-                                    "author": author_key, **match})
+                post = _match_post(source, title, body, href, author)
+                if post:
+                    matches.append(post)
         return matches, {"name": source, "url": home, "queries_checked": checked,
                          "queries_total": len(DISCOVERY_QUERIES)}
 
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=len(SOURCES) + 1) as pool:
+        discovery = pool.submit(_scan_indexed_forums, session)
         results = list(pool.map(scan_source, SOURCES.items()))
+        results.append(discovery.result())
     return [post for matches, _ in results for post in matches], [coverage for _, coverage in results]
 
 
-def saved_evidence():
+def _read_evidence(path):
     try:
-        posts = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+        posts = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     return [{**post, **{key: set(post[key]) for key in ("parts", "features", "operations", "words")}}
             for post in posts if _evidence_url(post["source"], post["url"])]
+
+
+def saved_evidence():
+    return _read_evidence(EVIDENCE_FILE)
 
 
 def merge_evidence(saved, current):
@@ -320,7 +423,7 @@ def merge_evidence(saved, current):
 
 def scan_demand(session=requests):
     posts, coverage = scan_public_posts(session)
-    history = merge_evidence(saved_evidence(), posts)
+    history = merge_evidence(merge_evidence(_read_evidence(REVIEWED_EVIDENCE), saved_evidence()), posts)
     return {"results": _recurring_requests(history),
             "sources": coverage,
             "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
