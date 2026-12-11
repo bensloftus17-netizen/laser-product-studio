@@ -34,6 +34,14 @@ MILWAUKEE = b'''<div class="NewProductCardsstyles__Inner-test"><h2>New Products<
 
 
 class SupplierCoverageTests(unittest.TestCase):
+    def test_cta_keeps_exact_linked_models_only(self):
+        html = b"""<h1>New Products</h1>
+          <h2><a href="/collections/new-products/products/9376">9376 - Radiator Pressure Tester Kit</a></h2>
+          <h2><a href="/products/9999">9377 - Mismatched Tool</a></h2>"""
+        rows = parse_extra_catalogue("CTA Tools", html, 60)
+        self.assertEqual([row["id"] for row in rows], ["CTA Tools:9376"])
+        self.assertEqual(launch_watch._workshop_category(rows[0]["title"]), "Cooling & fluid service")
+
     def test_gripedge_live_collection_has_verified_parts_and_workshop_category(self):
         card = b"""<main><h1>New Releases</h1><div class="product-card">
           <h3 class="product-card__title"><a href="/collections/new-releases/products/gripedge-extractor">
