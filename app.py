@@ -184,7 +184,7 @@ V7_HOME_PAGE = r'''
 </section>
 <section id="demandWatch" class="saved-promotions studio-tool-view" hidden aria-labelledby="demandTitle">
  <div class="saved-heading"><div><h2 id="demandTitle">Demand Watch</h2>
- <p>Find public requests for workshop tools that technicians say they cannot find.</p></div>
+ <p>Flag workshop tool ideas independently requested in public discussions.</p></div>
  <button type="button" class="secondary" id="demandScan">Scan public sources</button></div>
  <div class="launch-toolbar demand-toolbar">
   <label>Workshop job <select id="demandCategory"><option value="">All workshop jobs</option></select></label>
@@ -2479,7 +2479,7 @@ $('studioMobileWorkspace').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',showStudioView);
 showStudioView();
-</script><script src="/static/launch_watch.js?v=21"></script><script src="/static/demand_watch.js?v=4"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
+</script><script src="/static/launch_watch.js?v=21"></script><script src="/static/demand_watch.js?v=5"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
 
 '''
 

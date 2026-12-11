@@ -1,7 +1,10 @@
 """Find recurring workshop tool requests in public discussion indexes."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from hashlib import sha256
 from html import unescape
+import json
+from pathlib import Path
 from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit
@@ -12,33 +15,23 @@ import re
 import requests
 
 
-TOPICS = (
-    ("hub-clearance", "Wheel bearings", "Puller clearance behind the hub",
-     "A lower-profile hub puller or jaws that can seat in the available space.",
-     "hub puller", r"\b(?:hub|wheel bearing)\b",
-     r"\b(?:no (?:room|clearance)|not enough (?:room|space|clearance)|clearance|too (?:thick|bulky)|won.t (?:fit|seat)|can.t (?:fit|seat))\b",
-     r"\b(?:puller|jaws?)\b"),
-    ("injector-removal", "Fuel system", "Seized injectors",
-     "A purpose-made puller or adaptor for removing a seized injector.",
-     "stuck injector", r"\binjectors?\b",
-     r"\b(?:seized|stuck|jammed|won.t (?:come|pull) out|can.t (?:remove|get))\b",
-     r"\b(?:puller|remov\w*|extract\w*|slide hammer|pull\w* out)\b"),
-    ("caliper-access", "Brakes", "Limited access to caliper bolts",
-     "A socket or wrench that reaches caliper bolts where access is restricted.",
-     "caliper bolt", r"\bcaliper\b",
-     r"\b(?:no (?:room|clearance)|not enough (?:room|space|clearance)|clearance|won.t fit|can.t (?:reach|fit)|limited access)\b",
-     r"\b(?:bolts?|sockets?|wrench|spanner|ratchet)\b"),
+DISCOVERY_QUERIES = (
+    '"wish there was" tool',
+    '"wish someone made" tool',
+    '"can\'t find" tool',
+    '"does anyone make" tool',
 )
 SOURCES = {
     "Motor Vehicle Maintenance & Repair": (
         "https://mechanics.stackexchange.com", "https://api.stackexchange.com/2.3/search/advanced"),
     "Car Talk Community": (
         "https://community.cartalk.com", "https://community.cartalk.com/search.json"),
-    "Reddit workshop communities": (
-        "https://www.reddit.com/r/MechanicAdvice+AskMechanics+DieselTechs/",
-        "https://www.reddit.com/r/MechanicAdvice+AskMechanics+DieselTechs/search.rss"),
+    **{
+        f"Reddit · r/{community}": (f"https://www.reddit.com/r/{community}/",
+                                    f"https://www.reddit.com/r/{community}/search.rss")
+        for community in ("MechanicAdvice", "AskMechanics", "DieselTechs")
+    },
 }
-REDDIT_COMMUNITIES = {"mechanicadvice", "askmechanics", "dieseltechs"}
 # A difficult job alone is insufficient. Look for an explicit request for
 # tooling and a stated shortfall, or an explicit wish for someone to make it.
 _TOOL_REQUEST = re.compile(
@@ -54,13 +47,19 @@ _UNMET = re.compile(
     re.I,
 )
 _WISH = re.compile(
-    r"\b(?:i wish (?:someone|somebody|they) (?:would make|made)|"
+    r"\b(?:i wish (?:there (?:was|were)|someone (?:made|would make)|somebody (?:made|would make)|they (?:made|would make))|"
     r"(?:someone|somebody|they) should make|why (?:does no one|doesn['’]t anyone) make)\b",
     re.I,
 )
 _RESOLVED = re.compile(r"\b(?:found|bought|ordered) (?:the|a) (?:right |correct )?(?:tool|puller|socket|wrench|adaptor|adapter) that (?:works|fits)\b", re.I)
+class SourceRateLimited(ValueError):
+    """The public source asked the scanner to slow down."""
+
+
 HTTP_HEADERS = {"User-Agent": "LaserProductStudio DemandWatch/1.0"}
 CACHE_TTL = 1800
+EVIDENCE_FILE = Path(__file__).with_name('data') / 'demand_watch_evidence.json'
+EVIDENCE_LIMIT = 400
 _LOCK = Lock()
 _CACHE = None
 
@@ -72,6 +71,8 @@ def _text(value):
 def _download(session, url, params):
     with session.get(url, params=params, headers=HTTP_HEADERS, stream=True,
                      timeout=(3, 5), allow_redirects=False) as response:
+        if response.status_code == 429:
+            raise SourceRateLimited("Public source rate limited")
         if response.status_code != 200:
             raise ValueError("Public source unavailable")
         data = bytearray()
@@ -84,25 +85,26 @@ def _download(session, url, params):
 
 
 def _stackoverflow(data):
-    import json
     report = json.loads(data)
     if not isinstance(report.get("items"), list):
         raise ValueError("Invalid Stack Exchange response")
     for item in report["items"]:
-        yield item.get("title"), item.get("body"), item.get("link"), None
+        yield item.get("title"), item.get("body"), item.get("link"), (item.get("owner") or {}).get("user_id")
 
 
 def _cartalk(data):
-    import json
     report = json.loads(data)
     if not isinstance(report.get("topics"), list):
         raise ValueError("Invalid Car Talk response")
-    posts = {post.get("topic_id"): post.get("blurb") for post in report.get("posts", [])}
-    for topic in report["topics"]:
+    topics = {topic.get("id"): topic for topic in report["topics"]}
+    for post in report.get("posts", []):
+        topic = topics.get(post.get("topic_id"))
+        if not topic:
+            continue
         slug, topic_id = topic.get("slug", ""), str(topic.get("id", ""))
         if re.fullmatch(r"[a-z0-9-]+", slug) and topic_id.isdigit():
-            yield topic.get("title"), posts.get(topic.get("id")), (
-                f"https://community.cartalk.com/t/{slug}/{topic_id}"), None
+            yield topic.get("title"), post.get("blurb"), (
+                f"https://community.cartalk.com/t/{slug}/{topic_id}"), post.get("username")
 
 
 def _reddit(data):
@@ -113,7 +115,8 @@ def _reddit(data):
     for entry in root.findall(ns + "entry"):
         link = entry.find(ns + "link")
         if link is not None:
-            yield entry.findtext(ns + "title"), entry.findtext(ns + "content"), link.get("href"), None
+            author = entry.findtext(f"{ns}author/{ns}name")
+            yield entry.findtext(ns + "title"), entry.findtext(ns + "content"), link.get("href"), author
 
 
 def _evidence_url(source, url):
@@ -129,7 +132,7 @@ def _evidence_url(source, url):
             return parsed._replace(query="", fragment="").geturl() if (
                 parsed.hostname == "community.cartalk.com" and re.fullmatch(r"/t/[a-z0-9-]+/\d+/?", parsed.path)) else None
         match = re.match(r"^/r/([a-zA-Z0-9_]+)/comments/([a-z0-9]+)(?:/|$)", parsed.path)
-        if parsed.hostname == "www.reddit.com" and match and match[1].lower() in REDDIT_COMMUNITIES:
+        if parsed.hostname == "www.reddit.com" and match and source.casefold() == f"Reddit · r/{match[1]}".casefold():
             return f"https://www.reddit.com/r/{match[1]}/comments/{match[2]}/"
     except (TypeError, ValueError):
         pass
@@ -147,69 +150,179 @@ def _search(source, endpoint, query, session):
     return list(parser(_download(session, endpoint, params)))[:12]
 
 
-def _unmet_tool_request(text, subject, complaint, tool):
+_TOOL = re.compile(r"\b(?:tools?|pullers?|extractors?|adapt[oe]rs?|sockets?|wrench(?:es)?|spanners?|"
+                   r"pliers|drivers?|gauges?|testers?|clamps?|jaws?|fixtures?|jigs?|kits?)\b", re.I)
+_OPERATIONS = {
+    "removal": r"\b(?:remov\w*|extract\w*|pullers?|pull\w* out|undo\w*)\b",
+    "installation": r"\b(?:install\w*|fitt?ing|press\w* in)\b",
+    "holding": r"\b(?:hold\w*|secur\w*|align\w*|lock\w*)\b",
+    "testing": r"\b(?:test\w*|measur\w*|diagnos\w*|gauges?)\b",
+}
+_FEATURES = {
+    "restricted access": r"\b(?:low[- ]profile|slim\w*|thinn?er|tight (?:space|access)|clearance|"
+                         r"won['’]t (?:fit|reach|seat)|too bulky|no room|limited access)\b",
+    "extra reach": r"\b(?:extra[- ]long|longer reach|deep[- ]reach|extended reach)\b",
+    "grip": r"\b(?:rounded|stripped|slip\w*|damaged threads?)\b",
+}
+_PARTS = {
+    "wheel bearings": r"\b(?:wheel bearing|wheel hubs?|hub bearings?|hubs?)\b",
+    "injectors": r"\binjectors?\b",
+    "brake calipers": r"\b(?:brake )?calipers?\b",
+    "spark plugs": r"\b(?:spark|glow) plugs?\b",
+    "oil filters": r"\boil filters?\b",
+    "fuel lines": r"\bfuel (?:lines?|hoses?|pipes?)\b",
+    "suspension bushes": r"\b(?:suspension )?bush(?:es|ings?)?\b",
+    "oil seals": r"\b(?:oil|crankshaft|axle) seals?\b",
+    "trim clips": r"\b(?:trim|panel|body) clips?\b",
+}
+_STOP = set("""about after again anyone because before better can cannot change could does doesnt find
+for from have instead job just know like looking made make makes need never one only someone something
+suitable than that the their them there these thing this those tool tools tried using want was were what
+which will wish with wont would your remove removal fit puller pullers adapter adaptor socket sockets
+wrench spanner extractor kit thin thinner slim slimmer profile behind wheel limited clearance""".split())
+
+
+def _matched_labels(text, patterns):
+    return {label for label, pattern in patterns.items() if re.search(pattern, text, re.I)}
+
+
+def _unmet_tool_request(text):
     if _RESOLVED.search(text):
         return None
     segments = re.split(r"(?<=[.!?])\s+", text)
-    for index in range(len(segments)):
-        window = " ".join(segments[index:index + 3])
-        if len(window) > 650 or not all(re.search(pattern, window, re.I)
-                                       for pattern in (subject, complaint, tool)):
+    for index, line in enumerate(segments):
+        if not _TOOL.search(line) or not (_WISH.search(line) or _TOOL_REQUEST.search(line)):
             continue
-        matching_sentences = segments[index:index + 3]
-        request = next((line for line in matching_sentences
-                        if _WISH.search(line) or _TOOL_REQUEST.search(line)), "")
-        shortfall = next((line for line in matching_sentences if _UNMET.search(line)), "")
-        if request and (_WISH.search(window) or shortfall):
-            def quote(line):
-                words = line.split()
-                return " ".join(words[:20]) + ("…" if len(words) > 20 else "")
+        nearby = segments[max(0, index - 1):index + 2]
+        shortfall = next((sentence for sentence in nearby if _UNMET.search(sentence)), "")
+        if not (_WISH.search(line) or shortfall):
+            continue
+        context = " ".join(nearby)
+        words = set(re.findall(r"[a-z]{3,}", context.casefold())) - _STOP
+        parts = _matched_labels(context, _PARTS)
+        operations = _matched_labels(context, _OPERATIONS)
+        features = _matched_labels(context, _FEATURES)
+        if not ((parts or len(words) >= 2) and (operations or features)):
+            continue
 
-            return {"request_excerpt": quote(request),
-                    "shortfall_excerpt": quote(shortfall) if shortfall != request else ""}
+        def quote(sentence):
+            words = sentence.split()
+            return " ".join(words[:20]) + ("…" if len(words) > 20 else "")
+
+        return {
+            "request_excerpt": quote(line), "shortfall_excerpt": quote(shortfall) if shortfall != line else "",
+            "words": words, "parts": parts, "operations": operations, "features": features,
+            "fingerprint": sha256(" ".join(re.findall(r"[a-z0-9]+", line.casefold())).encode()).hexdigest(),
+        }
     return None
 
 
-def scan_demand(session=requests):
-    """Attempt every configured community and publish only source-linked evidence."""
+def _same_request(left, right):
+    for field in ("parts", "operations", "features"):
+        if left[field] and right[field] and not left[field] & right[field]:
+            return False
+    if left["parts"] & right["parts"]:
+        return bool(left["features"] & right["features"] or left["operations"] & right["operations"])
+    shared = left["words"] & right["words"]
+    return len(shared) >= 2 and len(shared) * 2 >= min(len(left["words"]), len(right["words"]))
+
+
+def _recurring_requests(posts):
+    groups = []
+    known_urls, known_posts = set(), set()
+    for post in posts:
+        if post["url"] in known_urls or post["fingerprint"] in known_posts:
+            continue
+        known_urls.add(post["url"])
+        known_posts.add(post["fingerprint"])
+        group = next((group for group in groups if all(_same_request(post, member) for member in group)), None)
+        if group is None:
+            groups.append([post])
+        else:
+            group.append(post)
+
+    results = []
+    for group in groups:
+        evidence, authors = [], set()
+        for post in group:
+            author = post["author"]
+            if author in authors:
+                continue
+            authors.add(author)
+            evidence.append({key: post[key] for key in (
+                "title", "url", "source", "request_excerpt", "shortfall_excerpt")})
+        if len(evidence) < 2:
+            continue
+        first = group[0]
+        parts = sorted(first["parts"])
+        focus = sorted(first["features"] or first["operations"])
+        request = evidence[0]["request_excerpt"]
+        results.append({
+            "id": evidence[0]["url"], "category": (parts or ["Other workshop tools"])[0].capitalize(),
+            "title": " · ".join([parts[0].capitalize(), focus[0]]) if parts and focus else request,
+            "request": request, "strength": f"{len(evidence)} independent reports",
+            "evidence": evidence,
+        })
+    return sorted(results, key=lambda result: -len(result["evidence"]))
+
+
+def scan_public_posts(session=requests):
+    """Scan each configured public index and report repeated tool requests."""
     def scan_source(entry):
         source, (home, endpoint) = entry
         matches = []
         checked = 0
-        for key, _, _, _, query, subject, complaint, tool in TOPICS:
+        for query in DISCOVERY_QUERIES:
             try:
                 posts = _search(source, endpoint, query, session)
+            except SourceRateLimited:
+                break
             except (requests.RequestException, ValueError, ElementTree.ParseError):
                 continue
             checked += 1
-            for title, body, href, _ in posts:
+            for title, body, href, author in posts:
                 url = _evidence_url(source, href)
                 title = _text(title)
-                if not title or not url:
+                author = str(author or "").strip().casefold()
+                if not title or not url or author in {"", "[deleted]", "/u/[deleted]"}:
                     continue
-                searchable = f"{title}. {_text(body)[:4000]}"
-                match = _unmet_tool_request(searchable, subject, complaint, tool)
+                searchable = title.rstrip(".?!") + ". " + _text(body)[:4000]
+                match = _unmet_tool_request(searchable)
                 if match:
-                    matches.append((key, {"title": title[:140], "url": url, "source": source, **match}))
-        return matches, {"name": source, "url": home, "queries_checked": checked, "queries_total": len(TOPICS)}
+                    community = "Reddit" if source.startswith("Reddit ·") else source
+                    author_key = sha256(f"{community}:{author}".encode()).hexdigest()
+                    matches.append({"title": title[:140], "url": url, "source": source,
+                                    "author": author_key, **match})
+        return matches, {"name": source, "url": home, "queries_checked": checked,
+                         "queries_total": len(DISCOVERY_QUERIES)}
 
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=5) as pool:
         results = list(pool.map(scan_source, SOURCES.items()))
-    topics = {key: {} for key, *_ in TOPICS}
-    for matches, _ in results:
-        for key, post in matches:
-            topics[key][post["url"]] = post
-    items = []
-    for key, category, title, request, *_ in TOPICS:
-        evidence = list(topics[key].values())
-        if evidence:
-            items.append({
-                "id": key, "category": category, "title": title, "request": request,
-                "strength": "Recurring reports" if len(evidence) >= 2 else "Single report",
-                "evidence": evidence,
-            })
-    items.sort(key=lambda item: -len(item["evidence"]))
-    return {"results": items, "sources": [coverage for _, coverage in results],
+    return [post for matches, _ in results for post in matches], [coverage for _, coverage in results]
+
+
+def saved_evidence():
+    try:
+        posts = json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [{**post, **{key: set(post[key]) for key in ("parts", "features", "operations", "words")}}
+            for post in posts if _evidence_url(post["source"], post["url"])]
+
+
+def merge_evidence(saved, current):
+    """Retain unique threads across scans with a bounded history."""
+    posts = {post["url"]: post for post in saved}
+    for post in current:
+        posts.setdefault(post["url"], post)
+    return list(posts.values())[-EVIDENCE_LIMIT:]
+
+
+def scan_demand(session=requests):
+    posts, coverage = scan_public_posts(session)
+    history = merge_evidence(saved_evidence(), posts)
+    return {"results": _recurring_requests(history),
+            "sources": coverage,
             "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
 
 
