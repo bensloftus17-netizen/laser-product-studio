@@ -14,6 +14,7 @@
  const isGap = row => (row.signals || []).some(signal => signal.kind === 'gap');
  const badges = row => (row.signals || []).map(signal =>
   '<span class="launch-signal-badge" data-kind="' + esc(signal.kind) + '">' + esc(signal.title) + '</span>').join('') +
+  (row.bundle ? '<span class="launch-signal-badge" data-kind="gap">Build from Laser parts</span>' : '') +
   (newlySpotted(row) ? '<span class="launch-signal-badge">Newly spotted</span>' : '') +
   (shortlisted.has(row.id) ? '<span class="launch-signal-badge">Shortlisted</span>' : '');
 
@@ -219,7 +220,13 @@
     (candidate.component ? 'Kit component · ' + esc(candidate.component) + '<br>' : '') +
     'Compare specifications · ' + esc(candidate.shared_terms.join(', ')) + '</span></li>').join('') +
    '</ul></section>' : '';
-  const laserLinks = related.length ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
+  const bundle = row?.bundle ? '<section class="launch-crossovers"><h4>Build a similar kit from Laser parts</h4><ul>' +
+   row.bundle.parts.map(item => '<li>' +
+    '<img data-laser-packshot="true" src="/api/photo/' + encodeURIComponent(item.part) + '" alt="" loading="lazy" width="88" height="68" style="object-fit:contain">' +
+    link(item.source, 'Laser ' + item.part) + '<strong>' + esc(item.title) + '</strong>' +
+    '<span>' + esc(item.relationship || ('Component · ' + item.component)) + '</span></li>').join('') +
+   '</ul><p><strong>Check before bundling</strong> ' + esc(row.bundle.check) + '</p></section>' : '';
+  const laserLinks = related.length && !row?.bundle ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
    related.length + '</span></h4><ul>' + related.map(item =>
     '<li>' + link(item.source, 'Laser ' + item.part) +
     (item.title ? '<strong>' + esc(item.title) + '</strong>' : '') +
@@ -250,7 +257,7 @@
    '<section class="launch-alternative"><h4>Laser alternative</h4><strong>' +
    esc(assessment.label) + '</strong><p>' + esc(assessment.note) + '</p>' +
    (!related.length && compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') +
-   '</section>' + laserLinks + indexedLinks + evidence +
+   '</section>' + bundle + laserLinks + (row.bundle ? '' : indexedLinks) + evidence +
    searchResults + '<div class="launch-review-actions">' +
    '<button type="button" class="secondary" id="launchLaserCheck"' +
    (review?.status === 'running' ? ' disabled' : '') + '>Check Laser catalogue</button>' +
@@ -261,6 +268,10 @@
  }
  function showPhotoFallback(event) {
   const thumb = event.target.closest('.launch-thumb, .launch-product-photo');
+  if (event.target.dataset.laserPackshot) {
+   event.target.hidden = true;
+   return;
+  }
   if (!thumb || event.target.tagName !== 'IMG') return;
   event.target.hidden = true;
   thumb.querySelector('small').hidden = false;
