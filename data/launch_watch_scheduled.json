@@ -344,7 +344,12 @@
     "image_url": "https://ctatools.com/cdn/shop/files/8888S1_512x512.jpg?v=1775491234",
     "from_live_catalogue": true,
     "description": "Volvo Fuel Injector Puller",
-    "source_checked_at": "2026-12-11T14:35:53+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=volvo+fuel+injector",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:55:52+00:00"
   },
   {
     "id": "CTA Tools:8889",
@@ -1137,7 +1142,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/MBH31SLSFoldedright_2.jpg?v=1793475438&width=600",
     "from_live_catalogue": true,
     "description": "31-PC RPT™ 1/4\", 3/8\" & 1/2\" Drive Semi-Long Metric & SAE Master Ball Hex Bit Socket Set",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+semi+long",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:55:52+00:00"
   },
   {
     "id": "GripEdge:gripedge-32-pc-g-fors-1-4-3-8-drive-deep-metric-sae-master-socket-extractor-set",
