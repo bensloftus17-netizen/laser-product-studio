@@ -43,6 +43,17 @@
   ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + ' ↗</a>'
   : '';
 
+ function laserPartLink(item, label) {
+  const part = String(item.part || '');
+  if (!/^\d{3,6}$/.test(part)) return esc(label);
+  const productPage = new RegExp(
+   '^https://(?:www\\.)?(?:toolconnection\\.co\\.uk/(?:laser/)?products/(?:[^/?#]+/)*' + part +
+   '(?:-[^/?#]+)?/?|lasertools\\.co\\.uk/product/' + part + '(?:/[^/?#]+)?/?)$', 'i');
+  const url = [item.source, item.product_url].find(value => productPage.test(value || '')) ||
+   'https://www.lasertools.co.uk/product/' + part;
+  return link(url, label);
+ }
+
  function laserAssessment(row) {
   const related = row.related_laser || [];
   if (related.length || row.comparison) {
@@ -205,7 +216,7 @@
    (review.status === 'unavailable' && (related.length || compare)) ? '' :
    '<div class="launch-signal"><h4>Public catalogue check</h4>' +
    (review.candidates?.length ? '<ul>' + review.candidates.map(candidate =>
-    '<li>' + link(candidate.source, 'Laser ' + candidate.part + ' · ' + candidate.title) +
+    '<li>' + laserPartLink(candidate, 'Laser ' + candidate.part + ' · ' + candidate.title) +
     '<small>Shared product terms · ' + esc(candidate.shared_terms.join(', ')) +
     (candidate.price ? '<br>Listed Laser RRP · ' + esc(candidate.price) : '') +
     '</small></li>').join('') + '</ul>' : '') +
@@ -217,7 +228,7 @@
   const liveParts = new Set((review?.candidates || []).map(candidate => candidate.part));
   const indexed = (row?.indexed_review?.candidates || []).filter(candidate => !liveParts.has(candidate.part));
   const indexedLinks = indexed.length ? '<section class="launch-crossovers"><h4>Related Laser catalogue listings</h4><ul>' +
-   indexed.map(candidate => '<li>' + link(candidate.source, 'Laser ' + candidate.part) +
+   indexed.map(candidate => '<li>' + laserPartLink(candidate, 'Laser ' + candidate.part) +
     '<strong>' + esc(candidate.title) + '</strong><span>' +
     (candidate.component ? 'Kit component · ' + esc(candidate.component) + '<br>' : '') +
     'Compare specifications · ' + esc(candidate.shared_terms.join(', ')) + '</span></li>').join('') +
@@ -232,13 +243,13 @@
    '<div class="launch-kit-parts" aria-label="Suggested Laser components">' + row.bundle.parts.map(item =>
     '<figure class="launch-kit-card"><div class="launch-kit-image">' +
     '<img data-laser-packshot="true" src="/api/photo/' + encodeURIComponent(item.part) + '" alt="" loading="lazy">' +
-    '<small hidden>Photo unavailable</small></div><figcaption>' + link(item.source, 'Laser ' + item.part) +
+    '<small hidden>Photo unavailable</small></div><figcaption>' + laserPartLink(item, 'Laser ' + item.part) +
     '<strong>' + esc(item.title) + '</strong><span>' + esc(item.relationship || ('Component · ' + item.component)) +
     '</span></figcaption></figure>').join('') + '</div></div><p class="launch-kit-note"><strong>Check before bundling</strong> ' +
    esc(row.bundle.check) + '</p></section>' : '';
   const laserLinks = related.length && !row?.bundle ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
    related.length + '</span></h4><ul>' + related.map(item =>
-    '<li>' + link(item.source, 'Laser ' + item.part) +
+    '<li>' + laserPartLink(item, 'Laser ' + item.part) +
     (item.title ? '<strong>' + esc(item.title) + '</strong>' : '') +
     '<span>' + esc(item.relationship) + '</span></li>').join('') + '</ul></section>' : '';
   const spotted = row && seen[row.brand]?.[row.id];
@@ -257,7 +268,7 @@
    '</div></div></header>' + bundle +
    (row.bundle ? '' : (laserLinks || indexedLinks || '<section class="launch-alternative"><h4>Laser catalogue</h4><p>' +
     esc(assessment.note) + '</p>' +
-    (compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') + '</section>')) +
+    (compare ? laserPartLink(compare, 'Laser ' + compare.part + ' · ' + compare.title) : '') + '</section>')) +
    '<details class="launch-desk-evidence"><summary>Rating and source evidence</summary><p>' + esc(row.evidence) + '</p>' +
    (row.variants?.length > 1 ? '<details><summary>View ' + row.variants.length + ' official variants</summary><ul>' +
     row.variants.map(variant => '<li>' + link(variant.url, variant.title) + '</li>').join('') + '</ul></details>' : '') +
