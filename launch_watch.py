@@ -552,12 +552,12 @@ _PUBLIC_LASER_REFERENCES = (
 )
 
 
-def _indexed_review(row, related):
+def _indexed_review(row, related, catalogue_urls):
     known = {entry["part"] for entry in related}
     if row.get("comparison"):
         known.add(row["comparison"]["part"])
     index = {entry["part"]: entry for entry in (*load_public_index(), *_PUBLIC_LASER_REFERENCES)}
-    for part, source in catalogue_part_index().items():
+    for part, source in catalogue_urls.items():
         title = urlparse(source).path.rsplit("/", 1)[-1].split("-", 1)[-1].replace("-", " ")
         index.setdefault(part, {"part": part, "title": title, "source": source})
     for entries in (*_RELATED_LASER.values(), *_CATALOGUE_CROSSOVERS.values()):
@@ -589,6 +589,7 @@ def _workshop_category(title):
 
 
 def _with_signals(row):
+    catalogue_urls = catalogue_part_index()
     signals = [
         {"kind": kind, "title": title, "reason": reason, "next_step": next_step,
          "sources": [{"label": label, "url": url} for label, url in sources]}
@@ -596,7 +597,7 @@ def _with_signals(row):
     ]
     related = [
         {"part": part, "title": label.split(" · ", 1)[-1], "source": source,
-         "relationship": relationship}
+         "product_url": catalogue_urls.get(part), "relationship": relationship}
         for part, (label, source), relationship in _related_launch_parts(row)
     ]
     priority, rationale, next_step = _IDEA_REVIEWS.get(row["id"], (
@@ -604,7 +605,7 @@ def _with_signals(row):
         "Check the manufacturer’s application and look for an existing Tool Connection product.",
     ))
     review = row.get("catalogue_review") or {}
-    indexed_review = _indexed_review(row, related)
+    indexed_review = _indexed_review(row, related, catalogue_urls)
     bundle = None
     reel_bundle = re.search(r"\bhose reel\b.*?\bwith\s+.*?\b(?:tyre|tire) inflator\b", row["title"], re.I)
     if reel_bundle and {"8864", "9366"}.issubset(item["part"] for item in related):
