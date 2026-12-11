@@ -411,7 +411,7 @@ def _download_catalogue(url, session):
 
 def catalogue_launches(brand, content):
     if brand in EXTRA_CATALOGUES:
-        return parse_extra_catalogue(brand, content, 48 if brand == "Wera" else MAX_PRODUCTS_PER_BRAND)
+        return parse_extra_catalogue(brand, content, 60 if brand in {"Knipex", "Wera"} else MAX_PRODUCTS_PER_BRAND)
     source = CATALOGUES[brand]
     root = BeautifulSoup(content, "html.parser")
     if not any(re.search(r"\bnew products\b", heading.get_text(" ", strip=True), re.I)
