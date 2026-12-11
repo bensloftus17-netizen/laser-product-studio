@@ -1713,24 +1713,25 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:BT105K2",
+    "id": "Sealey:PTSR6",
     "brand": "Sealey",
-    "model": "BT105K2",
-    "title": "Mobile Battery Recovery Kit",
+    "model": "PTSR6",
+    "title": "Superline PRO® Power Tool Storage Rack with Shelves",
     "date": null,
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/mobile-battery-recovery-kit-bt105k2/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137478/166302/7f513eea-8a2f-4678-b100-89e3e3182369__94904.1796722809.png?c=1",
+    "product_url": "https://www.sealey.co.uk/superline-pro-power-tool-storage-rack-with-shelves-ptsr6/",
+    "image_url": null,
     "comparison": null,
     "from_live_catalogue": true,
-    "description": "Mobile Battery Recovery Kit",
+    "description": "Superline PRO® Power Tool Storage Rack with Shelves",
     "catalogue_review": {
       "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=mobile+battery+recovery",
+      "search_url": "https://www.toolconnection.co.uk/search?q=superline+power+storage",
       "candidates": []
     },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "first_detected": "2026-12-11",
+    "source_checked_at": "2026-12-11T16:10:27+00:00"
   },
   {
     "id": "Sealey:VS0150",
@@ -1803,6 +1804,27 @@
     "source_checked_at": "2026-12-10T16:07:40+00:00"
   },
   {
+    "id": "Sealey:WK25",
+    "brand": "Sealey",
+    "model": "WK25",
+    "title": "Glass Seal Cutter with Handle 12\"",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/glass-seal-cutter-with-handle-12-wk25/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137535/166462/d9fa846e-3ebd-4792-b6eb-d3d975b91afd__26144.1796982906.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Glass Seal Cutter with Handle 12\"",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=glass+seal+cutter",
+      "candidates": []
+    },
+    "first_detected": "2026-12-11",
+    "source_checked_at": "2026-12-11T16:10:27+00:00"
+  },
+  {
     "id": "Sealey:WK30",
     "brand": "Sealey",
     "model": "WK30",
@@ -1822,6 +1844,48 @@
     },
     "first_detected": "2026-12-10",
     "source_checked_at": "2026-12-10T16:07:40+00:00"
+  },
+  {
+    "id": "Sealey:WK32",
+    "brand": "Sealey",
+    "model": "WK32",
+    "title": "Windscreen Glass Cutting Blade 3 x 14\"",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/windscreen-glass-cutting-blade-3-x-14-wk32/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137536/166464/4a92f473-f011-48a2-a587-e4e4cbc3270b__32670.1796982906.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Windscreen Glass Cutting Blade 3 x 14\"",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=windscreen+glass+cutting",
+      "candidates": []
+    },
+    "first_detected": "2026-12-11",
+    "source_checked_at": "2026-12-11T16:10:27+00:00"
+  },
+  {
+    "id": "Sealey:WMM01",
+    "brand": "Sealey",
+    "model": "WMM01",
+    "title": "Wood Moisture Meter",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/wood-moisture-meter-wmm01/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Wood Moisture Meter",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=wood+moisture+meter",
+      "candidates": []
+    },
+    "first_detected": "2026-12-11",
+    "source_checked_at": "2026-12-11T16:10:27+00:00"
   },
   {
     "id": "Snap-on:APOLLO GEN 4",
