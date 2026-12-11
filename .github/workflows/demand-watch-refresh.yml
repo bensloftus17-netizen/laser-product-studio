@@ -1,0 +1,41 @@
+name: Refresh Demand Watch
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/demand-watch-refresh.yml"
+      - "demand_watch.py"
+      - "scripts/refresh_demand_watch.py"
+  schedule:
+    - cron: '32 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demand-watch-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install beautifulsoup4 requests
+      - run: python -m scripts.refresh_demand_watch
+      - name: Publish new public evidence
+        run: |
+          if ! test -f data/demand_watch_evidence.json; then exit 0; fi
+          git add data/demand_watch_evidence.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh public Demand Watch evidence'
+          git pull --rebase origin main
+          git push origin HEAD:main
