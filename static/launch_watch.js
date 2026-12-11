@@ -222,12 +222,20 @@
     (candidate.component ? 'Kit component · ' + esc(candidate.component) + '<br>' : '') +
     'Compare specifications · ' + esc(candidate.shared_terms.join(', ')) + '</span></li>').join('') +
    '</ul></section>' : '';
-  const bundle = row?.bundle ? '<section class="launch-crossovers launch-bundle"><h4>Build a similar kit from Laser parts</h4><ul>' +
-   row.bundle.parts.map(item => '<li>' +
-    '<img data-laser-packshot="true" src="/api/photo/' + encodeURIComponent(item.part) + '" alt="" loading="lazy" width="88" height="68" style="object-fit:contain">' +
-    link(item.source, 'Laser ' + item.part) + '<strong>' + esc(item.title) + '</strong>' +
-    '<span>' + esc(item.relationship || ('Component · ' + item.component)) + '</span></li>').join('') +
-   '</ul><p><strong>Check before bundling</strong> ' + esc(row.bundle.check) + '</p></section>' : '';
+  const productPhoto = !row ? '' : (String(row.image_url || '').startsWith('https://') ?
+   '<img src="' + esc(row.image_url) + '" alt="' + esc(row.title) + '" decoding="async"><small hidden>Photo unavailable</small>' :
+   '<small>Photo unavailable</small>');
+  const bundle = row?.bundle ? '<section class="launch-desk-bundle"><h4>Build a similar kit</h4>' +
+   '<div class="launch-kit-comparison"><figure class="launch-kit-card launch-kit-competitor">' +
+   '<div class="launch-product-photo">' + productPhoto + '</div><figcaption><strong>Competitor kit</strong><span>' +
+   esc([row.brand, row.model].filter(Boolean).join(' · ')) + '</span></figcaption></figure>' +
+   '<div class="launch-kit-parts" aria-label="Suggested Laser components">' + row.bundle.parts.map(item =>
+    '<figure class="launch-kit-card"><div class="launch-kit-image">' +
+    '<img data-laser-packshot="true" src="/api/photo/' + encodeURIComponent(item.part) + '" alt="" loading="lazy">' +
+    '<small hidden>Photo unavailable</small></div><figcaption>' + link(item.source, 'Laser ' + item.part) +
+    '<strong>' + esc(item.title) + '</strong><span>' + esc(item.relationship || ('Component · ' + item.component)) +
+    '</span></figcaption></figure>').join('') + '</div></div><p class="launch-kit-note"><strong>Check before bundling</strong> ' +
+   esc(row.bundle.check) + '</p></section>' : '';
   const laserLinks = related.length && !row?.bundle ? '<section class="launch-crossovers"><h4>Laser crossovers <span>' +
    related.length + '</span></h4><ul>' + related.map(item =>
     '<li>' + link(item.source, 'Laser ' + item.part) +
@@ -240,29 +248,27 @@
    esc(signal.next_step) + '</p><details><summary>Comparison sources</summary><div>' +
    signal.sources.map(source => link(source.url, source.label)).join(' ') + '</div></details></section>').join('');
   el('launchDetail').innerHTML = !row ? '' :
-   '<article><button type="button" class="secondary launch-back" id="launchBack">← Back to launches</button><header class="launch-product"><div class="launch-product-photo">' +
-   (String(row.image_url || '').startsWith('https://') ?
-    '<img src="' + esc(row.image_url) + '" alt="' + esc(row.title) + '" decoding="async"><small hidden>Photo unavailable</small>' :
-    '<small>Photo unavailable</small>') +
-   '</div><div><small class="launch-product-model">' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
+   '<article><button type="button" class="secondary launch-back" id="launchBack">← Back to launches</button>' +
+   '<header class="launch-product' + (row.bundle ? ' launch-product-bundle' : '') + '">' +
+   (row.bundle ? '' : '<div class="launch-product-photo">' + productPhoto + '</div>') +
+   '<div><small class="launch-product-model">' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
    '</small><h3 tabindex="-1" id="launchSelectedTitle">' + esc(row.title) + '</h3><div class="launch-badges">' +
    priorityBadge(row) + (row.category ? '<span class="launch-signal-badge">' + esc(row.category) + '</span>' : '') +
-   '</div><p>' + esc(row.evidence) + '</p>' +
+   '</div></div></header>' + bundle +
+   (row.bundle ? '' : (laserLinks || indexedLinks || '<section class="launch-alternative"><h4>Laser catalogue</h4><p>' +
+    esc(assessment.note) + '</p>' +
+    (compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') + '</section>')) +
+   '<details class="launch-desk-evidence"><summary>Rating and source evidence</summary><p>' + esc(row.evidence) + '</p>' +
    (row.variants?.length > 1 ? '<details><summary>View ' + row.variants.length + ' official variants</summary><ul>' +
     row.variants.map(variant => '<li>' + link(variant.url, variant.title) + '</li>').join('') + '</ul></details>' : '') +
    (row.first_detected ? '<p>First found by the scheduled scan on ' + esc(row.first_detected) + '</p>' :
     spotted ? '<p>First spotted in this browser on ' + esc(spotted.date) + '</p>' : '') +
    '<div class="launch-source-links">' + link(row.product_url, 'Product listing') +
-   link(row.source, 'Launch evidence') + '</div></div></header>' +
-   bundle +
-   (row.idea ? '<section class="launch-alternative"><h4>Why this rating</h4>' +
-    '<p>' + esc(row.idea.rationale) + '</p>' +
-    (row.idea.next_step && !row.bundle ? '<p><b>Next step</b> ' + esc(row.idea.next_step) + '</p>' : '') + '</section>' : '') +
+   link(row.source, 'Launch evidence') + '</div>' +
+   (row.idea ? '<p><strong>Why this rating</strong> ' + esc(row.idea.rationale) + '</p>' +
+    (row.idea.next_step && !row.bundle ? '<p><strong>Next step</strong> ' + esc(row.idea.next_step) + '</p>' : '') : '') +
    (row.description && row.description !== row.title ? '<p>' + esc(row.description) + '</p>' : '') +
-   (row.bundle ? '' : '<section class="launch-alternative"><h4>Laser alternative</h4><strong>' +
-   esc(assessment.label) + '</strong><p>' + esc(assessment.note) + '</p>' +
-   (!related.length && compare ? link(compare.source, 'Laser ' + compare.part + ' · ' + compare.title) : '') +
-   '</section>' + laserLinks + indexedLinks) + evidence +
+   evidence + '</details>' +
    searchResults + '<div class="launch-review-actions">' +
    '<button type="button" class="secondary" id="launchLaserCheck"' +
    (review?.status === 'running' ? ' disabled' : '') + '>Check Laser catalogue</button>' +
@@ -275,6 +281,8 @@
   const thumb = event.target.closest('.launch-thumb, .launch-product-photo');
   if (event.target.dataset.laserPackshot) {
    event.target.hidden = true;
+   const fallback = event.target.nextElementSibling;
+   if (fallback) fallback.hidden = false;
    return;
   }
   if (!thumb || event.target.tagName !== 'IMG') return;
