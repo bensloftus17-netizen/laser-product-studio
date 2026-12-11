@@ -39,6 +39,23 @@ SOURCES = {
         "https://www.reddit.com/r/MechanicAdvice+AskMechanics+DieselTechs/search.rss"),
 }
 REDDIT_COMMUNITIES = {"mechanicadvice", "askmechanics", "dieseltechs"}
+# Verified examples keep the pilot reviewable when a public search is unavailable.
+# These are dated discussions, so they never count as live scan results.
+_VERIFIED_EVIDENCE = {
+    "injector-removal": (
+        {"title": "Seized VT365 injector during replacement",
+         "url": "https://www.reddit.com/r/DieselTechs/comments/1e031nb/",
+         "source": "Reddit · r/DieselTechs", "excerpt": "The injector moved slightly after releasing the hold-down but remained seized. The technician asked for removal advice."},
+        {"title": "N55 injector stem broke during removal",
+         "url": "https://www.reddit.com/r/BmwTech/comments/1ob5ewo/",
+         "source": "Reddit · r/BmwTech", "excerpt": "The injector body stayed in place after the stem broke. The technician asked for another extraction method."},
+    ),
+    "caliper-access": (
+        {"title": "Limited room for a breaker bar at the caliper bracket",
+         "url": "https://community.cartalk.com/t/caliper-bracket-difficult-to-get-leverage-space-with-breaker-bar/173397",
+         "source": "Car Talk Community", "excerpt": "A Passat brake job left too little room to get leverage on the caliper bracket bolts."},
+    ),
+}
 HTTP_HEADERS = {"User-Agent": "LaserProductStudio DemandWatch/1.0"}
 CACHE_TTL = 1800
 _LOCK = Lock()
@@ -88,7 +105,7 @@ def _cartalk(data):
 def _reddit(data):
     ns = "{http://www.w3.org/2005/Atom}"
     root = ElementTree.fromstring(data)
-    if root.tag != ns + "feed":
+    if root.tag != ns + "feed" or root.findtext(ns + "title", "").strip().casefold() == "not found":
         raise ValueError("Invalid Reddit feed")
     for entry in root.findall(ns + "entry"):
         link = entry.find(ns + "link")
@@ -158,7 +175,8 @@ def scan_demand(session=requests):
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(scan_source, SOURCES.items()))
-    topics = {key: {} for key, *_ in TOPICS}
+    topics = {key: {post["url"]: {**post, "verified_example": True}
+                    for post in _VERIFIED_EVIDENCE.get(key, ())} for key, *_ in TOPICS}
     for matches, _ in results:
         for key, post in matches:
             topics[key][post["url"]] = post

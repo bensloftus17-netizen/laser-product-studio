@@ -23,7 +23,7 @@
    esc(row.title) + '</h3><section class="launch-alternative"><h4>What technicians appear to need</h4><p>' +
    esc(row.request) + '</p><span class="launch-signal-badge">' + esc(row.strength) +
    '</span></section><h4>Public evidence</h4><ul class="demand-evidence">' + row.evidence.map(post =>
-   '<li>' + link(post.url, post.title) + '<small>' + esc(post.source) + '</small>' +
+   '<li>' + link(post.url, post.title) + '<small>' + esc(post.source) + (post.verified_example ? ' · Previously verified discussion' : '') + '</small>' +
    (post.excerpt ? '<p>' + esc(post.excerpt) + '</p>' : '') + '</li>').join('') + '</ul></article>' : '';
  }
 
