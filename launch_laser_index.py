@@ -123,3 +123,18 @@ def index_candidates(row, entries, known=()):
             candidates.append({"part": part, "title": label, "source": source, "shared_terms": shared,
                                "component": fragment if len(fragments) > 1 else None})
     return candidates
+
+
+def bundle_parts(title, candidates):
+    """Require distinct indexed parts for every explicitly listed component."""
+    if not re.search(r"\b(?:kit|bundle|set)\b", title, re.I) or not re.search(
+            r"\s+(?:with|including|plus)\s+|\s+\+\s+", title, re.I):
+        return []
+    fragments = [part.strip() for part in _SPLIT.split(title.casefold())]
+    if not 2 <= len(fragments) <= 4:
+        return []
+    by_component = {candidate.get("component"): candidate for candidate in candidates}
+    parts = [by_component.get(fragment) for fragment in fragments]
+    if any(part is None for part in parts) or len({part["part"] for part in parts}) != len(parts):
+        return []
+    return parts
