@@ -90,7 +90,8 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertFalse(empty["signals"])
 
     def test_source_failure_keeps_dated_announcements_and_exposes_warning(self):
-        with patch("launch_watch._download_catalogue", side_effect=ValueError):
+        with patch("launch_watch._scheduled_rows", return_value=[]), \
+             patch("launch_watch._download_catalogue", side_effect=ValueError):
             report = scan_launches()
         self.assertEqual({row["brand"] for row in report["results"]}, {"Sealey", "Draper", "Snap-on", "Wera", "Knipex", "Lisle", "Beta", "GEDORE", "Milwaukee", "Makita", "GEARWRENCH", "Bosch Professional", "FACOM"})
         dated = next(row for row in report["results"] if row["brand"] == "Snap-on")
