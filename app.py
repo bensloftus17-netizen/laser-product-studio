@@ -46,7 +46,7 @@ from why_choose_laser import (
     build_why_choose_laser, compact_photo, render_why_choose_laser_pdf, retailer_price_evidence,
 )
 from why_laser_comparison_poster import prepare_photo_comparison
-from quantity_quote import quote_terms, quote_pdf, quote_totals
+from quantity_quote import LASER_LOGO_PNG, quote_terms, quote_pdf, quote_totals
 from customer_campaign import demo_video, publish_offer, read_offer
 
 V7_HOME_PAGE = r'''
@@ -4876,37 +4876,65 @@ CUSTOMER_OFFER_PAGE = """
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Laser Tools | {{ offer.part }} trade offer</title>
 <style>
- body{margin:0;background:#eaf2f8;font:16px/1.5 system-ui;color:#0a2541}
- main{max-width:680px;margin:auto;background:white;min-height:100vh}
- header{background:#0a2541;color:white;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
- header strong{font-size:22px} header img{max-width:95px;max-height:44px;background:white;padding:5px;border-radius:4px}
- article{padding:24px} h1{font-size:clamp(1.55rem,5vw,2.3rem);line-height:1.15;margin:.4em 0}
- .photo{display:block;width:100%;height:auto;max-height:350px;object-fit:contain;margin:18px 0}
- .price{background:#ffd139;border-radius:10px;padding:18px;margin:20px 0}
- .price strong{font-size:2rem;line-height:1.2} .price span{display:block}
- .quantity-picker{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
- .quantity-picker label{display:grid;gap:4px;font-weight:700}
- .quantity-picker input,.quantity-picker button{font:inherit;min-height:44px;padding:6px 10px;box-sizing:border-box;border:1px solid #47647e;border-radius:6px;background:white;color:#112b46}
- .quantity-picker input{width:9rem}
- .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
- .actions a{background:#096bb0;color:white;padding:11px 15px;border-radius:7px;font-weight:700;text-decoration:none}
- .source{color:#096bb0} .notes{overflow-wrap:anywhere} li{margin:.4em 0}
+ *{box-sizing:border-box}
+ body{margin:0;background:#edf2f6;font:16px/1.5 system-ui;color:#0a2541}
+ main{width:min(100% - 32px,960px);margin:24px auto;background:white;border:1px solid #d8e2eb}
+ header{padding:18px clamp(18px,4vw,36px);display:flex;align-items:center;gap:20px;border-top:5px solid #0060a0;border-bottom:1px solid #d8e2eb}
+ header img{display:block;width:142px;height:auto}
+ header .partner{width:auto;max-width:100px;max-height:38px;margin-left:auto;object-fit:contain}
+ article{padding:clamp(18px,4vw,36px);overflow-wrap:anywhere}
+ .eyebrow{margin:0;color:#0060a0;font-size:.8rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+ h1{font-size:clamp(1.7rem,4vw,2.65rem);line-height:1.12;margin:.36em 0}
+ .reference{margin:0;color:#465c70;font-size:.9rem}
+ .offer-grid{display:grid;gap:18px;margin:24px 0 16px}
+ .offer-grid.with-photo{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .product-photo{display:grid;place-items:center;min-width:0;margin:0;padding:16px;border:1px solid #d8e2eb;border-radius:10px}
+ .photo{display:block;width:100%;height:clamp(180px,33vw,320px);object-fit:contain}
+ .price{background:#0a2541;color:white;border-radius:10px;padding:22px;min-width:0}
+ .price h2{margin:0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+ .unit-price{display:inline-block;background:#ffc72c;color:#0a2541;padding:3px 12px;border-radius:6px;margin:10px 0 4px;font-size:clamp(1.75rem,5vw,2.65rem);font-weight:800;line-height:1.25}
+ .price p{margin:4px 0;font-size:.9rem}
+ .quantity-picker{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:15px}
+ .quantity-picker label{display:grid;gap:4px;font-size:.85rem;font-weight:650}
+ .quantity-picker input,.quantity-picker button{font:inherit;font-size:.9rem;min-height:44px;padding:6px 10px;border:1px solid #b9c8d4;border-radius:6px;background:white;color:#0a2541}
+ .quantity-picker input{width:8rem}
+ .quantity-picker button{cursor:pointer;font-weight:700}
+ .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 24px}
+ .totals div{background:#edf4fa;padding:12px;border-radius:6px}
+ .totals .grand-total{background:#0060a0;color:white}
+ .totals dt{font-size:.8rem}
+ .totals dd{margin:3px 0 0;font-weight:800;font-size:clamp(.95rem,2vw,1.2rem)}
+ .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+ .actions a{background:#0060a0;color:white;padding:10px 14px;border-radius:6px;font-weight:700;text-decoration:none}
+ .source{color:#0060a0} li{margin:.4em 0}
+ @media(max-width:620px){main{width:100%;margin:0}.offer-grid.with-photo{grid-template-columns:1fr}.photo{height:210px}}
+ @media(max-width:380px){.totals{grid-template-columns:1fr}.totals div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}}
 </style></head><body><main>
-<header><strong>LASER TOOLS</strong>{% if offer.logo %}<img src="{{ offer.logo }}" alt="{{ offer.brand }}">{% endif %}</header>
+<header><img src="data:image/png;base64,{{ laser_logo }}" alt="Laser Tools">
+ {% if offer.logo %}<img class="partner" src="{{ offer.logo }}" alt="{{ offer.brand }}">{% endif %}
+</header>
 <article>
- <strong>TRADE OFFER FOR {{ offer.customer }}</strong>
- <h1>{{ offer.title }}</h1><p>Laser part {{ offer.part }} · Offer {{ reference }}</p>
- {% if offer.photo %}<img class="photo" src="data:image/jpeg;base64,{{ offer.photo }}" alt="{{ offer.title }}">{% endif %}
- <div class="price"><span>ORDER {{ offer.quantity }}</span>
-  {% if offer.minimum_quantity %}
-  <form class="quantity-picker" method="get">
-   <label>Quantity (minimum {{ offer.minimum_quantity }})<input type="number" name="quantity" inputmode="numeric" min="{{ offer.minimum_quantity }}" max="999999" step="1" value="{{ quantity }}" required></label>
-   <button type="submit">Update total</button>
-  </form>
-  {% endif %}
-  <strong>{{ offer.unit }}</strong> per unit ex VAT
-  <span>{{ offer.subtotal }} ex VAT · {{ offer.vat }} VAT · <b>{{ offer.total }} inc VAT</b></span>
+ <p class="eyebrow">Special offer · Prepared for {{ offer.customer }}</p>
+ <h1>{{ offer.title }}</h1>
+ <p class="reference">Laser part {{ offer.part }} · Offer {{ reference }}</p>
+ <div class="offer-grid{% if offer.photo %} with-photo{% endif %}">
+  {% if offer.photo %}<figure class="product-photo"><img class="photo" src="data:image/jpeg;base64,{{ offer.photo }}" alt="{{ offer.title }}"></figure>{% endif %}
+  <section class="price" aria-labelledby="offer-price-title">
+   <h2 id="offer-price-title">Trade unit price</h2><strong class="unit-price">{{ offer.unit }}</strong>
+   <p>Per unit ex VAT</p><p><b>Order quantity</b> {{ offer.quantity }}</p>
+   {% if offer.minimum_quantity %}
+   <form class="quantity-picker" method="get">
+    <label>Quantity (minimum {{ offer.minimum_quantity }})<input type="number" name="quantity" inputmode="numeric" min="{{ offer.minimum_quantity }}" max="999999" step="1" value="{{ quantity }}" required></label>
+    <button type="submit">Update total</button>
+   </form>
+   {% endif %}
+  </section>
  </div>
+ <dl class="totals">
+  <div><dt>Subtotal ex VAT</dt><dd>{{ offer.subtotal }}</dd></div>
+  <div><dt>VAT</dt><dd>{{ offer.vat }}</dd></div>
+  <div class="grand-total"><dt>Total inc VAT</dt><dd>{{ offer.total }}</dd></div>
+ </dl>
  {% if offer.features %}<ul>{% for detail in offer.features %}<li>{{ detail }}</li>{% endfor %}</ul>{% endif %}
  {% if offer.notes %}<p class="notes">{{ offer.notes }}</p>{% endif %}
  {% if offer.source %}<p><a class="source" href="{{ offer.source }}" rel="noreferrer">Official product details and fitment</a></p>{% endif %}
@@ -4955,7 +4983,7 @@ def customer_offer_page(token):
     number = offer.get("whatsapp")
     whatsapp = "https://wa.me/" + number + "?text=" + quote(body, safe="") if number else None
     page = render_template_string(CUSTOMER_OFFER_PAGE, offer=offer, enquiry=enquiry, whatsapp=whatsapp,
-                                  quantity=quantity, reference=reference)
+                                  quantity=quantity, reference=reference, laser_logo=LASER_LOGO_PNG)
     return page, 200, {"Cache-Control":"no-store", "Referrer-Policy":"no-referrer"}
 
 
