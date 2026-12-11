@@ -42,6 +42,21 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual(report["live_ids"], [])
         self.assertEqual(report["live_brands"], ["Example"])
 
+    def test_automatic_priority_uses_documented_gap_before_direct_overlap(self):
+        from launch_watch import _with_signals
+
+        row = {"id": "Example:case", "title": "Workshop test tool",
+               "comparison": {"part": "1234"}}
+        source = [("Example product", "https://example.com/tool")]
+        gap = ("gap", "Potential gap", "Published feature difference", "Check UK fitment", source)
+        direct = ("direct", "Direct overlap", "Same job", "Check dimensions", source)
+        with patch.dict("launch_watch._LAUNCH_SIGNALS", {row["id"]: [direct, gap]}):
+            idea = _with_signals(row)["idea"]
+            self.assertEqual((idea["priority"], idea["next_step"]), ("green", "Check UK fitment"))
+        with patch.dict("launch_watch._LAUNCH_SIGNALS", {row["id"]: [direct]}):
+            self.assertEqual(_with_signals(row)["idea"]["priority"], "red")
+        self.assertEqual(_with_signals(row)["idea"]["priority"], "amber")
+
     def test_draper_cards_are_deduplicated(self):
         card = b"""<article><h3 class="card-title"><a href="/product/31856/fan/">Floor Fan</a></h3>
         <p class="listItem-sku">(31856)</p></article>"""

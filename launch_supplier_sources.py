@@ -6,6 +6,9 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 
 EXTRA_CATALOGUES = {
+    "CTA Tools": "https://ctatools.com/collections/new-products?sort_by=created-descending",
+    "GripEdge": "https://www.gripedgetools.com/collections/new-releases?view=72",
+    "Knipex": "https://www.knipex.com/en-uk/products/new-products",
     "Wera": "https://www.wera.de/en/tools/new-products-innovations",
     "GEDORE": "https://www.gedore.com/en-de/gedore/brand/news-and-press/",
     "Milwaukee": "https://uk.milwaukeetool.eu/",
@@ -136,10 +139,94 @@ def _milwaukee(root, source):
     return list(rows.values())
 
 
+def _knipex(root, source):
+    if not any(h.get_text(" ", strip=True).casefold() == "new products"
+               for h in root.select("h1")):
+        raise ValueError("Expected Knipex's New Products page")
+    rows = {}
+    for card in root.select(".knipex-products a[href]"):
+        sku = card.select_one(".computed_detail_title_sku")
+        name = card.select_one(".computed_detail_title_name, .computed_detail_title_nominal_length_inches_and_name")
+        if not sku or not name:
+            continue
+        model = sku.get_text(" ", strip=True)
+        key = re.sub(r"\s+", "", model).upper()
+        if not re.fullmatch(r"\d{7}[A-Z0-9]{0,7}", key):
+            continue
+        path = rf"/en-uk/products/(?:[a-z0-9-]+/){{2,4}}{key.lower()}/?"
+        product = _safe_href(source, card["href"], path)
+        if not product:
+            continue
+        extras = card.select_one(".computed_detail_title_extras")
+        title = name.get_text(" ", strip=True)
+        if extras:
+            title += " " + extras.get_text(" ", strip=True)
+        image = card.select_one(".field--name-field-preview-picture-url img[src]")
+        photo = _safe_href(source, image["src"],
+                           r"/square_[a-z]+/product-api-assets/[A-Za-z0-9_/-]+\.(?i:png|jpe?g|webp)",
+                           media_hosts=("images.knipex.com",)) if image else None
+        rows.setdefault(key, _row("Knipex", key, title, product, model=model, image=photo,
+                                  evidence="Listed in Knipex's New Products catalogue"))
+    return list(rows.values())
+
+
+def _gripedge(root, source):
+    main = root.select_one("main")
+    if not main or not any(h.get_text(" ", strip=True).casefold() == "new releases"
+                           for h in main.select("h1")):
+        raise ValueError("Expected GripEdge's New Releases collection")
+    rows = {}
+    for card in main.select(".product-card"):
+        anchor = card.select_one(".product-card__title a[href]")
+        if not anchor:
+            continue
+        product = _safe_href(source, anchor["href"], r"/(?:collections/new-releases/)?products/[a-z0-9-]{2,180}/?")
+        label = anchor.get_text(" ", strip=True)
+        if not product or not re.match(r"GripEdge(?: Tools)?\s*\|", label, re.I):
+            continue
+        title = label.split("|", 1)[1].strip()
+        if not title or re.search(r"\bgift card\b", title, re.I):
+            continue
+        slug = urlsplit(product).path.rstrip("/").rsplit("/", 1)[-1]
+        sku = card.select_one(".product-card__sku")
+        model = sku.get_text(" ", strip=True) if sku else None
+        image = card.select_one("img[src*='/cdn/shop/files/']")
+        photo = _safe_href(source, image["src"], r"/cdn/shop/files/[A-Za-z0-9_%.-]+\.(?i:png|jpe?g|webp)",
+                           media_hosts=("cdn.shopify.com",)) if image else None
+        rows.setdefault(slug, _row("GripEdge", slug, title, product, model=model, image=photo,
+                                   evidence="Listed in GripEdge's New Releases collection"))
+    return list(rows.values())
+
+
+def _cta(root, source):
+    if not any(h.get_text(" ", strip=True).casefold() == "new products"
+               for h in root.select("h1")):
+        raise ValueError("Expected CTA's New Products catalogue")
+    rows = {}
+    for heading in root.select("h2, h3"):
+        text = heading.get_text(" ", strip=True)
+        label = re.fullmatch(r"([A-Z0-9]{3,15})\s+[-–]\s+(.+)", text)
+        if not label:
+            continue
+        model, title = label.groups()
+        if not any(char.isdigit() for char in model):
+            continue
+        anchor = heading.find("a", href=True) or heading.find_parent("a", href=True)
+        if not anchor:
+            continue
+        path = rf"/(?:collections/new-products/)?products/{model.lower()}/?"
+        product = _safe_href(source, anchor["href"], path)
+        if product:
+            rows.setdefault(model, _row("CTA Tools", model, title, product, model=model,
+                                        evidence="Listed in CTA's New Products catalogue"))
+    return list(rows.values())
+
+
 def parse_extra_catalogue(brand, content, max_products):
     """Return records only from a source-specific, recognisable public page."""
     root = BeautifulSoup(content, "html.parser")
-    parser = {"Wera": _wera, "GEDORE": _gedore, "Milwaukee": _milwaukee}[brand]
+    parser = {"Wera": _wera, "GEDORE": _gedore, "Milwaukee": _milwaukee, "Knipex": _knipex,
+              "GripEdge": _gripedge, "CTA Tools": _cta}[brand]
     rows = parser(root, EXTRA_CATALOGUES[brand])
     if not rows:
         raise ValueError("No product launches recognised on the public source")

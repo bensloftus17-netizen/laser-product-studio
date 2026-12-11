@@ -306,6 +306,21 @@ def _related_launch_parts(row):
     if documented is not None:
         return documented
     title = row["title"].casefold()
+    if row.get("brand") == "GripEdge" and "triple square" in title:
+        return [
+            ("6725", ("Laser 6725 · Low Profile Spline Socket Bit Set",
+                      "https://www.lasertools.co.uk/pis/6725_PIS.pdf"),
+             "Related XZN triple-square set · verify drive type, sizes, reach and tamper resistance"),
+        ]
+    if row.get("brand") == "GripEdge" and "socket extractor set" in title:
+        return [
+            ("6219", ("Laser 6219 · Damaged Nut and Screw Remover Set",
+                      "https://lasertools.toolconnection.co.uk/pis/6219_PIS.pdf"),
+             "Related damaged-fastener removal kit · check drive size, reach and metric/SAE coverage"),
+            ("7524", ("Laser 7524 · Damaged Nut/Bolt Extractor Set",
+                      "https://www.toolconnection.co.uk/news/cannot-remove-that-rounded-off-nut-or-bolt-reach-for-the-new-damaged-nut-bolt-extractor-set"),
+             "Related external nut and bolt removal · compare its extractor caps with GripEdge's sockets"),
+        ]
     if re.search(r"\bhose reel\b.*?\bwith\s+.*?\b(?:tyre|tire) inflator\b", title):
         return [
             ("8864", _REEL, "Related reel component · check the 15 m hose, bore and fittings against the launch"),
@@ -354,6 +369,25 @@ def _indexed_review(row, related):
     return {"status": "indexed_no_match", "candidates": []}
 
 
+_WORKSHOP_CATEGORIES = tuple((label, re.compile(pattern, re.I)) for label, pattern in (
+    ("Fastener extraction", r"\b(?:extractor|bolt removal|nut removal|damaged fastener|fastener removal|rounded fastener)\b"),
+    ("Bearings, steering & suspension", r"\b(?:bearings?|bush(?:es|ing)?|knuckle|strut|spring compressor|driveshaft|ball joint)\b"),
+    ("Brakes & wheels", r"\b(?:brakes?|calipe[rs]+|tyres?|tires?|tpms|wheels?|hub)\b"),
+    ("Cooling & fluid service", r"\b(?:radiators?|coolant|cooling system|oil fill(?:ing)?|fluid service|leak testers?)\b"),
+    ("Bodywork & interior", r"\b(?:bodywork|bumpers?|windscreens?|trim clips?|panel clips?|bonnets?|upholstery)\b"),
+    ("Engine & transmission", r"\b(?:engine|timing|transmission|gearbox|stator|injector|spark plug|oil funnel)\b"),
+    ("Diagnostics, electrical & EV", r"\b(?:diagnostic\w*|scan tool|borescope|endoscope|battery|jump start\w*|electrical|insulat\w*|vde|crimp\w*|cable|wire|ev)\b"),
+    ("Sockets, bits & ratchets", r"\b(?:sockets?|bits?|ratchet\w*|impact wrench|hex keys?|torque wrench|triple square|driver sets?)\b"),
+    ("Pliers, spanners & hand tools", r"\b(?:pliers?|spanners?|wrenches?|screwdrivers?|knives|knife|scrapers?|cutters?|shears|hammers?)\b"),
+    ("Air tools & workshop equipment", r"\b(?:air hoses?|air hammers?|inflators?|tool ?boxes?|workstations?|cabinets?|tool bags?|backpacks?|lights?|lift|jack)\b"),
+))
+
+
+def _workshop_category(title):
+    return next((label for label, pattern in _WORKSHOP_CATEGORIES if pattern.search(title)),
+                "Other workshop tools")
+
+
 def _with_signals(row):
     signals = [
         {"kind": kind, "title": title, "reason": reason, "next_step": next_step,
@@ -372,8 +406,12 @@ def _with_signals(row):
     review = row.get("catalogue_review") or {}
     indexed_review = _indexed_review(row, related)
     if row["id"] not in _IDEA_REVIEWS:
-        if related and any(signal["kind"] == "direct" for signal in signals):
-            priority, rationale = "red", "A documented Laser product already covers the published job. Review the technical differences before pursuing a new product."
+        gap = next((signal for signal in signals if signal["kind"] == "gap" and signal["sources"]), None)
+        if gap:
+            priority, rationale, next_step = "green", gap["reason"], gap["next_step"]
+        elif (related or row.get("comparison")) and any(signal["kind"] == "direct" for signal in signals):
+            priority, rationale = "red", "A documented Laser product already covers the published job. Check whether the launch adds a useful feature before pursuing it."
+            next_step = "Compare the linked Laser product before taking the launch to Purchasing."
         elif related or row.get("comparison"):
             rationale = "Laser has a documented crossover. Check whether the launch adds a useful feature, application or bundle."
         elif review.get("candidates") or indexed_review["candidates"]:
@@ -382,6 +420,7 @@ def _with_signals(row):
             rationale = "The public Laser search returned no verified candidates. Confirm the job, UK applicability and range coverage before prioritising."
     return {**row, "image_url": row.get("image_url") or _VERIFIED_PHOTOS.get(row["id"]),
             "signals": signals, "related_laser": related, "indexed_review": indexed_review,
+            "category": _workshop_category(row["title"]),
             "description": row.get("description") or row["title"],
             "idea": {"priority": priority, "rationale": rationale, "next_step": next_step}}
 
@@ -411,7 +450,7 @@ def _download_catalogue(url, session):
 
 def catalogue_launches(brand, content):
     if brand in EXTRA_CATALOGUES:
-        return parse_extra_catalogue(brand, content, 48 if brand == "Wera" else MAX_PRODUCTS_PER_BRAND)
+        return parse_extra_catalogue(brand, content, 60 if brand in {"CTA Tools", "GripEdge", "Knipex", "Wera"} else MAX_PRODUCTS_PER_BRAND)
     source = CATALOGUES[brand]
     root = BeautifulSoup(content, "html.parser")
     if not any(re.search(r"\bnew products\b", heading.get_text(" ", strip=True), re.I)
@@ -524,7 +563,8 @@ _OFF_RANGE_TITLE = re.compile(
     r"leaf blowers?|chainsaws?|garden sprayers?|"
     r"barbecues?|bbqs?|kamado|shower (?:enclosures?|trays?)|"
     r"floor fans?|air fryers?|patio heaters?|"
-    r"textile box|holster for the belt)\b"
+    r"textile box|holster for the belt|gift cards?|advent calendars?|"
+    r"counter displays?|branded merchandise|insulated coolers?)\b"
     r"|\b(?:cross[- ]line|multi[- ]line|superline|superplane|rotary)[ -]laser\b"
     r"|\b\d+\s*(?:litres?|l)\s+heavy duty (?:box|wheeled trunk)\b"
     r"|\b\d+(?:[.,]\d+)?\s*ah battery(?: pack)?\s*$",

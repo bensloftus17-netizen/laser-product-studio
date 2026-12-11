@@ -34,6 +34,42 @@ MILWAUKEE = b'''<div class="NewProductCardsstyles__Inner-test"><h2>New Products<
 
 
 class SupplierCoverageTests(unittest.TestCase):
+    def test_cta_keeps_exact_linked_models_only(self):
+        html = b"""<h1>New Products</h1>
+          <h2><a href="/collections/new-products/products/9376">9376 - Radiator Pressure Tester Kit</a></h2>
+          <h2><a href="/products/9999">9377 - Mismatched Tool</a></h2>"""
+        rows = parse_extra_catalogue("CTA Tools", html, 60)
+        self.assertEqual([row["id"] for row in rows], ["CTA Tools:9376"])
+        self.assertEqual(launch_watch._workshop_category(rows[0]["title"]), "Cooling & fluid service")
+
+    def test_gripedge_live_collection_has_verified_parts_and_workshop_category(self):
+        card = b"""<main><h1>New Releases</h1><div class="product-card">
+          <h3 class="product-card__title"><a href="/collections/new-releases/products/gripedge-extractor">
+          GripEdge | Deep Metric Socket Extractor Set</a></h3>
+          <div class="product-card__sku">MXC13DS</div>
+          <img src="//www.gripedgetools.com/cdn/shop/files/MXC13DS.jpg?v=1">
+          </div></main>"""
+        row = parse_extra_catalogue("GripEdge", card, 60)[0]
+        self.assertEqual(row["model"], "MXC13DS")
+        self.assertTrue(row["image_url"].startswith("https://www.gripedgetools.com/cdn/shop/files/"))
+        self.assertEqual(launch_watch._workshop_category(row["title"]), "Fastener extraction")
+        self.assertEqual([part for part, _, _ in launch_watch._related_launch_parts(row)], ["6219", "7524"])
+
+    def test_knipex_scans_only_exact_products_in_official_new_list(self):
+        card = b"""<a href="/en-uk/products/pliers/twingrip/twingrip/8200100">
+          <div class="computed_detail_title_sku">82 00 100</div>
+          <div class="computed_detail_title_name">KNIPEX TwinGrip XS</div>
+          <div class="computed_detail_title_extras">Compact gripping pliers</div>
+          <div class="field--name-field-preview-picture-url">
+            <img src="https://images.knipex.com/square_md/product-api-assets/abc/product.png">
+          </div></a>"""
+        wrong = card.replace(b"/8200100", b"/8200101")
+        html = b"<h1>New Products</h1><div class='knipex-products'>" + card + card + wrong + b"</div>"
+        rows = parse_extra_catalogue("Knipex", html, 60)
+        self.assertEqual([row["id"] for row in rows], ["Knipex:8200100"])
+        self.assertIn("Compact gripping pliers", rows[0]["title"])
+        self.assertTrue(rows[0]["image_url"].startswith("https://images.knipex.com/"))
+
     def test_wera_families_keep_separate_source_links_and_deduplicate_exact_listing(self):
         rows = parse_extra_catalogue("Wera", WERA, 18)
         row = rows[0]

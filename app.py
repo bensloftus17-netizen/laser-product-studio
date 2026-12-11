@@ -156,6 +156,7 @@ V7_HOME_PAGE = r'''
  <div class="launch-filters">
   <label>Search <input type="search" id="launchSearch" placeholder="Product or part number"></label>
   <label>Brand <select id="launchBrand"><option value="">All brands</option></select></label>
+  <label>Workshop job <select id="launchCategory"><option value="">All workshop jobs</option></select></label>
   <label>Priority <select id="launchPriority"><option value="">All priorities</option><option value="green">Green · Investigate</option><option value="amber">Amber · Validate</option><option value="red">Red · Low priority</option></select></label>
   <label>Flag <select id="launchFlag"><option value="">All launches</option><option value="flagged">Flagged launches</option><option value="gap">Potential range gaps</option><option value="direct">Direct competitors</option><option value="commercial">Commercial differences</option><option value="new">Newly spotted</option><option value="shortlist">Shortlisted</option></select></label>
   <label>Status <select id="launchStatusFilter"><option value="all">All listings</option><option value="open">Needs review</option><option value="reviewed">Reviewed</option></select></label>
@@ -2451,7 +2452,7 @@ $('studioMobileWorkspace').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',showStudioView);
 showStudioView();
-</script><script src="/static/launch_watch.js?v=16"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
+</script><script src="/static/launch_watch.js?v=17"></script><script src="/static/sales_assistant.js?v=90"></script><script src="/static/campaign_poster_edit.js?v=91"></script></body></html>
 
 '''
 

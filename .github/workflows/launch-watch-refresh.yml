@@ -6,10 +6,12 @@ on:
       - ".github/workflows/launch-watch-refresh.yml"
       - "launch_supplier_sources.py"
       - "launch_watch.py"
+      - "scripts/refresh_launch_watch.py"
       - "launch_laser_index.py"
       - "scripts/refresh_launch_laser_index.py"
   schedule:
     - cron: '17 * * * *'
+    - cron: '47 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -32,7 +34,8 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest test_launch_watch test_launch_supplier_sources
-      - run: python -m scripts.refresh_launch_laser_index
+      - if: github.event_name != 'schedule' || github.event.schedule == '17 * * * *'
+        run: python -m scripts.refresh_launch_laser_index
       - run: python -m scripts.refresh_launch_watch
       - name: Publish changed feed
         run: |

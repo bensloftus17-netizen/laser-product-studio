@@ -81,13 +81,18 @@
   return '<span class="launch-priority" data-priority="' + esc(priority) + '">' +
    esc(priorities[priority]) + '</span>';
  }
- function updateBrands() {
-  const select = el('launchBrand');
-  const current = select.value;
-  const brands = [...new Set(rows.map(row => row.brand))].sort();
-  select.innerHTML = '<option value="">All brands</option>' + brands.map(brand =>
-   '<option>' + esc(brand) + '</option>').join('');
-  select.value = brands.includes(current) ? current : '';
+ function updateFilters() {
+  for (const [id, field, label] of [
+   ['launchBrand', 'brand', 'All brands'],
+   ['launchCategory', 'category', 'All workshop jobs']
+  ]) {
+   const select = el(id);
+   const current = select.value;
+   const values = [...new Set(rows.map(row => row[field]).filter(Boolean))].sort();
+   select.innerHTML = '<option value="">' + label + '</option>' +
+    values.map(value => '<option>' + esc(value) + '</option>').join('');
+   select.value = values.includes(current) ? current : '';
+  }
  }
 
  function renderCoverage() {
@@ -130,22 +135,33 @@
   const selected = queues[button.dataset.queue];
   el('launchSearch').value = '';
   el('launchBrand').value = '';
+  el('launchCategory').value = '';
   el('launchPriority').value = selected.priority;
   el('launchFlag').value = selected.flag;
   el('launchStatusFilter').value = selected.status;
   render();
  });
 
+ function visibleLaserParts(row) {
+  const candidates = [
+   ...(row.related_laser || []), row.comparison,
+   ...(checked.get(row.id)?.candidates || row.catalogue_review?.candidates || []),
+   ...(row.indexed_review?.candidates || [])
+  ];
+  return [...new Set(candidates.map(candidate => candidate?.part).filter(Boolean))].slice(0, 3);
+ }
+
  function render() {
   const brand = el('launchBrand').value;
+  const category = el('launchCategory').value;
   const priority = el('launchPriority').value;
   const status = el('launchStatusFilter').value;
   const flag = el('launchFlag').value;
   const query = el('launchSearch').value.trim().toLowerCase();
-  const visible = rows.filter(row => (!query || [row.title, row.model, row.brand, row.description,
+  const visible = rows.filter(row => (!query || [row.title, row.model, row.brand, row.description, row.category, row.comparison?.part,
     ...(row.variants || []).map(item => item.title),
-    ...[...(row.related_laser || []), ...(row.indexed_review?.candidates || [])].flatMap(item => [item.part, item.title])].join(' ').toLowerCase().includes(query)) &&
-   (!brand || row.brand === brand) && (!priority || (row.idea?.priority || 'amber') === priority) &&
+    ...[...(row.related_laser || []), ...(row.indexed_review?.candidates || []), ...(row.catalogue_review?.candidates || [])].flatMap(item => [item.part, item.title])].join(' ').toLowerCase().includes(query)) &&
+   (!brand || row.brand === brand) && (!category || row.category === category) && (!priority || (row.idea?.priority || 'amber') === priority) &&
    (status === 'all' || reviewed.has(row.id) === (status === 'reviewed')) &&
    (!flag || (flag === 'shortlist' ? shortlisted.has(row.id) : flag === 'new' ? newlySpotted(row) :
      (row.signals || []).some(signal => flag === 'flagged' || signal.kind === flag))))
@@ -155,24 +171,27 @@
   for (const button of queue?.querySelectorAll('[data-queue]') || []) {
    const view = queues[button.dataset.queue];
    button.textContent = view.label + ' (' + rows.filter(view.matches).length + ')';
-   button.setAttribute('aria-pressed', String(!query && !brand &&
+   button.setAttribute('aria-pressed', String(!query && !brand && !category &&
     priority === view.priority && flag === view.flag && status === view.status));
   }
   el('launchGapSummary').textContent = 'Showing ' + visible.length + ' of ' + rows.length + ' listings';
-  el('launchReset').hidden = !query && !brand && !priority && !flag && status === 'all';
+  el('launchReset').hidden = !query && !brand && !category && !priority && !flag && status === 'all';
   if (!visible.some(row => row.id === active)) active = visible[0]?.id;
-  el('launchResults').innerHTML = visible.map(row =>
-   '<button type="button" class="secondary launch-row" data-launch="' + esc(row.id) +
+  el('launchResults').innerHTML = visible.map(row => {
+   const parts = visibleLaserParts(row);
+   return '<button type="button" class="secondary launch-row" data-launch="' + esc(row.id) +
    '" aria-pressed="' + (row.id === active) + '"><span class="launch-thumb">' +
    (String(row.image_url || '').startsWith('https://')
     ? '<img src="' + esc(row.image_url) + '" alt="" loading="lazy" decoding="async"><small hidden>Photo unavailable</small>'
     : '<small>Photo unavailable</small>') +
    '</span><span class="launch-row-copy"><small>' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
    '</small><strong>' + esc(row.title) + '</strong><span class="launch-badges">' + priorityBadge(row) + badges(row) +
-   '</span><small class="launch-alternative-label">' + esc(laserAssessment(row).label) +
+   '</span><small class="launch-alternative-label">' + esc([row.category, laserAssessment(row).label].filter(Boolean).join(' · ')) +
    (row.date ? ' · ' + esc(row.date) : '') + '</small>' +
+   (parts.length ? '<small>Laser parts to compare · ' + esc(parts.join(', ')) + '</small>' : '') +
    (row.idea?.rationale ? '<small>' + esc(row.idea.rationale) + '</small>' : '') +
-   '</span></button>').join('') ||
+   '</span></button>';
+  }).join('') ||
    '<p>No listings in this view.</p>';
   const row = visible.find(entry => entry.id === active);
   const compare = row?.comparison;
@@ -294,14 +313,15 @@
  el('launchReset').addEventListener('click', () => {
   el('launchSearch').value = '';
   el('launchBrand').value = '';
+  el('launchCategory').value = '';
   el('launchPriority').value = '';
   el('launchFlag').value = '';
   el('launchStatusFilter').value = 'all';
   render();
  });
  el('launchSearch').addEventListener('input', render);
- ['launchBrand', 'launchPriority', 'launchStatusFilter', 'launchFlag'].forEach(id => el(id).addEventListener('change', render));
- updateBrands();
+ ['launchBrand', 'launchCategory', 'launchPriority', 'launchStatusFilter', 'launchFlag'].forEach(id => el(id).addEventListener('change', render));
+ updateFilters();
  renderCoverage();
  render();
  el('launchStatus').textContent = snapshot.warnings.join(' ');
@@ -318,7 +338,7 @@
    recordSuccessfulScan(report);
    rows = report.results;
    sources = report.sources || sources;
-   updateBrands();
+   updateFilters();
    renderCoverage();
    el('launchStatus').textContent = rows.length + ' source-linked listings. ' + report.warnings.join(' ');
    render();
