@@ -90,5 +90,135 @@
       "filter",
       "clearance"
     ]
+  },
+  {
+    "title": "Thin-wall socket for a BMW car spark-plug well",
+    "url": "https://www.pistonheads.com/gassing/topic.asp?t=1198538",
+    "source": "PistonHeads",
+    "reported_on": "2012",
+    "request_excerpt": "can anyone point me in the right direction of a socket to fit?",
+    "shortfall_excerpt": "the new plugs, problem is it wont fit down the plug well",
+    "evidence_type": "Explicit tool request",
+    "request_summary": "A thin-wall spark-plug socket that reaches a recessed plug while retaining the correct drive size.",
+    "author": "verified-workshop-thread-0",
+    "fingerprint": "verified-workshop-thread-0",
+    "parts": [
+      "spark plugs"
+    ],
+    "features": [
+      "restricted access"
+    ],
+    "operations": [
+      "removal"
+    ],
+    "words": [
+      "spark",
+      "plug",
+      "socket"
+    ]
+  },
+  {
+    "title": "Thin-wall socket for a BMW R1150 GS plug recess",
+    "url": "https://forums.bmwmoa.org/threads/spark-plug-socket-that-fits-dual-ignition-models.73403/",
+    "source": "BMW MOA",
+    "reported_on": "2014-06-10",
+    "request_excerpt": "Can someone measure the diameter of a spark plug socket that fits the larger of the two spark plugs",
+    "shortfall_excerpt": "They need to be thin-walled enough to not get stuck in the spark plug cavity.",
+    "evidence_type": "Explicit tool request",
+    "request_summary": "A thin-wall spark-plug socket that reaches a recessed plug while retaining the correct drive size.",
+    "author": "verified-workshop-thread-1",
+    "fingerprint": "verified-workshop-thread-1",
+    "parts": [
+      "spark plugs"
+    ],
+    "features": [
+      "restricted access"
+    ],
+    "operations": [
+      "removal"
+    ],
+    "words": [
+      "spark",
+      "plug",
+      "socket"
+    ]
+  },
+  {
+    "title": "Socket for recessed BMW R1200 GSA secondary plugs",
+    "url": "https://www.ukgser.com/community/threads/why-wont-my-socket-fit.171450/",
+    "source": "UKGSer",
+    "reported_on": "2011-02-19",
+    "request_excerpt": "What the hell tool do you use to get these plugs out?",
+    "shortfall_excerpt": "it wouldn't go into the recess where they are located",
+    "evidence_type": "Explicit tool request",
+    "request_summary": "A thin-wall spark-plug socket that reaches a recessed plug while retaining the correct drive size.",
+    "author": "verified-workshop-thread-2",
+    "fingerprint": "verified-workshop-thread-2",
+    "parts": [
+      "spark plugs"
+    ],
+    "features": [
+      "restricted access"
+    ],
+    "operations": [
+      "removal"
+    ],
+    "words": [
+      "spark",
+      "plug",
+      "socket"
+    ]
+  },
+  {
+    "title": "N55 injector head snapped while using the puller",
+    "url": "https://www.reddit.com/r/BmwTech/comments/1xwzvtw/",
+    "source": "Reddit · r/BmwTech",
+    "reported_on": "2026-11-15",
+    "request_excerpt": "Unless there’s a better way. Any input or tips would be appreciated.",
+    "shortfall_excerpt": "As I was turning it the head of the injector snapped off leaving me with this.",
+    "evidence_type": "Reported tool failure",
+    "request_summary": "An extractor that can grip a seized BMW N55 injector after its head or stem breaks.",
+    "author": "verified-workshop-thread-3",
+    "fingerprint": "verified-workshop-thread-3",
+    "parts": [
+      "injectors"
+    ],
+    "features": [
+      "broken injector stem"
+    ],
+    "operations": [
+      "removal"
+    ],
+    "words": [
+      "injector",
+      "seized",
+      "broken"
+    ]
+  },
+  {
+    "title": "N55 X5 injector puller and injector heads failed",
+    "url": "https://www.reddit.com/r/BmwTech/comments/1ozovg3/",
+    "source": "Reddit · r/BmwTech",
+    "reported_on": "2025",
+    "request_excerpt": "The author sought another way to remove the seized injectors after both removal tools failed.",
+    "shortfall_excerpt": "The removal tool broke trying to pull them so we tried another which broke the heads off the injectors.",
+    "evidence_type": "Reported tool failure",
+    "request_summary": "An extractor that can grip a seized BMW N55 injector after its head or stem breaks.",
+    "author": "verified-workshop-thread-4",
+    "fingerprint": "verified-workshop-thread-4",
+    "parts": [
+      "injectors"
+    ],
+    "features": [
+      "broken injector stem"
+    ],
+    "operations": [
+      "removal"
+    ],
+    "words": [
+      "injector",
+      "seized",
+      "broken"
+    ]
   }
 ]
