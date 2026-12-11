@@ -22,6 +22,26 @@ class LaunchWatchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalogue_launches("Sealey", cards.replace(b"New Products", b"Clearance"))
 
+    def test_filters_off_range_saved_and_live_listings(self):
+        from launch_watch import snapshot_feed
+
+        excluded = {"id": "Example:jacket", "brand": "Example",
+                    "title": "M12 HEXON Heated Jacket"}
+        relevant = {"id": "Example:tester", "brand": "Example",
+                    "title": "Battery Health Starter Kit"}
+        with patch("launch_watch._scheduled_rows", return_value=[excluded, relevant]):
+            saved_ids = {row["id"] for row in snapshot_feed()["results"]}
+        self.assertNotIn(excluded["id"], saved_ids)
+        self.assertIn(relevant["id"], saved_ids)
+
+        with patch("launch_watch.CATALOGUES", {"Example": "https://example.com/new"}), \
+             patch("launch_watch._download_catalogue", return_value=b""), \
+             patch("launch_watch.catalogue_launches", return_value=[excluded]):
+            report = scan_launches()
+        self.assertNotIn(excluded["id"], {row["id"] for row in report["results"]})
+        self.assertEqual(report["live_ids"], [])
+        self.assertEqual(report["live_brands"], ["Example"])
+
     def test_draper_cards_are_deduplicated(self):
         card = b"""<article><h3 class="card-title"><a href="/product/31856/fan/">Floor Fan</a></h3>
         <p class="listItem-sku">(31856)</p></article>"""
@@ -135,7 +155,7 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertIn("174 psi", inflator["relationship"])
         self.assertTrue(all(item["title"] and item["source"].startswith("https://")
                             for item in (reel, inflator)))
-        self.assertEqual(rows["Draper:31856"]["signals"], [])
+        self.assertNotIn("Draper:31856", rows)
         self.assertEqual([flag["kind"] for flag in rows["Sealey:VS0150"]["signals"]],
                          ["direct", "commercial"])
         self.assertIn("£6.24", rows["Sealey:VS0150"]["signals"][1]["reason"])
