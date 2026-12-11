@@ -297,10 +297,214 @@ _VERIFIED_PHOTOS = {
     "Lisle:35310": "https://www.lislecorp.com/media/products/35310_1E89D0C005DA1.jpg?dimensions=800x458",
 }
 
+# Application and specification notes from the public Laser catalogue audit.
+# These are comparison candidates; the notes record the limitations.
+_CATALOGUE_CROSSOVERS = {
+    "CTA Tools:1132": [
+        ("8134", ("Laser 8134 · Volvo Petrol Camshaft Setting & Sprocket Locking Tool",
+                  "https://lasertools.toolconnection.co.uk/pis/8134_PIS.pdf"),
+         "Related Volvo petrol timing tool. Verify the B5 engine code and OEM tool number before considering it for a 48V application."),
+    ],
+    "CTA Tools:1402": [
+        ("9172", ("Laser 9172 · Weighted Socket Set",
+                  "https://www.lasertools.co.uk/article/Extra-mass-%3D-extra-bite%3A-Laser-Tools%E2%80%99-new-Weighted-Socket-Set-for-professional-workshops"),
+         "Includes an 18 mm socket for high-torque crankshaft pulley bolts. Compare drive size and clearance."),
+    ],
+    "CTA Tools:2501": [
+        ("9185", ("Laser 9185 · Wheel Stud Installer Kit",
+                  "https://www.toolconnection.co.uk/news/new-laser-tools-wheel-stud-installer-kit"),
+         "Same installation job. Laser supplies four thread sizes and thread chasers; compare kit contents."),
+    ],
+    "CTA Tools:5172": [
+        ("6979", ("Laser 6979 · Volvo Front Strut Top Nut Wrench/Holding Tool",
+                  "https://lasertools.toolconnection.co.uk/pis/6979_PIS.pdf"),
+         "Same service area on listed older Volvo struts. Verify top nut profile, model and OEM references."),
+    ],
+    "CTA Tools:5180": [
+        ("6979", ("Laser 6979 · Volvo Front Strut Top Nut Wrench/Holding Tool",
+                  "https://lasertools.toolconnection.co.uk/pis/6979_PIS.pdf"),
+         "Related two-piece service kit for listed older Volvo struts. Compare vehicle coverage and included socket profiles."),
+    ],
+    "CTA Tools:7125": [
+        ("8106", ("Laser 8106 · Universal Radiator Pressure Test Cap Kit",
+                  "https://lasertools.toolconnection.co.uk/pis/8106_PIS.pdf"),
+         "Related pressure-test connection. The Laser adaptor seals by expansion; verify filler-neck fit and tester interface."),
+    ],
+    "CTA Tools:7535": [
+        ("9088", ("Laser 9088 · Windscreen Wiper Lever Tool",
+                  "https://www.toolconnection.co.uk/products/cars-vans/bodywork/wiper-arm/9088-windscreen-wiper-lever-tool"),
+         "Same wiper-arm removal job. Compare lever geometry and clearance."),
+    ],
+    "CTA Tools:9453": [
+        ("7578", ("Laser 7578 · Cylinder Head Bolt Socket Set for Toyota, Nissan and Honda",
+                  "https://lasertools.toolconnection.co.uk/pis/7578_PIS_FR.pdf"),
+         "Includes a 12 mm bi-hex head bolt socket for Toyota. Compare reach and drive requirements."),
+    ],
+    "Draper:41960": [
+        ("8485", ("Laser 8485 · Insulated Pliers Set in Foam Inlay",
+                  "https://www.toolconnection.co.uk/products/hybrid-electric-vehicles/hybrid-bev-safety-packages/8485-insulated-pliers-set-in-foam-inlay"),
+         "Related VDE pliers assortment in a foam inlay. Compare the tools and insulation specifications."),
+    ],
+    "Draper:41961": [
+        ("8485", ("Laser 8485 · Insulated Pliers Set in Foam Inlay",
+                  "https://www.toolconnection.co.uk/products/hybrid-electric-vehicles/hybrid-bev-safety-packages/8485-insulated-pliers-set-in-foam-inlay"),
+         "Related insulated pliers assortment. Compare the individual pliers and tray contents."),
+    ],
+    "Draper:42183": [
+        ("8479", ("Laser 8479 · Rapid Adjustment Water Pump Pliers",
+                  "https://www.lasertools.co.uk/pis/8479_PIS.pdf"),
+         "Related adjustable gripping pliers. Compare jaw capacity and assortment; Laser is a single tool."),
+    ],
+    "Draper:42190": [
+        ("8785", ("Laser 8785 · Multi-purpose Stripper, Crimper and Cutter",
+                  "https://www.lasertools.co.uk/pis/8785_PIS.pdf"),
+         "Related wire-stripping tool. Compare outer-sheath stripping and wire capacity."),
+    ],
+    "GEARWRENCH:80302H": [
+        ("5961", ("Laser 5961 · 1/4-inch Drive Impact Socket Set",
+                  "https://www.lasertools.co.uk/pis/5961_PIS.pdf"),
+         "Related 1/4-inch metric socket coverage. Compare profile and sizes; Laser is impact rated."),
+    ],
+    "GEARWRENCH:84948H": [
+        ("6648", ("Laser 6648 · 1/2-inch Drive Metric Impact Socket Set",
+                  "https://www.lasertools.co.uk/pis/6648_PIS.pdf"),
+         "Same general socket type. Compare the deep/standard configuration and sizes."),
+    ],
+    "Lisle:35290": [
+        ("8631", ("Laser 8631 · Short Carbide Scraper",
+                  "https://lasertools.toolconnection.co.uk/pis/8631_PIS.pdf"),
+         "Related carbide scraper. Compare blade width and pocket-tool length."),
+    ],
+    "Makita:T-09787": [
+        ("2424", ("Laser 2424 · 3/8-inch Drive Deep Impact Socket Set",
+                  "https://lasertools.toolconnection.co.uk/pis/2424_PIS.pdf"),
+         "Related metric impact sockets. Check depth, drive and size coverage."),
+    ],
+    "Makita:T-10285": [
+        ("2905", ("Laser 2905 · 100-piece Bit Set",
+                  "https://www.lasertools.co.uk/product/2905/Bit-Set-100pc"),
+         "Related 100-piece selection. Verify the profiles, lengths and impact rating required."),
+    ],
+    "Milwaukee:M12 ALIP": [
+        ("7650", ("Laser 7650 · Rechargeable LED Work Light",
+                  "https://www.lasertools.co.uk/pis/7650_PIS.pdf"),
+         "Related rechargeable work light. Compare beam coverage, mounting and battery platform."),
+    ],
+    "Wera:7515-7-kraftform-safe-torque-speed-bicycle-1": [
+        ("8383", ("Laser 8383 · LTR Torque Wrench Set, 4–24 Nm",
+                  "https://www.lasertools.co.uk/pis/8383_PIS.pdf"),
+         "Related torque-controlled bicycle service set. Compare range, bit selection and mechanism."),
+    ],
+    "CTA Tools:9415": [
+        ("7920", ("Laser 7920 · Wheel Nut & Bolt Extractor Socket Set",
+                  "https://www.toolconnection.co.uk/news/your-solution-for-damaged-wheel-nuts-and-bolts"),
+         "Related damaged wheel fixing extraction. Check drive, diameter and whether the competitor also covers installation."),
+    ],
+    "CTA Tools:9417": [
+        ("8764", ("Laser 8764 · Damaged Wheel Nut Extractor Socket, 17 mm",
+                  "https://www.toolconnection.co.uk/news/your-solution-for-damaged-wheel-nuts-and-bolts"),
+         "Related damaged wheel fixing extraction. Check drive, diameter and whether the competitor also covers installation."),
+    ],
+    "CTA Tools:9419": [
+        ("8765", ("Laser 8765 · Damaged Wheel Nut Extractor Socket, 19 mm",
+                  "https://www.toolconnection.co.uk/news/your-solution-for-damaged-wheel-nuts-and-bolts"),
+         "Related damaged wheel fixing extraction. Check drive, diameter and whether the competitor also covers installation."),
+    ],
+    "CTA Tools:9421": [
+        ("8766", ("Laser 8766 · Damaged Wheel Nut Extractor Socket, 21 mm",
+                  "https://www.toolconnection.co.uk/news/your-solution-for-damaged-wheel-nuts-and-bolts"),
+         "Related damaged wheel fixing extraction. Check drive, diameter and whether the competitor also covers installation."),
+    ],
+    "GripEdge:DFRA6572": [
+        ("8802", ("Laser 8802 · Low Profile Bit & Socket Set",
+                  "https://www.lasertools.co.uk/pis/8802_PIS.pdf"),
+         "Related low-profile flex-head driver and bits. Check the head interface and drive sizes."),
+    ],
+    "GripEdge:DFRB1090": [
+        ("6892", ("Laser 6892 · 3/8-inch Low Profile Flexi-Head Ratchet",
+                  "https://www.lasertools.co.uk/pis/6892_PIS.pdf"),
+         "Related low-profile flex-head ratchet. Check length and GripEdge’s 17 mm hex interface."),
+    ],
+    "GripEdge:DFRB1890": [
+        ("6892", ("Laser 6892 · 3/8-inch Low Profile Flexi-Head Ratchet",
+                  "https://www.lasertools.co.uk/pis/6892_PIS.pdf"),
+         "Related flex-head ratchet. Compare handle length and the 17 mm hex interface."),
+    ],
+    "GripEdge:DFRB47590": [
+        ("6892", ("Laser 6892 · 3/8-inch Low Profile Flexi-Head Ratchet",
+                  "https://www.lasertools.co.uk/pis/6892_PIS.pdf"),
+         "Related flex-head ratchet. Compare stubby access and the 17 mm hex interface."),
+    ],
+    "GripEdge:ADADBOGO": [
+        ("8802", ("Laser 8802 · Low Profile Bit & Socket Set",
+                  "https://www.lasertools.co.uk/pis/8802_PIS.pdf"),
+         "Laser already pairs a low-profile flex-head driver with bits. Compare interfaces and set contents."),
+    ],
+    "GripEdge:MDDB52S": [
+        ("8802", ("Laser 8802 · Low Profile Bit & Socket Set",
+                  "https://www.lasertools.co.uk/pis/8802_PIS.pdf"),
+         "Both are 52-piece low-profile sets. Compare drive, handle interface and profiles."),
+    ],
+    "GripEdge:DDSB8S": [
+        ("6727", ("Laser 6727 · Low Profile Impact Star Socket Bit Set",
+                  "https://www.lasertools.co.uk/pis/6727_PIS.pdf"),
+         "Related low-profile Star bits. Compare sizes and mounting interface."),
+    ],
+    "GripEdge:DDHBM9S": [
+        ("6726", ("Laser 6726 · Low Profile Impact Hex Socket Bit Set",
+                  "https://www.lasertools.co.uk/pis/6726_PIS.pdf"),
+         "Related low-profile metric hex bits. Compare sizes and mounting interface."),
+    ],
+    "GripEdge:MMH20S": [
+        ("6726", ("Laser 6726 · Low Profile Impact Hex Socket Bit Set",
+                  "https://www.lasertools.co.uk/pis/6726_PIS.pdf"),
+         "Related metric hex socket bits. Compare drive sizes, depth and coverage."),
+    ],
+    "GripEdge:MIHST46S": [
+        ("6726", ("Laser 6726 · Low Profile Impact Hex Socket Bit Set",
+                  "https://www.lasertools.co.uk/pis/6726_PIS.pdf"),
+         "Related impact hex component; compare drive sizes and reach."),
+        ("6727", ("Laser 6727 · Low Profile Impact Star Socket Bit Set",
+                  "https://www.lasertools.co.uk/pis/6727_PIS.pdf"),
+         "Related impact Star component; compare profiles and size coverage."),
+    ],
+    "GripEdge:BHM8SLS": [
+        ("6765", ("Laser 6765 · Long Ball End Hex Socket Bit Set",
+                  "https://www.lasertools.co.uk/pis/6765_PIS.pdf"),
+         "Related metric ball-end bits. Compare length, drive and size coverage."),
+    ],
+    "GripEdge:MBH31SLS": [
+        ("6765", ("Laser 6765 · Long Ball End Hex Socket Bit Set",
+                  "https://www.lasertools.co.uk/pis/6765_PIS.pdf"),
+         "Related metric ball-end subset. Confirm size coverage; SAE coverage is unverified."),
+    ],
+    "GripEdge:LKHS13LS": [
+        ("9244", ("Laser 9244 · Extra Long Colour Coded Hex & Star Key Set",
+                  "https://www.lasertools.co.uk/pis/9244_PIS.pdf"),
+         "Includes nine imperial hex keys. Compare the SAE size range and access profile."),
+    ],
+    "GripEdge:LKHM9LS": [
+        ("9244", ("Laser 9244 · Extra Long Colour Coded Hex & Star Key Set",
+                  "https://www.lasertools.co.uk/pis/9244_PIS.pdf"),
+         "Includes nine metric hex keys. Compare length and the anti-rounding profile."),
+    ],
+    "GripEdge:BST9LS": [
+        ("7873", ("Laser 7873 · Colour Coded Star Key Set, Ball End",
+                  "https://www.lasertools.co.uk/pis/9244_PIS.pdf"),
+         "Related long ball-end Star keys. Compare the handle format and profile."),
+    ],
+}
+
+
 def _related_launch_parts(row):
     documented = _RELATED_LASER.get(row["id"])
     if documented is not None:
         return documented
+    audited = _CATALOGUE_CROSSOVERS.get(row["id"])
+    if audited is None and row.get("brand") == "GripEdge" and row.get("model"):
+        audited = _CATALOGUE_CROSSOVERS.get(f"GripEdge:{row['model']}")
+    if audited is not None:
+        return audited
     title = row["title"].casefold()
     if row.get("brand") == "GripEdge" and "triple square" in title:
         return [
@@ -356,7 +560,7 @@ def _indexed_review(row, related):
     for part, source in catalogue_part_index().items():
         title = urlparse(source).path.rsplit("/", 1)[-1].split("-", 1)[-1].replace("-", " ")
         index.setdefault(part, {"part": part, "title": title, "source": source})
-    for entries in _RELATED_LASER.values():
+    for entries in (*_RELATED_LASER.values(), *_CATALOGUE_CROSSOVERS.values()):
         for part, (label, source), _ in entries:
             index.setdefault(part, {"part": part, "title": label.split(" · ", 1)[-1], "source": source})
     candidates = index_candidates(row, index.values(), known)
