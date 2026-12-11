@@ -37,7 +37,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/1132",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/1132_b78cdea9-ab25-4380-9eee-b15d940b9181_512x512.jpg?v=1772574525",
     "from_live_catalogue": true,
     "description": "Volvo Cam Locking Tool - 2.0T B5 48V-Hybrid",
     "catalogue_review": {
@@ -45,7 +45,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=volvo+cam+locking",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:1133",
@@ -56,7 +56,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/1133",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/1133S1_512x512.jpg?v=1775160945",
     "from_live_catalogue": true,
     "description": "Subaru Cam Cover Alignment Pin Set - FA & FB Engines",
     "catalogue_review": {
@@ -64,7 +64,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=subaru+cam+cover",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:1207",
@@ -75,7 +75,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/1207",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/1207_FACTORY_5fb23c19-6911-46c8-bbdc-94f52f3b5872_512x375.jpg?v=1772575032",
     "from_live_catalogue": true,
     "description": "GM Rear Hub Bearing Nut Wrench Tool - 3500/4500 Models",
     "catalogue_review": {
@@ -83,7 +83,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=rear+hub+bearing",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:1402",
@@ -94,10 +94,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/1402",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/1402_512x512.jpg?v=1793129940",
     "from_live_catalogue": true,
     "description": "18mm Crank Bolt Socket",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=crank+bolt+socket",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:2501",
@@ -108,10 +113,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/2501",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/2501S1_512x512.jpg?v=1778768250",
     "from_live_catalogue": true,
     "description": "Wheel Stud Installer Kit",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=wheel+stud+install",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:5172",
@@ -122,7 +132,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/5172",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/5172S3_9ff32bc2-dbe5-4805-b380-505f052a3257_512x512.jpg?v=1785953544",
     "from_live_catalogue": true,
     "description": "Volvo 13mm Strut Nut Offset Socket",
     "catalogue_review": {
@@ -130,7 +140,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=volvo+strut+nut",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:5180",
@@ -141,7 +151,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/5180",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/5180S1_512x512.jpg?v=1793130134",
     "from_live_catalogue": true,
     "description": "Volvo Strut Top-Nut Service Kit",
     "catalogue_review": {
@@ -149,7 +159,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=volvo+strut+top",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:7071",
@@ -160,10 +170,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/7071",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/7071_512x512.jpg?v=1775491081",
     "from_live_catalogue": true,
     "description": "Benz M177 V8 Crankshaft Pulley Holder",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=benz+crankshaft+pulley",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:7125",
@@ -174,7 +189,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/7125",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/7125S2_512x512.jpg?v=1778768359",
     "from_live_catalogue": true,
     "description": "Radiator Pressure Tester System Adaptor - 40mm x 2mm",
     "catalogue_review": {
@@ -182,7 +197,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=radiator+pressure+tester",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:7535",
@@ -193,7 +208,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/7535",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/7535S1_77dd93b0-46be-4b2c-925b-d00f66183a0a_512x512.jpg?v=1772574130",
     "from_live_catalogue": true,
     "description": "Wiper Arm Lever Tool",
     "catalogue_review": {
@@ -201,7 +216,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=wiper+arm+lever",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8072",
@@ -212,7 +227,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8072",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8072S1_512x512.jpg?v=1775491126",
     "from_live_catalogue": true,
     "description": "Cummins Front & Rear Crank Seal & Wear Sleeve Installer Kit",
     "catalogue_review": {
@@ -220,7 +235,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=cummins+front+rear",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8081",
@@ -231,7 +246,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8081",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8081S1_512x512.jpg?v=1793130382",
     "from_live_catalogue": true,
     "description": "Detroit Diesel Timing & TDC Pin Kit",
     "catalogue_review": {
@@ -239,7 +254,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=detroit+diesel+timing",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8081X01",
@@ -250,7 +265,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8081x01",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8081X01S1_512x512.jpg?v=1795018889",
     "from_live_catalogue": true,
     "description": "Detroit Diesel DD13/DD15 Timing Kit",
     "catalogue_review": {
@@ -258,7 +273,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=detroit+diesel+timing",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8081X02",
@@ -269,7 +284,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8081x02",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8081X02S2_512x512.jpg?v=1795018917",
     "from_live_catalogue": true,
     "description": "Detroit Diesel DD13 Camshaft Timing Kit",
     "catalogue_review": {
@@ -277,7 +292,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=detroit+diesel+camshaft",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8081X03",
@@ -288,10 +303,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8081x03",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8081X03S1_512x512.jpg?v=1795018960",
     "from_live_catalogue": true,
     "description": "Detroit Diesel DD15 & DD16 Camshaft Timing Kit",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=detroit+diesel+camshaft",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8082",
@@ -302,10 +322,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8082",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8082S1_512x512.jpg?v=1793130576",
     "from_live_catalogue": true,
     "description": "Benz M276 Timing Chain Rivet Tool Kit",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=benz+timing+chain",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8888",
@@ -316,10 +341,10 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8888",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8888S1_512x512.jpg?v=1775491234",
     "from_live_catalogue": true,
     "description": "Volvo Fuel Injector Puller",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8889",
@@ -330,7 +355,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8889",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8889_512x512.jpg?v=1775491277",
     "from_live_catalogue": true,
     "description": "Volvo Fuel Injector Upper Seal Tool",
     "catalogue_review": {
@@ -338,7 +363,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=volvo+fuel+injector",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8890",
@@ -349,10 +374,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8890",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8890_512x512.jpg?v=1775491328",
     "from_live_catalogue": true,
     "description": "Volvo Fuel Injector Lower Seal Tool",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=volvo+fuel+injector",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:8899",
@@ -363,10 +393,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/8899",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/8899_512x512.jpg?v=1775491407",
     "from_live_catalogue": true,
     "description": "Benz OM654 Counter Holder",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=benz+counter+holder",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:9415",
@@ -377,7 +412,7 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/9415",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/9415S1_512x512.jpg?v=1776363233",
     "from_live_catalogue": true,
     "description": "3-Pc Lug Off / Lug On Set",
     "catalogue_review": {
@@ -385,7 +420,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=lug+off",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:9417",
@@ -396,10 +431,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/9417",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/9417_512x512.jpg?v=1776363501",
     "from_live_catalogue": true,
     "description": "17mm Lug Off / Lug On Socket",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=lug+off+socket",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:9419",
@@ -410,10 +450,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/9419",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/9419_512x512.jpg?v=1776363501",
     "from_live_catalogue": true,
     "description": "19mm Lug Off / Lug On Socket",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=lug+off+socket",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:9421",
@@ -424,10 +469,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/9421",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/9421_512x512.jpg?v=1776363514",
     "from_live_catalogue": true,
     "description": "21mm Lug Off / Lug On Socket",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=lug+off+socket",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "CTA Tools:9453",
@@ -438,10 +488,15 @@
     "evidence": "Listed in CTA's New Products catalogue",
     "source": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "product_url": "https://ctatools.com/collections/new-products/products/9453",
-    "image_url": null,
+    "image_url": "https://ctatools.com/cdn/shop/files/9453S3_df3d44f2-5bf8-4289-8b74-5fbc55e2ea52_512x512.jpg?v=1785953992",
     "from_live_catalogue": true,
     "description": "Toyota Head Bolt Wrench - 12 Pt. x 12mm",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=toyota+head+bolt",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "Draper:32844",
@@ -870,7 +925,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/DFRA6572_1.jpg?v=1778568660&width=600",
     "from_live_catalogue": true,
     "description": "1/4\" Drive Standard Flex Head 7/16\" Hex Low-Profile Dual Action Driver Ratchet",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=standard+flex+head",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-12-pc-1-4-3-8-1-2-drive-extra-long-triple-square-bit-socket-set",
@@ -968,7 +1028,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/LKHS13LS_A.png?v=1762192450&width=600",
     "from_live_catalogue": true,
     "description": "13-PC RPT Long SAE Hex Key Set",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+long+sae",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-17mm-hex-extra-long-flex-head-low-profile-dual-action-driver-ratchet",
@@ -982,7 +1047,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/DFRB1890_1_3_1.jpg?v=1793476784&width=600",
     "from_live_catalogue": true,
     "description": "3/8\" Drive Extra-Long Flex Head 17mm Hex Low-Profile Dual Action Driver Ratchet",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=extra+long+flex",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-17mm-hex-standard-flex-head-low-profile-dual-action-driver-ratchet",
@@ -996,7 +1066,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/DFRB1090_1_1_1.jpg?v=1793477118&width=600",
     "from_live_catalogue": true,
     "description": "3/8\" Drive Standard Flex Head 17mm Hex Low-Profile Dual Action Driver Ratchet",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=standard+flex+head",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-17mm-hex-stubby-flex-head-low-profile-dual-action-driver-ratchet",
@@ -1104,7 +1179,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/MIHST46S_1_1.jpg?v=1793474836&width=600",
     "from_live_catalogue": true,
     "description": "46-PC RPT™ 1/4\", 3/8\" & 1/2\" Drive Standard Impact Hex & Star Master Bit Socket Set",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+standard+impact",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-52-pc-rpt-3-8-drive-low-profile-master-dual-action-driver-ratchet-set",
@@ -1118,7 +1198,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/MDDB52SRender2.webp?v=1793476398&width=600",
     "from_live_catalogue": true,
     "description": "52-PC RPT™ 3/8\" Drive Low-Profile Master Dual Action Driver & Ratchet Set",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+low+profile",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-6-pc-rpt-3-8-drive-low-profile-sae-hex-dual-action-driver-bit-set",
@@ -1170,7 +1255,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/BHS8SLS_1.png?v=1793475754&width=600",
     "from_live_catalogue": true,
     "description": "8-PC RPT™ 1/4\" & 3/8\" Drive Semi-Long SAE Ball Hex Bit Socket Set",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+semi+long",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-8-pc-rpt-3-8-drive-low-profile-star-dual-action-driver-bit-set",
@@ -1222,7 +1312,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/BST9LS_1.jpg?v=1783691240&width=600",
     "from_live_catalogue": true,
     "description": "9-PC RPT Long Ball Star Driver Set",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+long+ball",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "GripEdge:gripedge-9-pc-rpt-long-metric-hex-key-set",
@@ -1255,7 +1350,12 @@
     "image_url": "https://www.gripedgetools.com/cdn/shop/files/DADABDL_1.jpg?v=1780274938&width=600",
     "from_live_catalogue": true,
     "description": "RPT 1/4\" Drive Low-Profile Dual Action Driver Bits & Ratchet Bundle",
-    "source_checked_at": "2026-12-11T12:02:56+00:00"
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+low+profile",
+      "candidates": []
+    },
+    "source_checked_at": "2026-12-11T14:35:53+00:00"
   },
   {
     "id": "Knipex:0822185S01",
