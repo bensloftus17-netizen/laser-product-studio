@@ -17,13 +17,13 @@
    '" aria-pressed="' + (active === row.id) + '"><strong>' + esc(row.title) + '</strong><small>' +
    esc(row.category) + ' · ' + row.evidence.length + ' linked ' +
    (row.evidence.length === 1 ? 'discussion' : 'discussions') + '</small></button>').join('') ||
-   '<p>No matching discussions were found in the available sources.</p>';
+   '<p>No explicit unmet tool requests were found in the available sources.</p>';
   const row = results.find(item => item.id === active);
   el('demandDetail').innerHTML = row ? '<article><small>' + esc(row.category) + '</small><h3>' +
-   esc(row.title) + '</h3><section class="launch-alternative"><h4>What technicians appear to need</h4><p>' +
+   esc(row.title) + '</h3><section class="launch-alternative"><h4>Tool request to investigate</h4><p>' +
    esc(row.request) + '</p><span class="launch-signal-badge">' + esc(row.strength) +
-   '</span></section><h4>Public evidence</h4><ul class="demand-evidence">' + row.evidence.map(post =>
-   '<li>' + link(post.url, post.title) + '<small>' + esc(post.source) + (post.verified_example ? ' · Previously verified discussion' : '') + '</small>' +
+   '</span><p>Tool availability still to verify.</p></section><h4>Public evidence</h4><ul class="demand-evidence">' + row.evidence.map(post =>
+   '<li>' + link(post.url, post.title) + '<small>' + esc(post.source) + '</small>' +
    (post.excerpt ? '<p>' + esc(post.excerpt) + '</p>' : '') + '</li>').join('') + '</ul></article>' : '';
  }
 
