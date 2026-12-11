@@ -34,6 +34,19 @@ MILWAUKEE = b'''<div class="NewProductCardsstyles__Inner-test"><h2>New Products<
 
 
 class SupplierCoverageTests(unittest.TestCase):
+    def test_gripedge_live_collection_has_verified_parts_and_workshop_category(self):
+        card = b"""<main><h1>New Releases</h1><div class="product-card">
+          <h3 class="product-card__title"><a href="/collections/new-releases/products/gripedge-extractor">
+          GripEdge | Deep Metric Socket Extractor Set</a></h3>
+          <div class="product-card__sku">MXC13DS</div>
+          <img src="//www.gripedgetools.com/cdn/shop/files/MXC13DS.jpg?v=1">
+          </div></main>"""
+        row = parse_extra_catalogue("GripEdge", card, 60)[0]
+        self.assertEqual(row["model"], "MXC13DS")
+        self.assertTrue(row["image_url"].startswith("https://www.gripedgetools.com/cdn/shop/files/"))
+        self.assertEqual(launch_watch._workshop_category(row["title"]), "Fastener extraction")
+        self.assertEqual([part for part, _, _ in launch_watch._related_launch_parts(row)], ["6219", "7524"])
+
     def test_knipex_scans_only_exact_products_in_official_new_list(self):
         card = b"""<a href="/en-uk/products/pliers/twingrip/twingrip/8200100">
           <div class="computed_detail_title_sku">82 00 100</div>
