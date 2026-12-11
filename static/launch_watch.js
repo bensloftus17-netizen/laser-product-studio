@@ -111,6 +111,31 @@
   }).join('');
  }
 
+ const queues = {
+  green: {label:'Green ideas', priority:'green', flag:'', status:'open',
+   matches: row => row.idea?.priority === 'green' && !reviewed.has(row.id)},
+  gap: {label:'Potential gaps', priority:'', flag:'gap', status:'open',
+   matches: row => isGap(row) && !reviewed.has(row.id)},
+  shortlist: {label:'Shortlist', priority:'', flag:'shortlist', status:'all',
+   matches: row => shortlisted.has(row.id)}
+ };
+ const queue = el('launchQueue');
+ queue?.addEventListener('click', event => {
+  const button = event.target.closest('[data-queue]');
+  if (!button) return;
+  if (button.getAttribute('aria-pressed') === 'true') {
+   el('launchReset').click();
+   return;
+  }
+  const selected = queues[button.dataset.queue];
+  el('launchSearch').value = '';
+  el('launchBrand').value = '';
+  el('launchPriority').value = selected.priority;
+  el('launchFlag').value = selected.flag;
+  el('launchStatusFilter').value = selected.status;
+  render();
+ });
+
  function render() {
   const brand = el('launchBrand').value;
   const priority = el('launchPriority').value;
@@ -127,10 +152,13 @@
    .sort((a, b) => priorityRank.indexOf(a.idea?.priority || 'amber') -
     priorityRank.indexOf(b.idea?.priority || 'amber') || Number(isGap(b)) - Number(isGap(a)) ||
     Number(newlySpotted(b)) - Number(newlySpotted(a)));
-  const gaps = rows.filter(row => isGap(row) && !reviewed.has(row.id)).length;
-  const green = rows.filter(row => row.idea?.priority === 'green' && !reviewed.has(row.id)).length;
-  el('launchGapSummary').textContent = green + ' green ideas awaiting review · ' + gaps + ' potential range ' +
-   (gaps === 1 ? 'gap' : 'gaps') + ' awaiting review · Showing ' + visible.length + ' of ' + rows.length + ' listings';
+  for (const button of queue?.querySelectorAll('[data-queue]') || []) {
+   const view = queues[button.dataset.queue];
+   button.textContent = view.label + ' (' + rows.filter(view.matches).length + ')';
+   button.setAttribute('aria-pressed', String(!query && !brand &&
+    priority === view.priority && flag === view.flag && status === view.status));
+  }
+  el('launchGapSummary').textContent = 'Showing ' + visible.length + ' of ' + rows.length + ' listings';
   el('launchReset').hidden = !query && !brand && !priority && !flag && status === 'all';
   if (!visible.some(row => row.id === active)) active = visible[0]?.id;
   el('launchResults').innerHTML = visible.map(row =>
@@ -142,7 +170,9 @@
    '</span><span class="launch-row-copy"><small>' + esc(row.brand + (row.model ? ' · ' + row.model : '') + (row.variants?.length > 1 ? ' · ' + row.variants.length + ' variants' : '')) +
    '</small><strong>' + esc(row.title) + '</strong><span class="launch-badges">' + priorityBadge(row) + badges(row) +
    '</span><small class="launch-alternative-label">' + esc(laserAssessment(row).label) +
-   (row.date ? ' · ' + esc(row.date) : '') + '</small></span></button>').join('') ||
+   (row.date ? ' · ' + esc(row.date) : '') + '</small>' +
+   (row.idea?.rationale ? '<small>' + esc(row.idea.rationale) + '</small>' : '') +
+   '</span></button>').join('') ||
    '<p>No listings in this view.</p>';
   const row = visible.find(entry => entry.id === active);
   const compare = row?.comparison;
