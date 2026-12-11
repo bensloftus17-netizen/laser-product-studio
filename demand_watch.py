@@ -156,8 +156,17 @@ def _unmet_tool_request(text, subject, complaint, tool):
         if len(window) > 650 or not all(re.search(pattern, window, re.I)
                                        for pattern in (subject, complaint, tool)):
             continue
-        if _WISH.search(window) or (_TOOL_REQUEST.search(window) and _UNMET.search(window)):
-            return window
+        matching_sentences = segments[index:index + 3]
+        request = next((line for line in matching_sentences
+                        if _WISH.search(line) or _TOOL_REQUEST.search(line)), "")
+        shortfall = next((line for line in matching_sentences if _UNMET.search(line)), "")
+        if request and (_WISH.search(window) or shortfall):
+            def quote(line):
+                words = line.split()
+                return " ".join(words[:20]) + ("…" if len(words) > 20 else "")
+
+            return {"request_excerpt": quote(request),
+                    "shortfall_excerpt": quote(shortfall) if shortfall != request else ""}
     return None
 
 
@@ -181,9 +190,7 @@ def scan_demand(session=requests):
                 searchable = f"{title}. {_text(body)[:4000]}"
                 match = _unmet_tool_request(searchable, subject, complaint, tool)
                 if match:
-                    words = match.split()
-                    matches.append((key, {"title": title[:140], "url": url, "source": source,
-                                          "excerpt": " ".join(words[:20]) + ("…" if len(words) > 20 else "")}))
+                    matches.append((key, {"title": title[:140], "url": url, "source": source, **match}))
         return matches, {"name": source, "url": home, "queries_checked": checked, "queries_total": len(TOPICS)}
 
     with ThreadPoolExecutor(max_workers=3) as pool:
