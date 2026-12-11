@@ -19,7 +19,7 @@ TOPICS = (
      r"\b(?:no (?:room|clearance)|not enough (?:room|space|clearance)|clearance|too (?:thick|bulky)|won.t (?:fit|seat)|can.t (?:fit|seat))\b",
      r"\b(?:puller|jaws?)\b"),
     ("injector-removal", "Fuel system", "Seized injectors",
-     "A puller, adaptor or removal method for a seized injector.",
+     "A purpose-made puller or adaptor for removing a seized injector.",
      "stuck injector", r"\binjectors?\b",
      r"\b(?:seized|stuck|jammed|won.t (?:come|pull) out|can.t (?:remove|get))\b",
      r"\b(?:puller|remov\w*|extract\w*|slide hammer|pull\w* out)\b"),
@@ -39,23 +39,26 @@ SOURCES = {
         "https://www.reddit.com/r/MechanicAdvice+AskMechanics+DieselTechs/search.rss"),
 }
 REDDIT_COMMUNITIES = {"mechanicadvice", "askmechanics", "dieseltechs"}
-# Verified examples keep the pilot reviewable when a public search is unavailable.
-# These are dated discussions, so they never count as live scan results.
-_VERIFIED_EVIDENCE = {
-    "injector-removal": (
-        {"title": "Seized VT365 injector during replacement",
-         "url": "https://www.reddit.com/r/DieselTechs/comments/1e031nb/",
-         "source": "Reddit · r/DieselTechs", "excerpt": "The injector moved slightly after releasing the hold-down but remained seized. The technician asked for removal advice."},
-        {"title": "N55 injector stem broke during removal",
-         "url": "https://www.reddit.com/r/BmwTech/comments/1ob5ewo/",
-         "source": "Reddit · r/BmwTech", "excerpt": "The injector body stayed in place after the stem broke. The technician asked for another extraction method."},
-    ),
-    "caliper-access": (
-        {"title": "Limited room for a breaker bar at the caliper bracket",
-         "url": "https://community.cartalk.com/t/caliper-bracket-difficult-to-get-leverage-space-with-breaker-bar/173397",
-         "source": "Car Talk Community", "excerpt": "A Passat brake job left too little room to get leverage on the caliper bracket bolts."},
-    ),
-}
+# A difficult job alone is insufficient. Look for an explicit request for
+# tooling and a stated shortfall, or an explicit wish for someone to make it.
+_TOOL_REQUEST = re.compile(
+    r"\b(?:is there|does anyone (?:make|sell|know of|have)|has anyone (?:made|found)|"
+    r"looking for|(?:i|we) need|(?:what|which) (?:tool|puller|socket|wrench|adaptor|adapter))\b",
+    re.I,
+)
+_UNMET = re.compile(
+    r"\b(?:can(?:not|['’]t) (?:find|locate)|couldn['’]t find|no (?:such |suitable )?(?:tool|puller|socket|wrench|adaptor|adapter)|"
+    r"doesn['’]t exist|nobody makes|not made|nothing (?:fits|works)|"
+    r"(?:my|our|existing|standard|this|that|the) (?:\w+ ){0,3}(?:tool|puller|jaws?|socket|wrench|adaptor|adapter)"
+    r" (?:doesn['’]t|won['’]t|don['’]t|can['’]t) (?:fit|reach|seat|work))\b",
+    re.I,
+)
+_WISH = re.compile(
+    r"\b(?:i wish (?:someone|somebody|they) (?:would make|made)|"
+    r"(?:someone|somebody|they) should make|why (?:does no one|doesn['’]t anyone) make)\b",
+    re.I,
+)
+_RESOLVED = re.compile(r"\b(?:found|bought|ordered) (?:the|a) (?:right |correct )?(?:tool|puller|socket|wrench|adaptor|adapter) that (?:works|fits)\b", re.I)
 HTTP_HEADERS = {"User-Agent": "LaserProductStudio DemandWatch/1.0"}
 CACHE_TTL = 1800
 _LOCK = Lock()
@@ -144,6 +147,29 @@ def _search(source, endpoint, query, session):
     return list(parser(_download(session, endpoint, params)))[:12]
 
 
+def _unmet_tool_request(text, subject, complaint, tool):
+    if _RESOLVED.search(text):
+        return None
+    segments = re.split(r"(?<=[.!?])\s+", text)
+    for index in range(len(segments)):
+        window = " ".join(segments[index:index + 3])
+        if len(window) > 650 or not all(re.search(pattern, window, re.I)
+                                       for pattern in (subject, complaint, tool)):
+            continue
+        matching_sentences = segments[index:index + 3]
+        request = next((line for line in matching_sentences
+                        if _WISH.search(line) or _TOOL_REQUEST.search(line)), "")
+        shortfall = next((line for line in matching_sentences if _UNMET.search(line)), "")
+        if request and (_WISH.search(window) or shortfall):
+            def quote(line):
+                words = line.split()
+                return " ".join(words[:20]) + ("…" if len(words) > 20 else "")
+
+            return {"request_excerpt": quote(request),
+                    "shortfall_excerpt": quote(shortfall) if shortfall != request else ""}
+    return None
+
+
 def scan_demand(session=requests):
     """Attempt every configured community and publish only source-linked evidence."""
     def scan_source(entry):
@@ -162,21 +188,14 @@ def scan_demand(session=requests):
                 if not title or not url:
                     continue
                 searchable = f"{title}. {_text(body)[:4000]}"
-                # Require the tool/job term near a matching complaint.
-                segments = re.split(r"(?<=[.!?])\s+", searchable)
-                windows = (left + " " + right for left, right in zip(segments, segments[1:] + [""]))
-                match = next((segment for segment in windows if len(segment) <= 540
-                              and all(re.search(pattern, segment, re.I) for pattern in (subject, complaint, tool))), None)
+                match = _unmet_tool_request(searchable, subject, complaint, tool)
                 if match:
-                    words = match.split()
-                    matches.append((key, {"title": title[:140], "url": url, "source": source,
-                                          "excerpt": " ".join(words[:20]) + ("…" if len(words) > 20 else "")}))
+                    matches.append((key, {"title": title[:140], "url": url, "source": source, **match}))
         return matches, {"name": source, "url": home, "queries_checked": checked, "queries_total": len(TOPICS)}
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(scan_source, SOURCES.items()))
-    topics = {key: {post["url"]: {**post, "verified_example": True}
-                    for post in _VERIFIED_EVIDENCE.get(key, ())} for key, *_ in TOPICS}
+    topics = {key: {} for key, *_ in TOPICS}
     for matches, _ in results:
         for key, post in matches:
             topics[key][post["url"]] = post

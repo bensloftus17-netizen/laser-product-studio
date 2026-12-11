@@ -17,14 +17,15 @@
    '" aria-pressed="' + (active === row.id) + '"><strong>' + esc(row.title) + '</strong><small>' +
    esc(row.category) + ' · ' + row.evidence.length + ' linked ' +
    (row.evidence.length === 1 ? 'discussion' : 'discussions') + '</small></button>').join('') ||
-   '<p>No matching discussions were found in the available sources.</p>';
+   '<p>No explicit unmet tool requests were found in the available sources.</p>';
   const row = results.find(item => item.id === active);
   el('demandDetail').innerHTML = row ? '<article><small>' + esc(row.category) + '</small><h3>' +
-   esc(row.title) + '</h3><section class="launch-alternative"><h4>What technicians appear to need</h4><p>' +
+   esc(row.title) + '</h3><section class="launch-alternative"><h4>What they’re asking for</h4><p>' +
    esc(row.request) + '</p><span class="launch-signal-badge">' + esc(row.strength) +
-   '</span></section><h4>Public evidence</h4><ul class="demand-evidence">' + row.evidence.map(post =>
-   '<li>' + link(post.url, post.title) + '<small>' + esc(post.source) + (post.verified_example ? ' · Previously verified discussion' : '') + '</small>' +
-   (post.excerpt ? '<p>' + esc(post.excerpt) + '</p>' : '') + '</li>').join('') + '</ul></article>' : '';
+   '</span><p>Tool availability still to verify.</p></section><h4>What technicians said</h4><ul class="demand-evidence">' + row.evidence.map(post =>
+   '<li><p><strong>Tool requested</strong> “' + esc(post.request_excerpt) + '”</p>' +
+   (post.shortfall_excerpt ? '<p><strong>What falls short</strong> “' + esc(post.shortfall_excerpt) + '”</p>' : '') +
+   '<small>' + esc(post.source) + '</small>' + link(post.url, post.title) + '</li>').join('') + '</ul></article>' : '';
  }
 
  async function load(refresh = false) {
