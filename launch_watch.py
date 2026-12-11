@@ -373,6 +373,8 @@ _WORKSHOP_CATEGORIES = tuple((label, re.compile(pattern, re.I)) for label, patte
     ("Fastener extraction", r"\b(?:extractor|bolt removal|nut removal|damaged fastener|fastener removal|rounded fastener)\b"),
     ("Bearings, steering & suspension", r"\b(?:bearings?|bush(?:es|ing)?|knuckle|strut|spring compressor|driveshaft|ball joint)\b"),
     ("Brakes & wheels", r"\b(?:brakes?|calipe[rs]+|tyres?|tires?|tpms|wheels?|hub)\b"),
+    ("Cooling & fluid service", r"\b(?:radiators?|coolant|cooling system|oil fill(?:ing)?|fluid service|leak testers?)\b"),
+    ("Bodywork & interior", r"\b(?:bodywork|bumpers?|windscreens?|trim clips?|panel clips?|bonnets?|upholstery)\b"),
     ("Engine & transmission", r"\b(?:engine|timing|transmission|gearbox|stator|injector|spark plug|oil funnel)\b"),
     ("Diagnostics, electrical & EV", r"\b(?:diagnostic\w*|scan tool|borescope|endoscope|battery|jump start\w*|electrical|insulat\w*|vde|crimp\w*|cable|wire|ev)\b"),
     ("Sockets, bits & ratchets", r"\b(?:sockets?|bits?|ratchet\w*|impact wrench|hex keys?|torque wrench|triple square|driver sets?)\b"),
@@ -404,8 +406,12 @@ def _with_signals(row):
     review = row.get("catalogue_review") or {}
     indexed_review = _indexed_review(row, related)
     if row["id"] not in _IDEA_REVIEWS:
-        if related and any(signal["kind"] == "direct" for signal in signals):
-            priority, rationale = "red", "A documented Laser product already covers the published job. Review the technical differences before pursuing a new product."
+        gap = next((signal for signal in signals if signal["kind"] == "gap" and signal["sources"]), None)
+        if gap:
+            priority, rationale, next_step = "green", gap["reason"], gap["next_step"]
+        elif (related or row.get("comparison")) and any(signal["kind"] == "direct" for signal in signals):
+            priority, rationale = "red", "A documented Laser product already covers the published job. Check whether the launch adds a useful feature before pursuing it."
+            next_step = "Compare the linked Laser product before taking the launch to Purchasing."
         elif related or row.get("comparison"):
             rationale = "Laser has a documented crossover. Check whether the launch adds a useful feature, application or bundle."
         elif review.get("candidates") or indexed_review["candidates"]:
@@ -444,7 +450,7 @@ def _download_catalogue(url, session):
 
 def catalogue_launches(brand, content):
     if brand in EXTRA_CATALOGUES:
-        return parse_extra_catalogue(brand, content, 60 if brand in {"GripEdge", "Knipex", "Wera"} else MAX_PRODUCTS_PER_BRAND)
+        return parse_extra_catalogue(brand, content, 60 if brand in {"CTA Tools", "GripEdge", "Knipex", "Wera"} else MAX_PRODUCTS_PER_BRAND)
     source = CATALOGUES[brand]
     root = BeautifulSoup(content, "html.parser")
     if not any(re.search(r"\bnew products\b", heading.get_text(" ", strip=True), re.I)
@@ -557,7 +563,8 @@ _OFF_RANGE_TITLE = re.compile(
     r"leaf blowers?|chainsaws?|garden sprayers?|"
     r"barbecues?|bbqs?|kamado|shower (?:enclosures?|trays?)|"
     r"floor fans?|air fryers?|patio heaters?|"
-    r"textile box|holster for the belt)\b"
+    r"textile box|holster for the belt|gift cards?|advent calendars?|"
+    r"counter displays?|branded merchandise|insulated coolers?)\b"
     r"|\b(?:cross[- ]line|multi[- ]line|superline|superplane|rotary)[ -]laser\b"
     r"|\b\d+\s*(?:litres?|l)\s+heavy duty (?:box|wheeled trunk)\b"
     r"|\b\d+(?:[.,]\d+)?\s*ah battery(?: pack)?\s*$",
