@@ -188,7 +188,7 @@ class LaunchWatchTests(unittest.TestCase):
         self.assertEqual(rows["Wera:05006620001"]["related_laser"][0]["part"], "8527")
         self.assertEqual(rows["Sealey:VS8101"]["related_laser"][0]["part"], "9195")
         self.assertEqual(rows["Snap-on:APOLLO GEN 4"]["related_laser"][0]["part"], "5089")
-        self.assertEqual(rows["Sealey:DH512"]["signals"], [])
+        self.assertNotIn("Sealey:DH512", rows)
         self.assertEqual(rows["Knipex:0822185S01"]["signals"], [])
 
     def test_related_laser_search_checks_brand_exact_page_and_shared_terms(self):
