@@ -6,6 +6,7 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 
 EXTRA_CATALOGUES = {
+    "CTA Tools": "https://ctatools.com/collections/new-products?sort_by=created-descending",
     "GripEdge": "https://www.gripedgetools.com/collections/new-releases?view=72",
     "Knipex": "https://www.knipex.com/en-uk/products/new-products",
     "Wera": "https://www.wera.de/en/tools/new-products-innovations",
@@ -197,11 +198,35 @@ def _gripedge(root, source):
     return list(rows.values())
 
 
+def _cta(root, source):
+    if not any(h.get_text(" ", strip=True).casefold() == "new products"
+               for h in root.select("h1")):
+        raise ValueError("Expected CTA's New Products catalogue")
+    rows = {}
+    for heading in root.select("h2, h3"):
+        text = heading.get_text(" ", strip=True)
+        label = re.fullmatch(r"([A-Z0-9]{3,15})\s+[-–]\s+(.+)", text)
+        if not label:
+            continue
+        model, title = label.groups()
+        if not any(char.isdigit() for char in model):
+            continue
+        anchor = heading.find("a", href=True) or heading.find_parent("a", href=True)
+        if not anchor:
+            continue
+        path = rf"/(?:collections/new-products/)?products/{model.lower()}/?"
+        product = _safe_href(source, anchor["href"], path)
+        if product:
+            rows.setdefault(model, _row("CTA Tools", model, title, product, model=model,
+                                        evidence="Listed in CTA's New Products catalogue"))
+    return list(rows.values())
+
+
 def parse_extra_catalogue(brand, content, max_products):
     """Return records only from a source-specific, recognisable public page."""
     root = BeautifulSoup(content, "html.parser")
     parser = {"Wera": _wera, "GEDORE": _gedore, "Milwaukee": _milwaukee, "Knipex": _knipex,
-              "GripEdge": _gripedge}[brand]
+              "GripEdge": _gripedge, "CTA Tools": _cta}[brand]
     rows = parser(root, EXTRA_CATALOGUES[brand])
     if not rows:
         raise ValueError("No product launches recognised on the public source")
