@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from threading import Lock
 from time import monotonic
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
 
 from bs4 import BeautifulSoup
@@ -30,7 +30,7 @@ SOURCES = {
     **{
         f"Reddit · r/{community}": (f"https://www.reddit.com/r/{community}/",
                                     f"https://www.reddit.com/r/{community}/search.rss")
-        for community in ("MechanicAdvice", "AskMechanics", "DieselTechs", "Tools")
+        for community in ("MechanicAdvice", "AskMechanics", "DieselTechs", "Tools", "BmwTech")
     },
 }
 # A difficult job alone is insufficient. Look for an explicit request for
@@ -71,6 +71,9 @@ RSS_FORUMS = {
     "IH8MUD": ("https://forum.ih8mud.com/", "https://forum.ih8mud.com/forums/-/index.rss"),
 }
 THREAD_FORUMS = {
+    "forums.bmwmoa.org": ("BMW MOA", r"/threads/[a-z0-9-]+\.\d+/?"),
+    "www.ukgser.com": ("UKGSer", r"/community/threads/[a-z0-9-]+\.\d+/?"),
+    "www.pistonheads.com": ("PistonHeads", r"/gassing/topic\.asp"),
     "www.corvetteforum.com": ("CorvetteForum", r"/forums/[a-z0-9-]+/\d+-[a-z0-9-]+\.html"),
     "forum.ih8mud.com": ("IH8MUD", r"/threads/[a-z0-9-]+\.\d+/?"),
     "forums.yesterdaystractors.com": ("Yesterday's Tractors", r"/threads/[a-z0-9-]+\.\d+/?"),
@@ -147,6 +150,9 @@ def _evidence_url(source, url):
         forum = THREAD_FORUMS.get(parsed.netloc.lower())
         if forum and source == forum[0] and re.fullmatch(forum[1], parsed.path, re.I):
             path = parsed.path.rstrip("/")
+            if source == "PistonHeads":
+                thread = parse_qs(parsed.query).get("t", [""])[0]
+                return f"https://www.pistonheads.com/gassing/topic.asp?t={thread}" if re.fullmatch(r"\d+", thread) else None
             if not path.endswith(".html"):
                 path += "/"
             return parsed._replace(path=path, query="", fragment="").geturl()
@@ -279,13 +285,13 @@ def _recurring_requests(posts):
             authors.add(author)
             evidence.append({key: post[key] for key in (
                 "title", "url", "source", "request_excerpt", "shortfall_excerpt")}
-                            | ({"reported_on": post["reported_on"]} if post.get("reported_on") else {}))
+                            | {key: post[key] for key in ("reported_on", "evidence_type") if post.get(key)})
         if len(evidence) < 2:
             continue
         first = group[0]
         parts = sorted(first["parts"])
         focus = sorted(first["features"] or first["operations"])
-        request = evidence[0]["request_excerpt"]
+        request = first.get("request_summary") or evidence[0]["request_excerpt"]
         results.append({
             "id": evidence[0]["url"], "category": (parts or ["Other workshop tools"])[0].capitalize(),
             "title": " · ".join([parts[0].capitalize(), focus[0]]) if parts and focus else request,
