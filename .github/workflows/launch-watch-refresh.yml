@@ -6,6 +6,8 @@ on:
       - ".github/workflows/launch-watch-refresh.yml"
       - "launch_supplier_sources.py"
       - "launch_watch.py"
+      - "test_launch_watch.py"
+      - "test_launch_supplier_sources.py"
       - "scripts/refresh_launch_watch.py"
       - "launch_laser_index.py"
       - "scripts/refresh_launch_laser_index.py"

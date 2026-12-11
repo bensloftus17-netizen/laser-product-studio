@@ -125,7 +125,8 @@ class SupplierCoverageTests(unittest.TestCase):
         self.assertEqual(sources["Milwaukee"]["status"], "live")
         self.assertTrue(sources["GEDORE"]["scan_failed"])
         self.assertEqual(sources["GEDORE"]["checked_at"], stored["source_checked_at"])
-        self.assertEqual(sources["Knipex"]["status"], "curated")
+        self.assertEqual(sources["Knipex"]["status"], "saved")
+        self.assertTrue(sources["Knipex"]["scan_failed"])
         self.assertIn("Milwaukee:M18 JS2000", report["live_ids"])
 
     def test_unchanged_hourly_scan_does_not_change_file(self):
