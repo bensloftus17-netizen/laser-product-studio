@@ -25,7 +25,8 @@
    '</span><p>Tool availability still to verify.</p></section><h4>What technicians said</h4><ul class="demand-evidence">' + row.evidence.map(post =>
    '<li><p><strong>Tool requested</strong> “' + esc(post.request_excerpt) + '”</p>' +
    (post.shortfall_excerpt ? '<p><strong>What falls short</strong> “' + esc(post.shortfall_excerpt) + '”</p>' : '') +
-   '<small>' + esc(post.source) + '</small>' + link(post.url, post.title) + '</li>').join('') + '</ul></article>' : '';
+   '<small>' + esc(post.source) + (post.reported_on ? ' · Historical report · ' + esc(post.reported_on) : '') +
+   '</small>' + link(post.url, post.title) + '</li>').join('') + '</ul></article>' : '';
  }
 
  async function load(refresh = false) {
@@ -45,7 +46,8 @@
    select.value = categories.includes(current) ? current : '';
    el('demandSources').innerHTML = report.sources.map(source => '<li>' +
     link(source.url, source.name) + '<small>' + source.queries_checked + ' of ' + source.queries_total +
-    ' searches completed</small></li>').join('');
+    ' searches completed' + (Number.isInteger(source.threads_verified) ? ' · ' + source.threads_verified + ' original threads read' : '') +
+    (source.unavailable_reason ? ' · ' + esc(source.unavailable_reason) : '') + '</small></li>').join('');
    const successful = report.sources.filter(source => source.queries_checked > 0).length;
    el('demandStatus').textContent = report.saved ? 'Live sources unavailable. Showing saved evidence.' :
     successful + ' of ' + report.sources.length + ' source groups responded.';

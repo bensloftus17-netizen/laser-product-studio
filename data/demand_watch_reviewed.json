@@ -1,0 +1,46 @@
+[
+  {
+    "title": "Low-profile ¼-inch hex-drive impact sockets or adaptor",
+    "url": "https://www.garagejournal.com/forum/threads/low-profile-1-4-hex-drive-impact-sockets-or-adaper.315593/",
+    "source": "The Garage Journal",
+    "reported_on": "2016-01-02",
+    "request_excerpt": "Ideally, i'd like a set of low profile 1/4\" hex drive impact sockets, but i can't find such a thing.",
+    "shortfall_excerpt": "it's twice as long and won't fit anywhere.",
+    "author": "reviewed-low-profile-sockets-0",
+    "fingerprint": "reviewed-hex-drive-sockets-0",
+    "parts": [
+      "hex-drive sockets"
+    ],
+    "features": [
+      "restricted access"
+    ],
+    "operations": [],
+    "words": [
+      "hex",
+      "drive",
+      "socket"
+    ]
+  },
+  {
+    "title": "Looking for a ¼-inch hex mini socket set",
+    "url": "https://www.reddit.com/r/Tools/comments/1n4g9wy/",
+    "source": "Reddit · r/Tools",
+    "reported_on": "2025-08-31",
+    "request_excerpt": "Does anyone make a mini nut driver socket set?",
+    "shortfall_excerpt": "I have never seen a set this slim outside of the combo set",
+    "author": "reviewed-low-profile-sockets-1",
+    "fingerprint": "reviewed-hex-drive-sockets-1",
+    "parts": [
+      "hex-drive sockets"
+    ],
+    "features": [
+      "restricted access"
+    ],
+    "operations": [],
+    "words": [
+      "hex",
+      "drive",
+      "socket"
+    ]
+  }
+]
