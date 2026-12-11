@@ -515,6 +515,27 @@ def photo_backfill_candidates(rows, hour):
     ]
 
 
+# Suppliers share these feeds with their clothing, garden and home ranges.
+# Match product titles so incidental words in descriptions do not hide tools.
+_OFF_RANGE_TITLE = re.compile(
+    r"\b(?:jackets?|hoodies|hoodie|gilets?|vests?|shirts?|sweatshirts?|"
+    r"trousers|workwear|knee pads?|baseball caps?|beanies|safety footwear|"
+    r"brush cutters?|hedge trimmers?|line trimmers?|lawn mowers?|"
+    r"leaf blowers?|chainsaws?|garden sprayers?|"
+    r"barbecues?|bbqs?|kamado|shower (?:enclosures?|trays?)|"
+    r"floor fans?|air fryers?|patio heaters?|"
+    r"textile box|holster for the belt)\b"
+    r"|\b(?:cross[- ]line|multi[- ]line|superline|superplane|rotary)[ -]laser\b"
+    r"|\b\d+\s*(?:litres?|l)\s+heavy duty (?:box|wheeled trunk)\b"
+    r"|\b\d+(?:[.,]\d+)?\s*ah battery(?: pack)?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _in_laser_range(row):
+    return not _OFF_RANGE_TITLE.search(row["title"])
+
+
 def scan_launches(session=requests, *, enrich_images=False):
     """Scan official new-product pages and include checked dated press releases."""
     def scan(entry):
@@ -529,6 +550,7 @@ def scan_launches(session=requests, *, enrich_images=False):
     rows = [row for products, _ in outputs for row in products]
     warnings = [warning for _, warning in outputs if warning]
     live_brands = {row["brand"] for row in rows}
+    rows = [row for row in rows if _in_laser_range(row)]
     saved = snapshot_feed()["results"]
     previous = {row["id"]: row for row in saved}
     for row in rows:
@@ -641,6 +663,7 @@ def snapshot_feed():
             if (row["id"] in scheduled_by_id or row["brand"] not in scanned_brands
                 or row["id"] in _LAUNCH_SIGNALS or row["id"] in _IDEA_REVIEWS)]
     rows.extend(row for row in scheduled if row["id"] not in baseline_ids)
+    rows = [row for row in rows if _in_laser_range(row)]
     return {"results": [_with_signals(row) for row in rows],
             "sources": _source_statuses(rows),
             "warnings": ["Showing saved listings. Select Scan public catalogues to check again."
