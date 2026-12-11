@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from threading import Lock
 from time import monotonic
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
 
 from bs4 import BeautifulSoup
@@ -30,7 +30,7 @@ SOURCES = {
     **{
         f"Reddit · r/{community}": (f"https://www.reddit.com/r/{community}/",
                                     f"https://www.reddit.com/r/{community}/search.rss")
-        for community in ("MechanicAdvice", "AskMechanics", "DieselTechs", "Tools")
+        for community in ("MechanicAdvice", "AskMechanics", "DieselTechs", "Tools", "BmwTech")
     },
 }
 # A difficult job alone is insufficient. Look for an explicit request for
@@ -43,6 +43,9 @@ _TOOL_REQUEST = re.compile(
 _UNMET = re.compile(
     r"\b(?:can(?:not|['’]t) (?:find|locate)|couldn['’]t find|no (?:such |suitable )?(?:tool|puller|socket|wrench|adaptor|adapter)|"
     r"doesn['’]t exist|nobody makes|not made|nothing (?:fits|works)|"
+    r"(?:can(?:not|['’]t)|could(?:not|n['’]t)) (?:get|fit|use) (?:a |an |my |the )?(?:conventional |traditional |standard )?"
+    r"(?:metal band|band(?: wrench)?|strap(?: wrench)?|socket|wrench|tool)|"
+    r"\b(?:headers?|frame|bracket|lines?) (?:get|gets|is|are) in the way\b|"
     r"(?:my|our|existing|standard|this|that|the) (?:\w+ ){0,3}(?:tool|puller|jaws?|socket|wrench|adaptor|adapter)"
     r" (?:doesn['’]t|won['’]t|don['’]t|can['’]t) (?:fit|reach|seat|work))\b",
     re.I,
@@ -62,7 +65,18 @@ CACHE_TTL = 1800
 EVIDENCE_FILE = Path(__file__).with_name('data') / 'demand_watch_evidence.json'
 EVIDENCE_LIMIT = 400
 REVIEWED_EVIDENCE = EVIDENCE_FILE.with_name("demand_watch_reviewed.json")
+RSS_FORUMS = {
+    "CorvetteForum": ("https://www.corvetteforum.com/forums/c5-general/",
+                      "https://www.corvetteforum.com/forums/external.php?type=RSS2&forumids=103"),
+    "IH8MUD": ("https://forum.ih8mud.com/", "https://forum.ih8mud.com/forums/-/index.rss"),
+}
 THREAD_FORUMS = {
+    "forums.bmwmoa.org": ("BMW MOA", r"/threads/[a-z0-9-]+\.\d+/?"),
+    "www.ukgser.com": ("UKGSer", r"/community/threads/[a-z0-9-]+\.\d+/?"),
+    "www.pistonheads.com": ("PistonHeads", r"/gassing/topic\.asp"),
+    "www.corvetteforum.com": ("CorvetteForum", r"/forums/[a-z0-9-]+/\d+-[a-z0-9-]+\.html"),
+    "forum.ih8mud.com": ("IH8MUD", r"/threads/[a-z0-9-]+\.\d+/?"),
+    "forums.yesterdaystractors.com": ("Yesterday's Tractors", r"/threads/[a-z0-9-]+\.\d+/?"),
     "www.garagejournal.com": ("The Garage Journal", r"/forum/threads/[a-z0-9-]+\.\d+/?"),
     "bobistheoilguy.com": ("Bob Is The Oil Guy", r"/forums/threads/[a-z0-9-]+\.\d+/?"),
     "www.lrukforums.com": ("Land Rover UK Forums", r"/threads/[a-z0-9-]+\.\d+/?"),
@@ -135,7 +149,13 @@ def _evidence_url(source, url):
             return None
         forum = THREAD_FORUMS.get(parsed.netloc.lower())
         if forum and source == forum[0] and re.fullmatch(forum[1], parsed.path, re.I):
-            return parsed._replace(path=parsed.path.rstrip("/") + "/", query="", fragment="").geturl()
+            path = parsed.path.rstrip("/")
+            if source == "PistonHeads":
+                thread = parse_qs(parsed.query).get("t", [""])[0]
+                return f"https://www.pistonheads.com/gassing/topic.asp?t={thread}" if re.fullmatch(r"\d+", thread) else None
+            if not path.endswith(".html"):
+                path += "/"
+            return parsed._replace(path=path, query="", fragment="").geturl()
         if parsed.netloc.lower() not in {"mechanics.stackexchange.com", "community.cartalk.com", "www.reddit.com"}:
             return None
         if source == "Motor Vehicle Maintenance & Repair":
@@ -173,7 +193,7 @@ _OPERATIONS = {
 }
 _FEATURES = {
     "restricted access": r"\b(?:low[- ]profile|slim\w*|thinn?er|tight (?:space|access)|clearance|"
-                         r"won['’]t (?:fit|reach|seat)|too bulky|no room|limited access)\b",
+                         r"won['’]t (?:fit|reach|seat)|too bulky|no room|limited access|get in the way|not much room)\b",
     "extra reach": r"\b(?:extra[- ]long|longer reach|deep[- ]reach|extended reach)\b",
     "grip": r"\b(?:rounded|stripped|slip\w*|damaged threads?)\b",
 }
@@ -265,13 +285,13 @@ def _recurring_requests(posts):
             authors.add(author)
             evidence.append({key: post[key] for key in (
                 "title", "url", "source", "request_excerpt", "shortfall_excerpt")}
-                            | ({"reported_on": post["reported_on"]} if post.get("reported_on") else {}))
+                            | {key: post[key] for key in ("reported_on", "evidence_type") if post.get(key)})
         if len(evidence) < 2:
             continue
         first = group[0]
         parts = sorted(first["parts"])
         focus = sorted(first["features"] or first["operations"])
-        request = evidence[0]["request_excerpt"]
+        request = first.get("request_summary") or evidence[0]["request_excerpt"]
         results.append({
             "id": evidence[0]["url"], "category": (parts or ["Other workshop tools"])[0].capitalize(),
             "title": " · ".join([parts[0].capitalize(), focus[0]]) if parts and focus else request,
@@ -336,9 +356,12 @@ def _scan_indexed_forums(session):
                                       "tools": [{"google_search": {}}],
                                       "generationConfig": {"maxOutputTokens": 1400}},
                                 timeout=(3, 12), allow_redirects=False)
-        response.raise_for_status()
+        if response.status_code != 200:
+            coverage["unavailable_reason"] = f"Search provider returned HTTP {response.status_code}."
+            return [], coverage
         data = response.json()
         if not any(candidate.get("groundingMetadata", {}).get("webSearchQueries")
+                   or candidate.get("groundingMetadata", {}).get("groundingChunks")
                    for candidate in data.get("candidates", [])):
             raise ValueError("Search metadata unavailable")
         candidates = _indexed_thread_urls(data)
@@ -347,6 +370,7 @@ def _scan_indexed_forums(session):
         return [], coverage
     coverage["queries_checked"] = 1
     coverage["threads_verified"] = 0
+    coverage["threads_found"] = len(candidates)
     matches, unavailable = [], set()
     deadline = monotonic() + 10
     for url, (host, source) in list(candidates.items())[:12]:
@@ -367,6 +391,31 @@ def _scan_indexed_forums(session):
         coverage["threads_verified"] += 1
         post = _match_post(source, heading.get_text(" ", strip=True),
                            body.get_text(" ", strip=True), url, thread.get("data-author"))
+        if post:
+            matches.append(post)
+    return matches, coverage
+
+
+def _scan_forum_feed(entry, session):
+    name, (home, endpoint) = entry
+    coverage = {"name": name, "url": home, "queries_checked": 0, "queries_total": 1}
+    try:
+        root = ElementTree.fromstring(_download(session, endpoint, {}))
+        channel = root.find("channel")
+        if channel is None:
+            raise ValueError("Forum feed is not RSS")
+    except (requests.RequestException, ValueError, ElementTree.ParseError):
+        coverage["unavailable_reason"] = "The public forum feed could not be read."
+        return [], coverage
+    coverage["queries_checked"] = 1
+    entries = channel.findall("item")[:30]
+    coverage["threads_verified"] = len(entries)
+    matches = []
+    for item in entries:
+        href = item.findtext("guid") if name == "CorvetteForum" else item.findtext("link")
+        body = item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or item.findtext("description")
+        author = item.findtext("{http://purl.org/dc/elements/1.1/}creator")
+        post = _match_post(name, item.findtext("title"), body, href, author)
         if post:
             matches.append(post)
     return matches, coverage
@@ -393,9 +442,11 @@ def scan_public_posts(session=requests):
         return matches, {"name": source, "url": home, "queries_checked": checked,
                          "queries_total": len(DISCOVERY_QUERIES)}
 
-    with ThreadPoolExecutor(max_workers=len(SOURCES) + 1) as pool:
+    with ThreadPoolExecutor(max_workers=len(SOURCES) + len(RSS_FORUMS) + 1) as pool:
         discovery = pool.submit(_scan_indexed_forums, session)
+        feeds = [pool.submit(_scan_forum_feed, entry, session) for entry in RSS_FORUMS.items()]
         results = list(pool.map(scan_source, SOURCES.items()))
+        results.extend(feed.result() for feed in feeds)
         results.append(discovery.result())
     return [post for matches, _ in results for post in matches], [coverage for _, coverage in results]
 
