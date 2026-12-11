@@ -34,6 +34,21 @@ MILWAUKEE = b'''<div class="NewProductCardsstyles__Inner-test"><h2>New Products<
 
 
 class SupplierCoverageTests(unittest.TestCase):
+    def test_knipex_scans_only_exact_products_in_official_new_list(self):
+        card = b"""<a href="/en-uk/products/pliers/twingrip/twingrip/8200100">
+          <div class="computed_detail_title_sku">82 00 100</div>
+          <div class="computed_detail_title_name">KNIPEX TwinGrip XS</div>
+          <div class="computed_detail_title_extras">Compact gripping pliers</div>
+          <div class="field--name-field-preview-picture-url">
+            <img src="https://images.knipex.com/square_md/product-api-assets/abc/product.png">
+          </div></a>"""
+        wrong = card.replace(b"/8200100", b"/8200101")
+        html = b"<h1>New Products</h1><div class='knipex-products'>" + card + card + wrong + b"</div>"
+        rows = parse_extra_catalogue("Knipex", html, 60)
+        self.assertEqual([row["id"] for row in rows], ["Knipex:8200100"])
+        self.assertIn("Compact gripping pliers", rows[0]["title"])
+        self.assertTrue(rows[0]["image_url"].startswith("https://images.knipex.com/"))
+
     def test_wera_families_keep_separate_source_links_and_deduplicate_exact_listing(self):
         rows = parse_extra_catalogue("Wera", WERA, 18)
         row = rows[0]
