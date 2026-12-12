@@ -1867,27 +1867,6 @@
     "source_checked_at": "2026-12-11T16:10:27+00:00"
   },
   {
-    "id": "Sealey:WMM01",
-    "brand": "Sealey",
-    "model": "WMM01",
-    "title": "Wood Moisture Meter",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/wood-moisture-meter-wmm01/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Wood Moisture Meter",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=wood+moisture+meter",
-      "candidates": []
-    },
-    "first_detected": "2026-12-12",
-    "source_checked_at": "2026-12-12T04:11:25+00:00"
-  },
-  {
     "id": "Snap-on:APOLLO GEN 4",
     "brand": "Snap-on",
     "model": "APOLLO GEN 4",
