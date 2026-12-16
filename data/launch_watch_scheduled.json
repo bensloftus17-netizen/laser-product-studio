@@ -1737,7 +1737,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
     "product_url": "https://www.sealey.co.uk/tesla-rear-knuckle-bush-removal-installation-tool-vs479/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137529/166314/5ad9ad45-64be-4bad-99d8-0330ef686b7a__62104.1796728506.png?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137529/166709/9880cad2-b183-4dac-a7a1-31771197e733__89993.1797424207.png?c=1",
     "comparison": null,
     "from_live_catalogue": true,
     "description": "Tesla Rear Knuckle Bush Removal/Installation Tool",
@@ -1746,7 +1746,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=tesla+rear+knuckle",
       "candidates": []
     },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "source_checked_at": "2026-12-16T15:38:36+00:00"
   },
   {
     "id": "Sealey:VS70100",
@@ -1793,7 +1793,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
     "product_url": "https://www.sealey.co.uk/driveshaft-removal-installation-tool-for-bmw-mini-vw-audi-mercedes-vs964/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137530/166317/d7c05b82-4272-4e86-a890-f22d9e1498d5__17897.1796808012.png?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137530/166614/b9e18135-63f9-4e6b-b7dd-25efe10e6e34__61551.1797421209.png?c=1",
     "comparison": {
       "part": "5648",
       "title": "Hub Puller & Driveshaft Remover/Press Kit",
@@ -1802,7 +1802,7 @@
     },
     "from_live_catalogue": true,
     "description": "Driveshaft Removal/Installation Tool for BMW, Mini, VW/Audi, Mercedes",
-    "source_checked_at": "2026-12-10T16:07:40+00:00"
+    "source_checked_at": "2026-12-16T15:38:36+00:00"
   },
   {
     "id": "Sealey:WK25",
@@ -2454,25 +2454,6 @@
       "candidates": []
     },
     "source_checked_at": "2026-12-10T15:24:07+00:00"
-  },
-  {
-    "id": "Wera:bit-check-6-shk-1-sb",
-    "brand": "Wera",
-    "model": null,
-    "title": "Bit-Check 6 SHK 1 SB",
-    "date": null,
-    "evidence": "Listed in Wera's innovations catalogue",
-    "source": "https://www.wera.de/en/tools/new-products-innovations",
-    "product_url": "https://www.wera.de/en/tools/bit-check-6-shk-1-sb",
-    "image_url": "https://www.wera.de/prodimg/218x218/bit-check_6_shk_1_sb.webp",
-    "from_live_catalogue": true,
-    "description": "Bit-Check 6 SHK 1 SB",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=bit+check+shk",
-      "candidates": []
-    },
-    "source_checked_at": "2026-12-10T15:56:14+00:00"
   },
   {
     "id": "Wera:chiseldriver-joker-double-open-end-spanner-limited-edition-set-1",
