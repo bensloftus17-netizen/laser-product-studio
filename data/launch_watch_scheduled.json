@@ -1653,26 +1653,6 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:BT105K",
-    "brand": "Sealey",
-    "model": "BT105K",
-    "title": "Battery Health Starter Kit",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/battery-health-starter-kit-bt105k/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137481/166305/cdd54fac-8846-4cc0-848f-41c2fc702132__73080.1796723109.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Battery Health Starter Kit",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=battery+health+starter",
-      "candidates": []
-    },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
-  },
-  {
     "id": "Sealey:BT105K1",
     "brand": "Sealey",
     "model": "BT105K1",
@@ -1712,6 +1692,27 @@
     },
     "first_detected": "2026-12-12",
     "source_checked_at": "2026-12-14T10:59:34+00:00"
+  },
+  {
+    "id": "Sealey:PTSR7",
+    "brand": "Sealey",
+    "model": "PTSR7",
+    "title": "Superline PRO® Power Tool Storage Rack with Shelves & Power Bar",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/superline-pro-power-tool-storage-rack-with-shelves-power-bar-ptsr7/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137548/166587/af1e381f-8593-418e-8111-7dcd47abc27d__20015.1797412213.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Superline PRO® Power Tool Storage Rack with Shelves & Power Bar",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=superline+power+storage",
+      "candidates": []
+    },
+    "first_detected": "2026-12-16",
+    "source_checked_at": "2026-12-16T17:11:51+00:00"
   },
   {
     "id": "Sealey:VS0150",
