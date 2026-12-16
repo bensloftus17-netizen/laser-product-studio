@@ -612,7 +612,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.drapertools.com/new-products/",
     "product_url": "https://www.drapertools.com/product/42185/knipex-00-20-01-v25-basic-ii-pliers-set-4-parts-in-a-foam-tray/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24954/446947/42185_1__18431.1796946073.jpg?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24954/463521/42185_1__40505.1797377438.jpg?c=1",
     "comparison": null,
     "from_live_catalogue": true,
     "description": "KNIPEX 00 20 01 V25 “Basic II” Pliers Set, 4 Parts in a Foam Tray",
@@ -621,7 +621,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=basic+pliers+parts",
       "candidates": []
     },
-    "source_checked_at": "2026-12-11T00:18:18+00:00"
+    "source_checked_at": "2026-12-16T04:32:29+00:00"
   },
   {
     "id": "Draper:42186",
@@ -1653,26 +1653,6 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:AK63269",
-    "brand": "Sealey",
-    "model": "AK63269",
-    "title": "Premier Combination Spanner Set 25pc",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/premier-combination-spanner-set-25pc-ak63269/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137480/166299/6adcfb1a-d273-43a4-ae06-8fb6e6cf6ef6__03502.1796722808.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Premier Combination Spanner Set 25pc",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=combination+spanner",
-      "candidates": []
-    },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
-  },
-  {
     "id": "Sealey:BT105K",
     "brand": "Sealey",
     "model": "BT105K",
@@ -1767,6 +1747,27 @@
       "candidates": []
     },
     "source_checked_at": "2026-12-10T15:24:07+00:00"
+  },
+  {
+    "id": "Sealey:VS70100",
+    "brand": "Sealey",
+    "model": "VS70100",
+    "title": "Transmission Oil Filling System 3L",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/transmission-oil-filling-system-3l-vs70100/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137545/166583/08235f0a-4a0c-450a-a77c-6af35f008d12__03984.1797266890.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Transmission Oil Filling System 3L",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=transmission+oil+filling",
+      "candidates": []
+    },
+    "first_detected": "2026-12-16",
+    "source_checked_at": "2026-12-16T04:32:29+00:00"
   },
   {
     "id": "Sealey:VS8101",
