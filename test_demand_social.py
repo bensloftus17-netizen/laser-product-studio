@@ -59,7 +59,7 @@ class SocialTests(unittest.TestCase):
 
     def test_search_links_not_evidence(self):
         result = {"candidates": [{"groundingMetadata": {"groundingChunks": [
-            {"web": {"uri": FB}}, {"web": {"uri": "https://example.com/"}]},
+            {"web": {"uri": FB}}, {"web": {"uri": "https://example.com/"}}]},
             "content": {"parts": [{"text": IG}]}}]}
         self.assertEqual(social.indexed_links(result, None), [{"source": "Facebook Groups", "url": FB}])
 
