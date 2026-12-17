@@ -613,7 +613,7 @@
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.drapertools.com/new-products/",
     "product_url": "https://www.drapertools.com/product/42185/knipex-00-20-01-v25-basic-ii-pliers-set-4-parts-in-a-foam-tray/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24954/463521/42185_1__40505.1797377438.jpg?c=1",
+    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24954/472111/42185_1__01301.1797512330.jpg?c=1",
     "comparison": null,
     "from_live_catalogue": true,
     "description": "KNIPEX 00 20 01 V25 “Basic II” Pliers Set, 4 Parts in a Foam Tray",
@@ -622,7 +622,7 @@
       "search_url": "https://www.toolconnection.co.uk/search?q=basic+pliers+parts",
       "candidates": []
     },
-    "source_checked_at": "2026-12-16T04:32:29+00:00"
+    "source_checked_at": "2026-12-17T16:56:51+00:00"
   },
   {
     "id": "Draper:42187",
@@ -1634,24 +1634,46 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:BT105K1",
+    "id": "Sealey:AK3018",
     "brand": "Sealey",
-    "model": "BT105K1",
-    "title": "Battery Maintenance & Diagnostics Kit",
+    "model": "AK3018",
+    "title": "15PC Thread Tap Socket Set",
     "date": null,
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/battery-maintenance-diagnostics-kit-bt105k1/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137482/166304/35a4b2c7-3571-4db6-8654-868fa3c565c9__62280.1796723108.png?c=1",
+    "product_url": "https://www.sealey.co.uk/15pc-thread-tap-socket-set-ak3018/",
+    "image_url": null,
     "comparison": null,
     "from_live_catalogue": true,
-    "description": "Battery Maintenance & Diagnostics Kit",
+    "description": "15PC Thread Tap Socket Set",
     "catalogue_review": {
       "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=battery+maintenance+diagnostics",
+      "search_url": "https://www.toolconnection.co.uk/search?q=thread+tap+socket",
       "candidates": []
     },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
+    "first_detected": "2026-12-17",
+    "source_checked_at": "2026-12-17T16:56:51+00:00"
+  },
+  {
+    "id": "Sealey:PS1001",
+    "brand": "Sealey",
+    "model": "PS1001",
+    "title": "Multipurpose Bearing & Puller Set 11pc",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/multipurpose-bearing-puller-set-11pc-ps1001/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Multipurpose Bearing & Puller Set 11pc",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=multipurpose+bearing+puller",
+      "candidates": []
+    },
+    "first_detected": "2026-12-17",
+    "source_checked_at": "2026-12-17T16:56:51+00:00"
   },
   {
     "id": "Sealey:PTSR6",
@@ -1711,26 +1733,6 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:VS479",
-    "brand": "Sealey",
-    "model": "VS479",
-    "title": "Tesla Rear Knuckle Bush Removal/Installation Tool",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/tesla-rear-knuckle-bush-removal-installation-tool-vs479/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137529/166709/9880cad2-b183-4dac-a7a1-31771197e733__89993.1797424207.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Tesla Rear Knuckle Bush Removal/Installation Tool",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=tesla+rear+knuckle",
-      "candidates": []
-    },
-    "source_checked_at": "2026-12-16T15:38:36+00:00"
-  },
-  {
     "id": "Sealey:VS70100",
     "brand": "Sealey",
     "model": "VS70100",
@@ -1750,6 +1752,27 @@
     },
     "first_detected": "2026-12-16",
     "source_checked_at": "2026-12-16T04:32:29+00:00"
+  },
+  {
+    "id": "Sealey:VS8006",
+    "brand": "Sealey",
+    "model": "VS8006",
+    "title": "Stud & Hub Cleaner Set 7pc",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/stud-hub-cleaner-set-7pc-vs8006/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Stud & Hub Cleaner Set 7pc",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=stud+hub+cleaner",
+      "candidates": []
+    },
+    "first_detected": "2026-12-17",
+    "source_checked_at": "2026-12-17T16:56:51+00:00"
   },
   {
     "id": "Sealey:VS8101",
