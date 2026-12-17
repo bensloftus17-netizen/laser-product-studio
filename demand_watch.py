@@ -291,10 +291,17 @@ def _recurring_requests(posts):
         first = group[0]
         parts = sorted(first["parts"])
         focus = sorted(first["features"] or first["operations"])
-        request = first.get("request_summary") or evidence[0]["request_excerpt"]
+        reviewed = next((p for p in group if p.get("request_summary")), {})
+        request = reviewed.get("request_summary") or evidence[0]["request_excerpt"]
+        reason = reviewed.get("reason_summary") or next(
+            (p["shortfall_excerpt"] for p in evidence if p["shortfall_excerpt"]), ""
+        )
         results.append({
             "id": evidence[0]["url"], "category": (parts or ["Other workshop tools"])[0].capitalize(),
-            "title": " · ".join([parts[0].capitalize(), focus[0]]) if parts and focus else request,
+            "title": reviewed.get("summary_title") or (
+                " · ".join([parts[0].capitalize(), focus[0]]) if parts and focus else request
+            ),
+            "reason": reason,
             "request": request, "strength": f"{len(evidence)} independent reports",
             "evidence": evidence,
         })
