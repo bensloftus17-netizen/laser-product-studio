@@ -524,24 +524,25 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Draper:41960",
+    "id": "Draper:36340",
     "brand": "Draper",
-    "model": "41960",
-    "title": "KNIPEX 00 20 01 V20, VDE Chrome I Pliers Set, 4 Parts in a Foam Tray",
+    "model": "36340",
+    "title": "12V Li Jump Starter and Power Pack with Air Compressor",
     "date": null,
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.drapertools.com/new-products/",
-    "product_url": "https://www.drapertools.com/product/41960/knipex-00-20-01-v20-vde-chrome-i-pliers-set-4-parts-in-a-foam-tray/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24945/328550/41960_1__94046.1796940848.jpg?c=1",
+    "product_url": "https://www.drapertools.com/product/36340/12v-li-jump-starter-and-power-pack-with-air-compressor/",
+    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/25001/469541/36340_1__88337.1797492812.jpg?c=1",
     "comparison": null,
     "from_live_catalogue": true,
-    "description": "KNIPEX 00 20 01 V20, VDE Chrome I Pliers Set, 4 Parts in a Foam Tray",
+    "description": "12V Li Jump Starter and Power Pack with Air Compressor",
     "catalogue_review": {
       "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=vde+chrome+pliers",
+      "search_url": "https://www.toolconnection.co.uk/search?q=jump+starter+power",
       "candidates": []
     },
-    "source_checked_at": "2026-12-10T22:25:45+00:00"
+    "first_detected": "2026-12-17",
+    "source_checked_at": "2026-12-17T10:33:17+00:00"
   },
   {
     "id": "Draper:41961",
@@ -622,26 +623,6 @@
       "candidates": []
     },
     "source_checked_at": "2026-12-16T04:32:29+00:00"
-  },
-  {
-    "id": "Draper:42186",
-    "brand": "Draper",
-    "model": "42186",
-    "title": "KNIPEX 00 20 01 V26 \"Bestseller” Pliers Set, 3 Parts in a Foam Tray",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.drapertools.com/new-products/",
-    "product_url": "https://www.drapertools.com/product/42186/knipex-00-20-01-v26-bestseller-pliers-set-3-parts-in-a-foam-tray/",
-    "image_url": "https://cdn11.bigcommerce.com/s-1qmaqa25jp/images/stencil/500x659/products/24947/328555/42186_1__16891.1793868758.jpg?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "KNIPEX 00 20 01 V26 \"Bestseller” Pliers Set, 3 Parts in a Foam Tray",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=bestseller+pliers+parts",
-      "candidates": []
-    },
-    "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
     "id": "Draper:42187",
