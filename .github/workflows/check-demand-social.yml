@@ -1,9 +1,7 @@
 name: Check social demand
 on:
-  push:
-    branches: ['feature/social-demand-sources']
   pull_request:
-    paths: ['demand_social.py', 'demand_watch.py', 'test_demand_social.py']
+    paths: ['.github/workflows/check-demand-social.yml', 'demand_social.py', 'demand_watch.py', 'test_demand_social.py']
 permissions:
   contents: read
 jobs:
@@ -17,3 +15,13 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install beautifulsoup4 requests
       - run: python -m unittest -v test_demand_social
+      - name: Check public social endpoints without credentials or recording posts
+        run: |
+          python - <<'PY'
+          import requests
+          import demand_watch as w
+          for name in ("Bluesky", "Mastodon"):
+              matches, coverage = w.social.scan(name, requests, w._download, w._match_post, w._text)
+              print(name, coverage["queries_checked"], "searches completed,", coverage["posts_read"],
+                    "posts read,", len(matches), "candidates")
+          PY
