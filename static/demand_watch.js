@@ -19,15 +19,27 @@
    (row.evidence.length === 1 ? 'discussion' : 'discussions') + '</small></button>').join('') ||
    '<p>No tool request came up in at least two independent discussions in the available sources.</p>';
   const row = results.find(item => item.id === active);
-  el('demandDetail').innerHTML = row ? '<article><small>' + esc(row.category) + '</small><h3>' +
-   esc(row.title) + '</h3><section class="launch-alternative"><h4>Workshop need</h4><p>' +
-   esc(row.request) + '</p><span class="launch-signal-badge">' + esc(row.strength) +
-   '</span><p>Tool availability still to verify.</p></section><h4>What technicians said</h4><ul class="demand-evidence">' + row.evidence.map(post =>
+  const detail = el('demandDetail');
+  if (!row) {
+   detail.innerHTML = '';
+   return;
+  }
+  const reason = row.reason || row.evidence.find(post => post.shortfall_excerpt)?.shortfall_excerpt;
+  const historical = row.evidence.every(post => post.reported_on);
+  detail.innerHTML = '<article><small>' + esc(row.category) + ' · ' +
+   esc(row.strength) + (historical ? ' · Historical reports' : '') + '</small>' +
+   '<section class="launch-alternative"><h4>What people are asking for</h4><h3>' +
+   esc(row.request || row.title) + '</h3></section>' +
+   '<section class="launch-alternative"><h4>Why they need it</h4><p>' +
+   esc(reason || 'The posts don’t give a separate reason. Check the discussions for context.') +
+   '</p></section><p><small>We haven’t checked whether a suitable tool is already available.</small></p>' +
+   '<details><summary style="cursor:pointer"><strong>View ' + row.evidence.length +
+   ' original discussions</strong></summary><ul class="demand-evidence">' + row.evidence.map(post =>
    '<li><p><strong>' + esc(post.evidence_type || 'Tool requested') + '</strong> ' +
    esc(post.request_excerpt) + '</p>' +
-   (post.shortfall_excerpt ? '<p><strong>What falls short</strong> “' + esc(post.shortfall_excerpt) + '”</p>' : '') +
+   (post.shortfall_excerpt ? '<p><strong>What went wrong</strong> ' + esc(post.shortfall_excerpt) + '</p>' : '') +
    '<small>' + esc(post.source) + (post.reported_on ? ' · Historical report · ' + esc(post.reported_on) : '') +
-   '</small>' + link(post.url, post.title) + '</li>').join('') + '</ul></article>' : '';
+   '</small>' + link(post.url, post.title) + '</li>').join('') + '</ul></details></article>';
  }
 
  async function load(refresh = false) {
