@@ -43,8 +43,8 @@ def status(source, total):
 
 def searches(source):
     if source == "Bluesky":
-        for query in ('"wish someone made" tool', '"wish there was" socket',
-                      '"does anyone make" puller', '"can’t find" wrench'):
+        for query in ('injector puller', 'spark plug socket',
+                      '"does anyone make" puller', 'oil filter wrench'):
             yield "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts", {
                 "q": query, "limit": 40, "sort": "latest"}
     elif source == "Mastodon":
@@ -86,6 +86,7 @@ def scan(source, session, download, match, clean):
             info["unavailable_reason"] = "Direct search needs X API access."
             return [], info
         headers["Authorization"] = "Bearer " + token
+    seen = set()
     posts = []
     for endpoint, params in queries:
         try:
@@ -108,6 +109,9 @@ def scan(source, session, download, match, clean):
                 url, author, body, date, thread = row
                 if not all(isinstance(v, str) and v.strip() for v in row) or not canonical(source, url):
                     continue
+                if url in seen:
+                    continue
+                seen.add(url)
                 info["posts_read"] += 1
                 body = clean(body)[:4000]
                 body = re.sub(r"https?://\S+|(?<!\w)@[\w.-]+", "", body).strip()
@@ -146,14 +150,14 @@ def indexed_links(data, session):
 
 def discover(session, endpoint):
     """Look for public social links, keeping search output out of the evidence pool."""
-    info = {"name": "Public social links · Facebook Groups, Instagram, X, TikTok and Threads",
+    info = {"name": "Public social links · Facebook Groups, Instagram, X, Bluesky, TikTok and Threads",
             "url": "https://www.google.com/", "queries_checked": 0, "queries_total": 1, "links": []}
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         info["unavailable_reason"] = "Public web search is not configured."
         return [], info
     prompt = (
-        "Search Google for recent public posts in Facebook groups, Instagram captions, X, TikTok "
+        "Search Google for recent public posts in Facebook groups, Instagram captions, X, Bluesky, TikTok "
         "and Threads. Find mechanics asking for a tool that does not exist or saying a socket, "
         "puller or other tool cannot fit or reach a particular vehicle part. Search across platforms. "
         "Cite direct post links only, up to 10. Skip shops, ads and private content."
