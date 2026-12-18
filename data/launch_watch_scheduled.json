@@ -1634,25 +1634,25 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:BT105K1",
+    "id": "Sealey:AK3018",
     "brand": "Sealey",
-    "model": "BT105K1",
-    "title": "Battery Maintenance & Diagnostics Kit",
+    "model": "AK3018",
+    "title": "15PC Thread Tap Socket Set",
     "date": null,
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/battery-maintenance-diagnostics-kit-bt105k1/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137482/166304/35a4b2c7-3571-4db6-8654-868fa3c565c9__62280.1796723108.png?c=1",
+    "product_url": "https://www.sealey.co.uk/15pc-thread-tap-socket-set-ak3018/",
+    "image_url": null,
     "comparison": null,
     "from_live_catalogue": true,
-    "description": "Battery Maintenance & Diagnostics Kit",
+    "description": "15PC Thread Tap Socket Set",
     "catalogue_review": {
       "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=battery+maintenance+diagnostics",
+      "search_url": "https://www.toolconnection.co.uk/search?q=thread+tap+socket",
       "candidates": []
     },
     "first_detected": "2026-12-18",
-    "source_checked_at": "2026-12-18T02:17:24+00:00"
+    "source_checked_at": "2026-12-18T07:12:23+00:00"
   },
   {
     "id": "Sealey:PTSR6",
