@@ -1760,6 +1760,27 @@
     "source_checked_at": "2026-12-16T17:11:51+00:00"
   },
   {
+    "id": "Sealey:TIG14S",
+    "brand": "Sealey",
+    "model": "TIG14S",
+    "title": "TIG Inverter Welding Torch",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/tig-inverter-welding-torch-tig14s/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "TIG Inverter Welding Torch",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=tig+inverter+welding",
+      "candidates": []
+    },
+    "first_detected": "2026-12-19",
+    "source_checked_at": "2026-12-19T17:00:32+00:00"
+  },
+  {
     "id": "Sealey:VS0150",
     "brand": "Sealey",
     "model": "VS0150",
