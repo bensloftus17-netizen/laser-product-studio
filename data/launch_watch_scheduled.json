@@ -1655,48 +1655,6 @@
     "source_checked_at": "2026-12-18T07:12:23+00:00"
   },
   {
-    "id": "Sealey:APOR1",
-    "brand": "Sealey",
-    "model": "APOR1",
-    "title": "Sealey Heavy-Duty Adjustable Garage Ceiling Storage Rack",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/sealey-heavy-duty-adjustable-garage-ceiling-storage-rack-apor1/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Sealey Heavy-Duty Adjustable Garage Ceiling Storage Rack",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=adjustable+garage+ceiling",
-      "candidates": []
-    },
-    "first_detected": "2026-12-18",
-    "source_checked_at": "2026-12-18T16:14:25+00:00"
-  },
-  {
-    "id": "Sealey:APOR2",
-    "brand": "Sealey",
-    "model": "APOR2",
-    "title": "Sealey Heavy-Duty Adjustable Garage Ceiling Storage Rack",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/sealey-heavy-duty-adjustable-garage-ceiling-storage-rack-apor2/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Sealey Heavy-Duty Adjustable Garage Ceiling Storage Rack",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=adjustable+garage+ceiling",
-      "candidates": []
-    },
-    "first_detected": "2026-12-18",
-    "source_checked_at": "2026-12-18T16:14:25+00:00"
-  },
-  {
     "id": "Sealey:PS1001",
     "brand": "Sealey",
     "model": "PS1001",
@@ -1758,27 +1716,6 @@
     },
     "first_detected": "2026-12-16",
     "source_checked_at": "2026-12-16T17:11:51+00:00"
-  },
-  {
-    "id": "Sealey:TIG14S",
-    "brand": "Sealey",
-    "model": "TIG14S",
-    "title": "TIG Inverter Welding Torch",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/tig-inverter-welding-torch-tig14s/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "TIG Inverter Welding Torch",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=tig+inverter+welding",
-      "candidates": []
-    },
-    "first_detected": "2026-12-18",
-    "source_checked_at": "2026-12-18T16:14:25+00:00"
   },
   {
     "id": "Sealey:VS0150",
@@ -1892,6 +1829,27 @@
     },
     "first_detected": "2026-12-11",
     "source_checked_at": "2026-12-11T16:10:27+00:00"
+  },
+  {
+    "id": "Sealey:WK30",
+    "brand": "Sealey",
+    "model": "WK30",
+    "title": "Windscreen Glass Cutting Blade 3 x 10\"",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/windscreen-glass-cutting-blade-3-x-10-wk30/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137531/166321/b2b2559f-c3c4-4b0e-8b08-4a18841a35f7__59052.1796808913.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Windscreen Glass Cutting Blade 3 x 10\"",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=windscreen+glass+cutting",
+      "candidates": []
+    },
+    "first_detected": "2026-12-19",
+    "source_checked_at": "2026-12-19T02:39:34+00:00"
   },
   {
     "id": "Sealey:WK32",
