@@ -1216,6 +1216,26 @@
     "source_checked_at": "2026-12-11T12:02:56+00:00"
   },
   {
+    "id": "GripEdge:gripedge-64-pc-rpt-1-4-drive-low-profile-master-dual-action-driver-ratchet-set",
+    "brand": "GripEdge",
+    "model": "MDDA64S",
+    "title": "64-PC RPT™ 1/4\" Drive Low-Profile Master Dual Action Driver & Ratchet Set",
+    "date": null,
+    "evidence": "Listed in GripEdge's New Releases collection",
+    "source": "https://www.gripedgetools.com/collections/new-releases?view=72",
+    "product_url": "https://www.gripedgetools.com/collections/new-releases/products/gripedge-64-pc-rpt-1-4-drive-low-profile-master-dual-action-driver-ratchet-set",
+    "image_url": "https://www.gripedgetools.com/cdn/shop/files/MDDA64S_1_1_1.jpg?v=1792602178&width=600",
+    "from_live_catalogue": true,
+    "description": "64-PC RPT™ 1/4\" Drive Low-Profile Master Dual Action Driver & Ratchet Set",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=rpt+low+profile",
+      "candidates": []
+    },
+    "first_detected": "2026-12-23",
+    "source_checked_at": "2026-12-23T19:58:00+00:00"
+  },
+  {
     "id": "GripEdge:gripedge-8-pc-rpt-1-4-3-8-drive-semi-long-metric-ball-hex-bit-socket-set",
     "brand": "GripEdge",
     "model": "BHM8SLS",
@@ -1634,27 +1654,6 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:F15",
-    "brand": "Sealey",
-    "model": "F15",
-    "title": "Water/Fuel Filter Separator Funnel",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/water-fuel-filter-separator-funnel-f15/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Water/Fuel Filter Separator Funnel",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=water+fuel+filter",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T05:57:33+00:00"
-  },
-  {
     "id": "Sealey:FSW780",
     "brand": "Sealey",
     "model": "FSW780",
@@ -1802,88 +1801,25 @@
     "source_checked_at": "2026-12-23T13:43:57+00:00"
   },
   {
-    "id": "Sealey:GCFP4",
+    "id": "Sealey:TST30",
     "brand": "Sealey",
-    "model": "GCFP4",
-    "title": "Gas Cylinder Forklift Pallet - 4 x Ø230mm",
+    "model": "TST30",
+    "title": "Temporary Puncture Repair Kit 31pc",
     "date": null,
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/gas-cylinder-forklift-pallet-4-x-230mm-gcfp4/",
-    "image_url": null,
+    "product_url": "https://www.sealey.co.uk/temporary-puncture-repair-kit-31pc-tst30/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137709/167235/75e78531-f643-420e-a904-971c726085e1__35381.1798024517.png?c=1",
     "comparison": null,
     "from_live_catalogue": true,
-    "description": "Gas Cylinder Forklift Pallet - 4 x Ø230mm",
+    "description": "Temporary Puncture Repair Kit 31pc",
     "catalogue_review": {
       "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=gas+cylinder+forklift",
+      "search_url": "https://www.toolconnection.co.uk/search?q=temporary+puncture+repair",
       "candidates": []
     },
     "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T05:57:33+00:00"
-  },
-  {
-    "id": "Sealey:GCFP8",
-    "brand": "Sealey",
-    "model": "GCFP8",
-    "title": "Gas Cylinder Forklift Pallet - 8 x Ø230mm",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/gas-cylinder-forklift-pallet-8-x-230mm-gcfp8/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Gas Cylinder Forklift Pallet - 8 x Ø230mm",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=gas+cylinder+forklift",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T05:57:33+00:00"
-  },
-  {
-    "id": "Sealey:HVCT11",
-    "brand": "Sealey",
-    "model": "HVCT11",
-    "title": "Insulated Fibreglass Rammer 10lb",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/insulated-fibreglass-rammer-10lb-hvct11/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137681/167222/164f261c-d973-4f9a-914f-608c7238f1a7__81240.1798024512.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Insulated Fibreglass Rammer 10lb",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=insulated+fibreglass+rammer",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T13:43:57+00:00"
-  },
-  {
-    "id": "Sealey:LEDSTR01",
-    "brand": "Sealey",
-    "model": "LEDSTR01",
-    "title": "5m Flexible LED Strip Light 6500k",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/5m-flexible-led-strip-light-6500k-ledstr01/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "5m Flexible LED Strip Light 6500k",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=flexible+led+strip",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T05:57:33+00:00"
+    "source_checked_at": "2026-12-23T19:58:00+00:00"
   },
   {
     "id": "Sealey:VS0150",
@@ -1899,6 +1835,27 @@
     "from_live_catalogue": true,
     "description": "Bonnet Manual Release Tool for Tesla",
     "source_checked_at": "2026-12-10T15:24:07+00:00"
+  },
+  {
+    "id": "Sealey:VS3820",
+    "brand": "Sealey",
+    "model": "VS3820",
+    "title": "Extra-Heavy Body Puller 6+3kg Slide Hammer Kit 4pc",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/extra-heavy-body-puller-6-3kg-slide-hammer-kit-4pc-vs3820/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137710/167202/237ec6a1-a54f-458f-9bd1-aa0f19e350c0__88794.1798024208.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Extra-Heavy Body Puller 6+3kg Slide Hammer Kit 4pc",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=extra+body+puller",
+      "candidates": []
+    },
+    "first_detected": "2026-12-23",
+    "source_checked_at": "2026-12-23T19:58:00+00:00"
   },
   {
     "id": "Sealey:VS8101",
@@ -1934,6 +1891,69 @@
     "from_live_catalogue": true,
     "description": "Driveshaft Removal/Installation Tool for BMW, Mini, VW/Audi, Mercedes",
     "source_checked_at": "2026-12-16T15:38:36+00:00"
+  },
+  {
+    "id": "Sealey:VSE4992",
+    "brand": "Sealey",
+    "model": "VSE4992",
+    "title": "Timing Tool Kit for Volvo 1.5/2.0/2.0D - Belt Drive",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/timing-tool-kit-for-volvo-1-5-2-0-2-0d-belt-drive-vse4992/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Timing Tool Kit for Volvo 1.5/2.0/2.0D - Belt Drive",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=timing+volvo+belt",
+      "candidates": []
+    },
+    "first_detected": "2026-12-23",
+    "source_checked_at": "2026-12-23T19:58:00+00:00"
+  },
+  {
+    "id": "Sealey:VSWB30C1",
+    "brand": "Sealey",
+    "model": "VSWB30C1",
+    "title": "Walnut Blaster Kit 30L",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/walnut-blaster-kit-30l-vswb30c1/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137712/167243/d0527269-c703-4586-96b5-2ec689716d99__35979.1798024809.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Walnut Blaster Kit 30L",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=walnut+blaster",
+      "candidates": []
+    },
+    "first_detected": "2026-12-23",
+    "source_checked_at": "2026-12-23T19:58:00+00:00"
+  },
+  {
+    "id": "Sealey:WHR10",
+    "brand": "Sealey",
+    "model": "WHR10",
+    "title": "Ramp Arm Wheel Hanger",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/ramp-arm-wheel-hanger-whr10/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137713/167198/0306fc65-18e1-4263-9129-b15ca64c5748__26072.1798024206.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Ramp Arm Wheel Hanger",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=ramp+arm+wheel",
+      "candidates": []
+    },
+    "first_detected": "2026-12-23",
+    "source_checked_at": "2026-12-23T19:58:00+00:00"
   },
   {
     "id": "Snap-on:APOLLO GEN 4",
