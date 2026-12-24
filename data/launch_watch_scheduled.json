@@ -1654,46 +1654,151 @@
     "source_checked_at": "2026-12-10T15:24:07+00:00"
   },
   {
-    "id": "Sealey:FSW780",
+    "id": "Sealey:FSW580",
     "brand": "Sealey",
-    "model": "FSW780",
-    "title": "Industrial Battery Powered Floor Scrubber 780mm",
+    "model": "FSW580",
+    "title": "Industrial Battery Powered Floor Scrubber 580mm",
     "date": null,
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/industrial-battery-powered-floor-scrubber-780mm-fsw780/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137738/167242/6c06689e-da65-4ae8-a7a6-427542aeea75__10061.1798024809.png?c=1",
+    "product_url": "https://www.sealey.co.uk/industrial-battery-powered-floor-scrubber-580mm-fsw580/",
+    "image_url": null,
     "comparison": null,
     "from_live_catalogue": true,
-    "description": "Industrial Battery Powered Floor Scrubber 780mm",
+    "description": "Industrial Battery Powered Floor Scrubber 580mm",
     "catalogue_review": {
       "status": "unavailable",
       "search_url": "https://www.toolconnection.co.uk/search?q=industrial+battery+powered",
       "candidates": []
     },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T13:43:57+00:00"
+    "first_detected": "2026-12-24",
+    "source_checked_at": "2026-12-24T07:25:19+00:00"
   },
   {
-    "id": "Sealey:FSW780HB",
+    "id": "Sealey:FSW580HB",
     "brand": "Sealey",
-    "model": "FSW780HB",
-    "title": "Hard Brush for Ride-On Floor Scrubber FSW780",
+    "model": "FSW580HB",
+    "title": "Hard Brush for Walk Behind Floor Scrubber FSW580",
     "date": null,
     "evidence": "Listed as new by manufacturer",
     "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/hard-brush-for-ride-on-floor-scrubber-fsw780-fsw780hb/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137739/167191/87927c97-b88d-436b-b56d-5e413d11b792__21851.1798023916.png?c=1",
+    "product_url": "https://www.sealey.co.uk/hard-brush-for-walk-behind-floor-scrubber-fsw580-fsw580hb/",
+    "image_url": null,
     "comparison": null,
     "from_live_catalogue": true,
-    "description": "Hard Brush for Ride-On Floor Scrubber FSW780",
+    "description": "Hard Brush for Walk Behind Floor Scrubber FSW580",
     "catalogue_review": {
       "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=hard+brush+ride",
+      "search_url": "https://www.toolconnection.co.uk/search?q=hard+brush+walk",
       "candidates": []
     },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T13:43:57+00:00"
+    "first_detected": "2026-12-24",
+    "source_checked_at": "2026-12-24T07:25:19+00:00"
+  },
+  {
+    "id": "Sealey:FSW580HP5",
+    "brand": "Sealey",
+    "model": "FSW580HP5",
+    "title": "Hard Pad for Walk Behind Floor Scrubber FSW580 - Pack of 5",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/hard-pad-for-walk-behind-floor-scrubber-fsw580-pack-of-5-fsw580hp5/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Hard Pad for Walk Behind Floor Scrubber FSW580 - Pack of 5",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=hard+pad+walk",
+      "candidates": []
+    },
+    "first_detected": "2026-12-24",
+    "source_checked_at": "2026-12-24T07:25:19+00:00"
+  },
+  {
+    "id": "Sealey:FSW580MB",
+    "brand": "Sealey",
+    "model": "FSW580MB",
+    "title": "Medium Brush for Walk Behind Floor Scrubber FSW580",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/medium-brush-for-walk-behind-floor-scrubber-fsw580-fsw580mb/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Medium Brush for Walk Behind Floor Scrubber FSW580",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=medium+brush+walk",
+      "candidates": []
+    },
+    "first_detected": "2026-12-24",
+    "source_checked_at": "2026-12-24T07:25:19+00:00"
+  },
+  {
+    "id": "Sealey:FSW580MP5",
+    "brand": "Sealey",
+    "model": "FSW580MP5",
+    "title": "Medium Pad for Walk Behind Floor Scrubber FSW580 - Pack of 5",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/medium-pad-for-walk-behind-floor-scrubber-fsw580-pack-of-5-fsw580mp5/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Medium Pad for Walk Behind Floor Scrubber FSW580 - Pack of 5",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=medium+pad+walk",
+      "candidates": []
+    },
+    "first_detected": "2026-12-24",
+    "source_checked_at": "2026-12-24T07:25:19+00:00"
+  },
+  {
+    "id": "Sealey:FSW580SB",
+    "brand": "Sealey",
+    "model": "FSW580SB",
+    "title": "Soft Brush for Walk Behind Floor Scrubber FSW580",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/soft-brush-for-walk-behind-floor-scrubber-fsw580-fsw580sb/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Soft Brush for Walk Behind Floor Scrubber FSW580",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=soft+brush+walk",
+      "candidates": []
+    },
+    "first_detected": "2026-12-24",
+    "source_checked_at": "2026-12-24T07:25:19+00:00"
+  },
+  {
+    "id": "Sealey:FSW580SP5",
+    "brand": "Sealey",
+    "model": "FSW580SP5",
+    "title": "Soft Pad for Walk Behind Floor Scrubber FSW580 - Pack of 5",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/soft-pad-for-walk-behind-floor-scrubber-fsw580-pack-of-5-fsw580sp5/",
+    "image_url": null,
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Soft Pad for Walk Behind Floor Scrubber FSW580 - Pack of 5",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=soft+pad+walk",
+      "candidates": []
+    },
+    "first_detected": "2026-12-24",
+    "source_checked_at": "2026-12-24T07:25:19+00:00"
   },
   {
     "id": "Sealey:FSW780HP5",
@@ -1801,27 +1906,6 @@
     "source_checked_at": "2026-12-23T13:43:57+00:00"
   },
   {
-    "id": "Sealey:TST30",
-    "brand": "Sealey",
-    "model": "TST30",
-    "title": "Temporary Puncture Repair Kit 31pc",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/temporary-puncture-repair-kit-31pc-tst30/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137709/167235/75e78531-f643-420e-a904-971c726085e1__35381.1798024517.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Temporary Puncture Repair Kit 31pc",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=temporary+puncture+repair",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T19:58:00+00:00"
-  },
-  {
     "id": "Sealey:VS0150",
     "brand": "Sealey",
     "model": "VS0150",
@@ -1835,27 +1919,6 @@
     "from_live_catalogue": true,
     "description": "Bonnet Manual Release Tool for Tesla",
     "source_checked_at": "2026-12-10T15:24:07+00:00"
-  },
-  {
-    "id": "Sealey:VS3820",
-    "brand": "Sealey",
-    "model": "VS3820",
-    "title": "Extra-Heavy Body Puller 6+3kg Slide Hammer Kit 4pc",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/extra-heavy-body-puller-6-3kg-slide-hammer-kit-4pc-vs3820/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137710/167202/237ec6a1-a54f-458f-9bd1-aa0f19e350c0__88794.1798024208.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Extra-Heavy Body Puller 6+3kg Slide Hammer Kit 4pc",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=extra+body+puller",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T19:58:00+00:00"
   },
   {
     "id": "Sealey:VS8101",
@@ -1891,69 +1954,6 @@
     "from_live_catalogue": true,
     "description": "Driveshaft Removal/Installation Tool for BMW, Mini, VW/Audi, Mercedes",
     "source_checked_at": "2026-12-16T15:38:36+00:00"
-  },
-  {
-    "id": "Sealey:VSE4992",
-    "brand": "Sealey",
-    "model": "VSE4992",
-    "title": "Timing Tool Kit for Volvo 1.5/2.0/2.0D - Belt Drive",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/timing-tool-kit-for-volvo-1-5-2-0-2-0d-belt-drive-vse4992/",
-    "image_url": null,
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Timing Tool Kit for Volvo 1.5/2.0/2.0D - Belt Drive",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=timing+volvo+belt",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T19:58:00+00:00"
-  },
-  {
-    "id": "Sealey:VSWB30C1",
-    "brand": "Sealey",
-    "model": "VSWB30C1",
-    "title": "Walnut Blaster Kit 30L",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/walnut-blaster-kit-30l-vswb30c1/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137712/167243/d0527269-c703-4586-96b5-2ec689716d99__35979.1798024809.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Walnut Blaster Kit 30L",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=walnut+blaster",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T19:58:00+00:00"
-  },
-  {
-    "id": "Sealey:WHR10",
-    "brand": "Sealey",
-    "model": "WHR10",
-    "title": "Ramp Arm Wheel Hanger",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/ramp-arm-wheel-hanger-whr10/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137713/167198/0306fc65-18e1-4263-9129-b15ca64c5748__26072.1798024206.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Ramp Arm Wheel Hanger",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=ramp+arm+wheel",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T19:58:00+00:00"
   },
   {
     "id": "Snap-on:APOLLO GEN 4",
