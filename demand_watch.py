@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 from bs4 import BeautifulSoup
 import re
 import requests
+import demand_social as social
 
 
 DISCOVERY_QUERIES = (
@@ -37,12 +38,13 @@ SOURCES = {
 # tooling and a stated shortfall, or an explicit wish for someone to make it.
 _TOOL_REQUEST = re.compile(
     r"\b(?:is there|does anyone (?:make|sell|know of|have)|has anyone (?:made|found)|"
-    r"looking for|(?:i|we) need|(?:what|which) (?:tool|puller|socket|wrench|adaptor|adapter))\b",
+    r"can(?:not|['’]t) find|looking for|(?:i|we) need|(?:what|which) (?:tool|puller|socket|wrench|adaptor|adapter))\b",
     re.I,
 )
 _UNMET = re.compile(
     r"\b(?:can(?:not|['’]t) (?:find|locate)|couldn['’]t find|no (?:such |suitable )?(?:tool|puller|socket|wrench|adaptor|adapter)|"
     r"doesn['’]t exist|nobody makes|not made|nothing (?:fits|works)|"
+    r"(?:puller|socket|wrench|spanner|tool|extractor) (?:is |was )?too (?:wide|thick|long|big|bulky|short)|"
     r"(?:can(?:not|['’]t)|could(?:not|n['’]t)) (?:get|fit|use) (?:a |an |my |the )?(?:conventional |traditional |standard )?"
     r"(?:metal band|band(?: wrench)?|strap(?: wrench)?|socket|wrench|tool)|"
     r"\b(?:headers?|frame|bracket|lines?) (?:get|gets|is|are) in the way\b|"
@@ -91,8 +93,8 @@ def _text(value):
     return " ".join(BeautifulSoup(unescape(str(value or "")), "html.parser").get_text(" ", strip=True).split())
 
 
-def _download(session, url, params):
-    with session.get(url, params=params, headers=HTTP_HEADERS, stream=True,
+def _download(session, url, params, *, headers=None):
+    with session.get(url, params=params, headers={**HTTP_HEADERS, **(headers or {})}, stream=True,
                      timeout=(3, 5), allow_redirects=False) as response:
         if response.status_code == 429:
             raise SourceRateLimited("Public source rate limited")
@@ -147,6 +149,8 @@ def _evidence_url(source, url):
         parsed = urlsplit(url or "")
         if parsed.scheme != "https":
             return None
+        if source in social.SOCIAL:
+            return social.canonical(source, url)
         forum = THREAD_FORUMS.get(parsed.netloc.lower())
         if forum and source == forum[0] and re.fullmatch(forum[1], parsed.path, re.I):
             path = parsed.path.rstrip("/")
@@ -192,20 +196,29 @@ _OPERATIONS = {
     "testing": r"\b(?:test\w*|measur\w*|diagnos\w*|gauges?)\b",
 }
 _FEATURES = {
-    "restricted access": r"\b(?:low[- ]profile|slim\w*|thinn?er|tight (?:space|access)|clearance|"
+    "restricted access": r"\b(?:too wide|too thick|too long|too big|doesn['’]t fit|low[- ]profile|slim\w*|thinn?er|tight (?:space|access)|clearance|"
                          r"won['’]t (?:fit|reach|seat)|too bulky|no room|limited access|get in the way|not much room)\b",
     "extra reach": r"\b(?:extra[- ]long|longer reach|deep[- ]reach|extended reach)\b",
     "grip": r"\b(?:rounded|stripped|slip\w*|damaged threads?)\b",
 }
 _PARTS = {
-    "wheel bearings": r"\b(?:wheel bearing|wheel hubs?|hub bearings?|hubs?)\b",
+    "wheel bearings": r"\b(?:wheel bearings?|wheel hubs?|hub bearings?|hubs?)\b",
     "injectors": r"\binjectors?\b",
     "brake calipers": r"\b(?:brake )?calipers?\b",
-    "spark plugs": r"\b(?:spark|glow) plugs?\b",
+    "spark plugs": r"\bspark plugs?\b",
+    "glow plugs": r"\bglow plugs?\b",
     "oil filters": r"\boil filters?\b",
     "fuel lines": r"\bfuel (?:lines?|hoses?|pipes?)\b",
     "suspension bushes": r"\b(?:suspension )?bush(?:es|ings?)?\b",
     "oil seals": r"\b(?:oil|crankshaft|axle) seals?\b",
+    "brake pipes": r"\bbrake (?:lines?|pipes?|hoses?)\b",
+    "ball joints": r"\bball joints?\b",
+    "oxygen sensors": r"\b(?:lambda|oxygen|o2) sensors?\b",
+    "track rod ends": r"\b(?:tie|track) rod ends?\b",
+    "driveshafts": r"\b(?:drive ?shafts?|cv joints?)\b",
+    "belt tensioners": r"\bbelt tensioners?\b",
+    "hose clamps": r"\bhose (?:clamps?|clips?)\b",
+    "sump plugs": r"\b(?:sump|oil drain) plugs?\b",
     "trim clips": r"\b(?:trim|panel|body) clips?\b",
     "hex-drive sockets": r"\bhex(?:[- ]drive| end)?\b.{0,32}\bsockets?\b|\bsockets?\b.{0,32}\bhex(?:[- ]drive| end)?\b",
 }
@@ -225,7 +238,8 @@ def _unmet_tool_request(text):
         return None
     segments = re.split(r"(?<=[.!?])\s+", text)
     for index, line in enumerate(segments):
-        if not _TOOL.search(line) or not (_WISH.search(line) or _TOOL_REQUEST.search(line)):
+        failure = _TOOL.search(line) and _UNMET.search(line) and _matched_labels(line, _PARTS)
+        if not _TOOL.search(line) or not (failure or _WISH.search(line) or _TOOL_REQUEST.search(line)):
             continue
         nearby = segments[max(0, index - 1):index + 2]
         shortfall = next((sentence for sentence in nearby if _UNMET.search(sentence)), "")
@@ -243,7 +257,14 @@ def _unmet_tool_request(text):
             words = sentence.split()
             return " ".join(words[:20]) + ("…" if len(words) > 20 else "")
 
+        inferred = {}
+        if failure and not (_WISH.search(line) or _TOOL_REQUEST.search(line)):
+            job = sorted(parts)[0]
+            inferred = {"evidence_type": "Reported tool problem",
+                        "request_summary": f"A tool that fits the available space around {job}." if "restricted access" in features else f"An alternative tool for {job}.",
+                        "reason_summary": quote(line)}
         return {
+            **inferred,
             "request_excerpt": quote(line), "shortfall_excerpt": quote(shortfall) if shortfall != line else "",
             "words": words, "parts": parts, "operations": operations, "features": features,
             "fingerprint": sha256(" ".join(re.findall(r"[a-z0-9]+", line.casefold())).encode()).hexdigest(),
@@ -263,10 +284,12 @@ def _same_request(left, right):
 
 def _recurring_requests(posts):
     groups = []
-    known_urls, known_posts = set(), set()
+    known_urls, known_posts, threads = set(), set(), set()
     for post in posts:
-        if post["url"] in known_urls or post["fingerprint"] in known_posts:
+        thread = post.get("discussion") or post["url"]
+        if thread in threads or post["url"] in known_urls or post["fingerprint"] in known_posts:
             continue
+        threads.add(thread)
         known_urls.add(post["url"])
         known_posts.add(post["fingerprint"])
         group = next((group for group in groups if all(_same_request(post, member) for member in group)), None)
@@ -285,13 +308,14 @@ def _recurring_requests(posts):
             authors.add(author)
             evidence.append({key: post[key] for key in (
                 "title", "url", "source", "request_excerpt", "shortfall_excerpt")}
-                            | {key: post[key] for key in ("reported_on", "evidence_type") if post.get(key)})
+                            | {key: post[key] for key in ("reported_on", "posted_on", "evidence_type") if post.get(key)})
         if len(evidence) < 2:
             continue
         first = group[0]
         parts = sorted(first["parts"])
         focus = sorted(first["features"] or first["operations"])
-        reviewed = next((p for p in group if p.get("request_summary")), {})
+        reviewed = next((p for p in group if p.get("summary_title")), None)
+        reviewed = reviewed or next((p for p in group if p.get("request_summary")), {})
         request = reviewed.get("request_summary") or evidence[0]["request_excerpt"]
         reason = reviewed.get("reason_summary") or next(
             (p["shortfall_excerpt"] for p in evidence if p["shortfall_excerpt"]), ""
@@ -449,12 +473,17 @@ def scan_public_posts(session=requests):
         return matches, {"name": source, "url": home, "queries_checked": checked,
                          "queries_total": len(DISCOVERY_QUERIES)}
 
-    with ThreadPoolExecutor(max_workers=len(SOURCES) + len(RSS_FORUMS) + 1) as pool:
+    with ThreadPoolExecutor(max_workers=len(SOURCES) + len(RSS_FORUMS) + 6) as pool:
+        direct = [pool.submit(social.scan, name, session, _download, _match_post, _text)
+                  for name in ("Bluesky", "Mastodon", "X")]
+        direct.append(pool.submit(social.monitor, session, _download, _match_post))
+        direct.append(pool.submit(social.discover, session, INDEX_SEARCH))
         discovery = pool.submit(_scan_indexed_forums, session)
         feeds = [pool.submit(_scan_forum_feed, entry, session) for entry in RSS_FORUMS.items()]
         results = list(pool.map(scan_source, SOURCES.items()))
         results.extend(feed.result() for feed in feeds)
         results.append(discovery.result())
+        results.extend(job.result() for job in direct)
     return [post for matches, _ in results for post in matches], [coverage for _, coverage in results]
 
 
