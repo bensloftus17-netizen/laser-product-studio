@@ -1801,6 +1801,27 @@
     "source_checked_at": "2026-12-24T07:25:19+00:00"
   },
   {
+    "id": "Sealey:FSW780HB",
+    "brand": "Sealey",
+    "model": "FSW780HB",
+    "title": "Hard Brush for Ride-On Floor Scrubber FSW780",
+    "date": null,
+    "evidence": "Listed as new by manufacturer",
+    "source": "https://www.sealey.co.uk/new-products/",
+    "product_url": "https://www.sealey.co.uk/hard-brush-for-ride-on-floor-scrubber-fsw780-fsw780hb/",
+    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137739/167191/87927c97-b88d-436b-b56d-5e413d11b792__21851.1798023916.png?c=1",
+    "comparison": null,
+    "from_live_catalogue": true,
+    "description": "Hard Brush for Ride-On Floor Scrubber FSW780",
+    "catalogue_review": {
+      "status": "unavailable",
+      "search_url": "https://www.toolconnection.co.uk/search?q=hard+brush+ride",
+      "candidates": []
+    },
+    "first_detected": "2026-12-29",
+    "source_checked_at": "2026-12-29T13:58:02+00:00"
+  },
+  {
     "id": "Sealey:FSW780HP5",
     "brand": "Sealey",
     "model": "FSW780HP5",
@@ -1816,27 +1837,6 @@
     "catalogue_review": {
       "status": "unavailable",
       "search_url": "https://www.toolconnection.co.uk/search?q=hard+pad+ride",
-      "candidates": []
-    },
-    "first_detected": "2026-12-23",
-    "source_checked_at": "2026-12-23T13:43:57+00:00"
-  },
-  {
-    "id": "Sealey:FSW780MB",
-    "brand": "Sealey",
-    "model": "FSW780MB",
-    "title": "Medium Brush for Ride-On Floor Scrubber FSW780",
-    "date": null,
-    "evidence": "Listed as new by manufacturer",
-    "source": "https://www.sealey.co.uk/new-products/",
-    "product_url": "https://www.sealey.co.uk/medium-brush-for-ride-on-floor-scrubber-fsw780-fsw780mb/",
-    "image_url": "https://cdn11.bigcommerce.com/s-4koocm6ozh/images/stencil/590x590/products/137741/167201/7c18b4df-beb5-463f-884e-5fa151b51b2c__35360.1798024207.png?c=1",
-    "comparison": null,
-    "from_live_catalogue": true,
-    "description": "Medium Brush for Ride-On Floor Scrubber FSW780",
-    "catalogue_review": {
-      "status": "unavailable",
-      "search_url": "https://www.toolconnection.co.uk/search?q=medium+brush+ride",
       "candidates": []
     },
     "first_detected": "2026-12-23",
