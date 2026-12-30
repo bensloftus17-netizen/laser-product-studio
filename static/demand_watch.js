@@ -25,9 +25,10 @@
    return;
   }
   const reason = row.reason || row.evidence.find(post => post.shortfall_excerpt)?.shortfall_excerpt;
+  const networks = [...new Set(row.evidence.map(post => (post.source || 'Public discussion').split(' · ')[0]))];
   const historical = row.evidence.every(post => post.reported_on);
   detail.innerHTML = '<article><small>' + esc(row.category) + ' · ' +
-   esc(row.strength) + (historical ? ' · Historical reports' : '') + '</small>' +
+   esc(row.strength) + ' · ' + esc(networks.join(', ')) + (historical ? ' · Historical reports' : '') + '</small>' +
    '<section class="launch-alternative"><h4>What people are asking for</h4><h3>' +
    esc(row.request || row.title) + '</h3></section>' +
    '<section class="launch-alternative"><h4>Why they need it</h4><p>' +
@@ -38,7 +39,7 @@
    '<li><p><strong>' + esc(post.evidence_type || 'Tool requested') + '</strong> ' +
    esc(post.request_excerpt) + '</p>' +
    (post.shortfall_excerpt ? '<p><strong>What went wrong</strong> ' + esc(post.shortfall_excerpt) + '</p>' : '') +
-   '<small>' + esc(post.source) + (post.reported_on ? ' · Historical report · ' + esc(post.reported_on) : '') +
+   '<small>' + esc(post.source) + (post.posted_on ? ' · ' + esc(post.posted_on) : '') + (post.reported_on ? ' · Historical report · ' + esc(post.reported_on) : '') +
    '</small>' + link(post.url, post.title) + '</li>').join('') + '</ul></details></article>';
  }
 
@@ -61,7 +62,29 @@
     link(source.url, source.name) + '<small>' + source.queries_checked + ' of ' + source.queries_total +
     ' searches completed' + (Number.isInteger(source.threads_verified) ? ' · ' + source.threads_verified + ' original threads read' : '') +
     (Number.isInteger(source.threads_found) ? ' of ' + source.threads_found + ' candidate threads' : '') +
+    (Number.isInteger(source.posts_read) ? ' · ' + source.posts_read + ' public posts read' : '') +
+    (source.links ? ' · ' + source.links.length + ' indexed links for review' : '') +
     (source.unavailable_reason ? ' · ' + esc(source.unavailable_reason) : '') + '</small></li>').join('');
+   let review = el('demandSocialReview');
+   if (!review) {
+    review = document.createElement('div');
+    review.id = 'demandSocialReview';
+    el('demandStatus').insertAdjacentElement('afterend', review);
+   }
+   const links = report.sources.flatMap(source => source.links || [])
+    .filter(item => /^https:\/\//i.test(item.url));
+   const social = report.sources.filter(source => Number.isInteger(source.posts_read));
+   const available = social.filter(source => source.queries_checked > 0);
+   review.innerHTML = '<p><small>Ideas need two separate discussions from different authors. ' +
+    'A public search link alone doesn’t count.</small></p>' +
+    (social.length ? '<details><summary style="cursor:pointer">Social searches · ' +
+     available.length + ' of ' + social.length + ' feeds responded</summary><ul>' +
+     social.map(source => '<li><strong>' + esc(source.name) + '</strong> · ' +
+      (source.queries_checked ? source.posts_read + ' posts read' : 'Unavailable') +
+      (source.unavailable_reason ? ' · ' + esc(source.unavailable_reason) : '') + '</li>').join('') + '</ul></details>' : '') +
+    (links.length ? '<details><summary style="cursor:pointer">Unverified social links (' +
+     links.length + ')</summary><ul>' + links.map((item, i) => '<li>' +
+     link(item.url, item.source + ' · post ' + (i + 1)) + '</li>').join('') + '</ul></details>' : '');
    const successful = report.sources.filter(source => source.queries_checked > 0).length;
    el('demandStatus').textContent = report.saved ? 'Live sources unavailable. Showing saved evidence.' :
     report.results.length + ' flagged ' + (report.results.length === 1 ? 'idea' : 'ideas') + ' · ' +

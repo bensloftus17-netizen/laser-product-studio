@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/demand-watch-refresh.yml"
       - "demand_watch.py"
+      - "demand_social.py"
       - "scripts/refresh_demand_watch.py"
   schedule:
     - cron: '32 */6 * * *'
@@ -28,8 +29,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install beautifulsoup4 requests
+      - run: python -m unittest -v test_demand_social
       - run: python -m scripts.refresh_demand_watch
         env:
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          DEMAND_PUBLIC_FEED_URL: ${{ secrets.DEMAND_PUBLIC_FEED_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - name: Publish new public evidence
         run: |

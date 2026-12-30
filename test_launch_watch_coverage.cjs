@@ -8,6 +8,7 @@ test('coverage separates live, unavailable, curated and last saved checks', asyn
  const els = new Map();
  const el = id => {
   if (!els.has(id)) els.set(id, {value:id==='launchStatusFilter'?'all':'', textContent:'', innerHTML:'',
+   querySelectorAll(){return []}, classList:{remove(){},add(){}},
    addEventListener(type, fn){listeners.set(id+':'+type,fn)}});
   return els.get(id);
  };
